@@ -23,13 +23,13 @@ export default function WatchlistButton({
       title={label}
       disabled={disabled || pending}
       onClick={() => onToggle(campaignId)}
-      className={`grid h-9 w-9 place-items-center rounded-full border text-lg transition disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${
         saved
           ? "border-[#047857] bg-[#ECFDF5] text-[#047857]"
           : "border-[#D9E2EC] bg-white text-[#526B82] hover:border-[#059669] hover:text-[#047857]"
       }`}
     >
-      {pending ? "…" : saved ? "♥" : "♡"}
+      {pending ? "Saving…" : saved ? "♥ Saved" : "♡ Save campaign"}
     </button>
   );
 }
