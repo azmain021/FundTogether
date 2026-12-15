@@ -89,10 +89,17 @@ export class CampaignsService {
       deletedAt: null,
     };
 
-    const search = query.q?.trim();
-    if (search) {
-      match.$text = { $search: search };
-    }
+const search = query.q?.trim();
+if (search) {
+  const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const partialMatch = new RegExp(escapedSearch, "i");
+
+  match.$or = [
+    { title: partialMatch },
+    { description: partialMatch },
+    { "businessSnapshot.name": partialMatch },
+  ];
+}
 
     if (query.sector) {
       match['businessSnapshot.sector'] = query.sector;
