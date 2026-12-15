@@ -12,6 +12,7 @@ import { OnboardingService } from './onboarding.service';
 describe('Document upload HTTP endpoint', () => {
   let app: INestApplication;
   const upload = jest.fn();
+  const adminQueue = jest.fn();
   const currentUser = jest.fn();
   const owner = { id: new Types.ObjectId().toString(), role: UserRole.BusinessOwner };
   const path = `/api/businesses/${new Types.ObjectId()}/documents`;
@@ -20,7 +21,7 @@ describe('Document upload HTTP endpoint', () => {
     const module = await Test.createTestingModule({
       controllers: [OnboardingController],
       providers: [
-        { provide: OnboardingService, useValue: { upload } },
+        { provide: OnboardingService, useValue: { upload, adminQueue } },
         { provide: SessionsService, useValue: { currentUser } },
         { provide: ConfigService, useValue: { get: () => undefined } },
       ],
@@ -30,7 +31,7 @@ describe('Document upload HTTP endpoint', () => {
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
     await app.init();
   });
-  beforeEach(() => { upload.mockReset(); currentUser.mockReset(); currentUser.mockResolvedValue(owner); });
+  beforeEach(() => { upload.mockReset(); adminQueue.mockReset(); currentUser.mockReset(); currentUser.mockResolvedValue(owner); });
   afterAll(async () => app.close());
 
   it('accepts multipart upload metadata and the file', async () => {
@@ -63,5 +64,10 @@ describe('Document upload HTTP endpoint', () => {
     await request(app.getHttpServer()).post(path).field('type', 'trade_licence')
       .attach('file', Buffer.alloc(MAX_DOCUMENT_BYTES + 1), { filename: 'demo.pdf', contentType: 'application/pdf' }).expect(413);
     expect(upload).not.toHaveBeenCalled();
+  });
+
+  it('rejects non-admin users from the business application review queue', async () => {
+    await request(app.getHttpServer()).get('/api/admin/applications').expect(403);
+    expect(adminQueue).not.toHaveBeenCalled();
   });
 });

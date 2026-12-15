@@ -16,8 +16,7 @@ import {
 import { BusinessSector, BusinessSize, BusinessType } from '../../common/enums';
 import { Trim } from '../../common/transforms';
 
-// Request shape for POST /api/businesses. Anything not listed here (ownerId,
-// verificationStatus, ...) is rejected by the global ValidationPipe.
+// # Business input validation
 export class CreateBusinessDto {
   @Trim()
   @IsString()

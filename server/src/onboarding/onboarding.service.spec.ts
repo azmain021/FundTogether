@@ -1,18 +1,25 @@
-import { ConflictException, ForbiddenException, UnprocessableEntityException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, UnprocessableEntityException } from '@nestjs/common';
 import { ClientSession, Connection, Model, Types } from 'mongoose';
 import { Readable } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
 import { BusinessesService } from '../businesses/businesses.service';
 import { Business } from '../businesses/schemas/business.schema';
-import { BusinessSector, BusinessSize, BusinessType, UserRole, VerificationStatus } from '../common/enums';
+import {
+  ApplicationStatus, BusinessSector, BusinessSize, BusinessType, DocumentReviewDecision,
+  ReviewDecision, UserRole, VerificationStatus,
+} from '../common/enums';
 import { DocumentType, REQUIRED_DOCUMENT_TYPES, UploadedDocument } from './document-types';
+import { DecideApplicationDto } from './dto/decide-application.dto';
+import { ReviewDocumentDto } from './dto/review-document.dto';
 import { calculateEligibility, OnboardingService } from './onboarding.service';
+import { DocumentReview } from './schemas/document-review.schema';
 import { BusinessApplication, VerificationDocument } from './schemas/onboarding.schema';
 import { StorageService } from './storage.service';
 
 const actor = { id: new Types.ObjectId().toString(), displayName: 'Test Owner', email: 'test@example.com', phone: '01712345678', role: UserRole.BusinessOwner, isActive: true };
 const businessId = new Types.ObjectId();
 const fixture: UploadedDocument = { buffer: Buffer.from('%PDF-1.4\nsynthetic course document'), originalname: 'synthetic.pdf', mimetype: 'application/pdf', size: 34 };
+const admin = { id: new Types.ObjectId().toString(), role: UserRole.Admin, email: 'admin@example.com', displayName: 'Test Admin', phone: '01712345678', isActive: true };
 
 // These in-memory model doubles exercise the workflow without writing test
 // registrations or documents into the user's Atlas database.
@@ -30,16 +37,35 @@ function setup() {
   type TestDocument = Record<string, any>;
   const savedDocuments: TestDocument[] = [];
   const savedApplications: TestDocument[] = [];
+  const savedReviews: TestDocument[] = [];
   const bytes = new Map<string, Buffer>();
   function query<T>(value: () => T) {
     // Mongoose queries support both direct await and explicit exec().
     const promise = Promise.resolve().then(value);
-    type Query = Promise<T> & { exec: () => Promise<T>; session: (session: unknown) => Query; sort: (sort: unknown) => Query; select: (select: unknown) => Query };
-    const result: Query = Object.assign(promise, { exec: () => promise, session: (_session: unknown) => result, sort: (_sort: unknown) => result, select: (_select: unknown) => result });
+    type Query = Promise<T> & { exec: () => Promise<T>; session: (session: unknown) => Query; sort: (sort: unknown) => Query; select: (select: unknown) => Query; lean: () => Query; skip: (_skip: number) => Query; limit: (_limit: number) => Query; populate: (_path: string, _select?: string) => Query };
+    const result: Query = Object.assign(promise, {
+      exec: () => promise,
+      session: (_session: unknown) => result,
+      sort: (_sort: unknown) => result,
+      select: (_select: unknown) => result,
+      lean: () => result,
+      skip: (_skip: number) => result,
+      limit: (_limit: number) => result,
+      populate: (_path: string, _select?: string) => result,
+    });
     return result;
   }
   function matches(document: TestDocument, filter: TestDocument) {
-    return Object.entries(filter).every(([key, value]) => value == null ? document[key] == null : String(document[key]) === String(value));
+    return Object.entries(filter).every(([key, expected]) => {
+      const actual = document[key];
+      if (expected && typeof expected === 'object' && '$in' in expected) {
+        return (expected.$in as unknown[]).some(value => Array.isArray(actual)
+          ? actual.some(item => String(item) === String(value))
+          : String(actual) === String(value));
+      }
+      if (Array.isArray(actual)) return actual.some(value => String(value) === String(expected));
+      return expected == null ? actual == null : String(actual) === String(expected);
+    });
   }
   const documents = {
     find: jest.fn().mockImplementation((filter: TestDocument) => query(() => savedDocuments.filter(document => matches(document, filter)))),
@@ -50,20 +76,39 @@ function setup() {
       savedDocuments.push(document);
       return document;
     })),
-    updateOne: jest.fn().mockImplementation((filter: TestDocument, update: { $set: TestDocument }) => query(() => {
+    updateOne: jest.fn().mockImplementation((filter: TestDocument, update: { $set: TestDocument; $unset?: TestDocument }) => query(() => {
       const found = savedDocuments.find(document => matches(document, filter));
-      if (found) Object.assign(found, update.$set);
+      if (found) {
+        Object.assign(found, update.$set);
+        for (const key of Object.keys(update.$unset ?? {})) delete found[key];
+      }
       return { modifiedCount: found ? 1 : 0 };
     })),
   };
   const applications = {
-    findOne: jest.fn().mockImplementation(() => query(() => savedApplications.at(-1) ?? null)),
-    find: jest.fn().mockImplementation(() => query(() => savedApplications)),
+    findOne: jest.fn().mockImplementation((filter: TestDocument) => query(() => savedApplications.find(application => matches(application, filter)) ?? null)),
+    find: jest.fn().mockImplementation((filter: TestDocument) => query(() => savedApplications.filter(application => matches(application, filter)))),
+    findOneAndUpdate: jest.fn().mockImplementation((filter: TestDocument, update: { $set: TestDocument }) => query(() => {
+      const found = savedApplications.find(application => matches(application, filter));
+      if (found) Object.assign(found, update.$set);
+      return found ?? null;
+    })),
     create: jest.fn().mockImplementation(async (records: TestDocument[]) => records.map(record => {
       const application = { _id: new Types.ObjectId(), status: 'submitted', ...record };
       savedApplications.push(application);
       return application;
     })),
+  };
+  const reviews = {
+    find: jest.fn().mockImplementation((filter: TestDocument) => query(() => savedReviews.filter(review => matches(review, filter)))),
+    create: jest.fn().mockImplementation(async (records: TestDocument[]) => records.map(record => {
+      const review = { _id: new Types.ObjectId(), createdAt: new Date(), ...record };
+      savedReviews.push(review);
+      return review;
+    })),
+  };
+  const users = {
+    find: jest.fn().mockImplementation(() => query(() => [])),
   };
   const businessService = {
     findForUser: jest.fn().mockImplementation(async (_id: unknown, user: typeof actor) => {
@@ -71,8 +116,13 @@ function setup() {
       return business;
     }),
   };
-  const businesses = { findOneAndUpdate: jest.fn().mockImplementation(() => query(() => business)) };
+  const businesses = { findOneAndUpdate: jest.fn().mockImplementation((_filter: TestDocument, update: { $set?: TestDocument }) => query(() => {
+    if (update.$set) Object.assign(business, update.$set);
+    return business;
+  })) };
   const connection = { transaction: async (operation: (session: ClientSession) => Promise<unknown>) => operation({} as ClientSession) };
+  const audit = { record: jest.fn().mockResolvedValue(undefined) };
+  const notifications = { notify: jest.fn().mockResolvedValue(undefined) };
   const storage = {
     save: jest.fn().mockImplementation(async (file: UploadedDocument) => {
       const storageKey = `${new Types.ObjectId()}.pdf`;
@@ -82,8 +132,19 @@ function setup() {
     stream: jest.fn().mockImplementation(async (key: string) => Readable.from(bytes.get(key) ?? [])),
     remove: jest.fn().mockImplementation(async (key: string) => { bytes.delete(key); }),
   };
-  const service = new OnboardingService(connection as unknown as Connection, businesses as unknown as Model<Business>, documents as unknown as Model<VerificationDocument>, applications as unknown as Model<BusinessApplication>, businessService as unknown as BusinessesService, storage as unknown as StorageService);
-  return { service, business, savedDocuments, savedApplications, documents, applications, businesses, storage };
+  const service = new OnboardingService(
+    connection as unknown as Connection,
+    businesses as unknown as Model<Business>,
+    documents as unknown as Model<VerificationDocument>,
+    applications as unknown as Model<BusinessApplication>,
+    reviews as unknown as Model<DocumentReview>,
+    users as never,
+    businessService as unknown as BusinessesService,
+    storage as unknown as StorageService,
+    audit as never,
+    notifications as never,
+  );
+  return { service, business, savedDocuments, savedApplications, savedReviews, documents, applications, businesses, storage, audit, notifications };
 }
 
 describe('Business onboarding workflow', () => {
@@ -162,5 +223,70 @@ describe('Business onboarding workflow', () => {
     const { business } = setup();
     const documents = REQUIRED_DOCUMENT_TYPES.map(type => ({ type, isCurrent: true, status: type === DocumentType.OwnerIdentity ? 'replacement_requested' : 'accepted' }));
     expect(calculateEligibility(business, documents as VerificationDocument[])).toMatchObject({ eligible: false, rejectedDocuments: ['owner_identity'] });
+  });
+
+  it('requires review notes for rejected documents and records accepted reviews', async () => {
+    const { service, savedDocuments, savedReviews } = setup();
+    for (const type of REQUIRED_DOCUMENT_TYPES) await service.upload(businessId, { type }, fixture, actor);
+    const application = await service.submit(businessId, actor);
+    const target = savedDocuments.find(document => document.type === DocumentType.TradeLicence)!;
+    await expect(service.reviewDocument(target._id, {
+      decision: DocumentReviewDecision.Rejected,
+    } as ReviewDocumentDto, admin)).rejects.toThrow(BadRequestException);
+
+    await service.reviewDocument(target._id, {
+      decision: DocumentReviewDecision.Accepted,
+    }, admin);
+    expect(target.status).toBe(DocumentReviewDecision.Accepted);
+    expect(savedReviews).toHaveLength(1);
+    expect(savedReviews[0].applicationId.toString()).toBe(application._id.toString());
+  });
+
+  it('returns changes-requested status so owners can replace flagged documents', async () => {
+    const { service, savedDocuments, savedApplications, business, notifications } = setup();
+    for (const type of REQUIRED_DOCUMENT_TYPES) await service.upload(businessId, { type }, fixture, actor);
+    const application = await service.submit(businessId, actor);
+    const target = savedDocuments.find(document => document.type === DocumentType.OwnerIdentity)!;
+    await service.reviewDocument(target._id, {
+      decision: DocumentReviewDecision.ReplacementRequested,
+      note: 'Upload a clearer synthetic scan.',
+    }, admin);
+
+    const updated = await service.requestChanges(application._id, admin);
+    expect(updated.status).toBe(ApplicationStatus.ChangesRequested);
+    expect(business.verificationStatus).toBe(VerificationStatus.ChangesRequested);
+    expect(notifications.notify).toHaveBeenCalledWith(expect.objectContaining({
+      recipientIds: [new Types.ObjectId(actor.id)],
+      entityId: application._id,
+    }));
+    await expect(service.upload(businessId, { type: DocumentType.OwnerIdentity }, fixture, actor)).resolves.toMatchObject({
+      replacesDocumentId: target._id.toString(),
+    });
+    expect(savedApplications).toHaveLength(1);
+  });
+
+  it('blocks approval until all required documents are accepted, then approves atomically', async () => {
+    const { service, savedDocuments, savedApplications, business, audit } = setup();
+    for (const type of REQUIRED_DOCUMENT_TYPES) await service.upload(businessId, { type }, fixture, actor);
+    const application = await service.submit(businessId, actor);
+    await expect(service.decide(application._id, { decision: ReviewDecision.Approved }, admin))
+      .rejects.toThrow(UnprocessableEntityException);
+
+    for (const document of savedDocuments) {
+      await service.reviewDocument(document._id, { decision: DocumentReviewDecision.Accepted }, admin);
+    }
+    const decision = await service.decide(application._id, { decision: ReviewDecision.Approved }, admin);
+    expect(decision.status).toBe(ApplicationStatus.Approved);
+    expect(business.verificationStatus).toBe(VerificationStatus.Approved);
+    expect(business.verifiedAt).toBeInstanceOf(Date);
+    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'BUSINESS_APPROVED' }), expect.anything());
+    await expect(service.decide(application._id, { decision: ReviewDecision.Rejected, reason: 'No' }, admin))
+      .rejects.toThrow(ConflictException);
+  });
+
+  it('requires a reason to reject a business application', async () => {
+    const { service } = setup();
+    await expect(service.decide(new Types.ObjectId(), { decision: ReviewDecision.Rejected }, admin))
+      .rejects.toThrow(BadRequestException);
   });
 });

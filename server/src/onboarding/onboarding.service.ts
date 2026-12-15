@@ -1,12 +1,22 @@
-import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Connection, Model, Types } from 'mongoose';
+import { AuditWriter } from '../audit/audit-writer.service';
 import type { AuthenticatedRequest } from '../auth/session.guard';
 import { BusinessesService } from '../businesses/businesses.service';
 import { Business, BusinessDocument } from '../businesses/schemas/business.schema';
-import { VerificationStatus } from '../common/enums';
+import {
+  ApplicationStatus, AuditAction, DocumentReviewDecision, DocumentStatus, NotificationType,
+  ReviewDecision, UserRole, VerificationStatus,
+} from '../common/enums';
+import { User } from '../users/schemas/user.schema';
+import { NotificationWriter } from '../notifications/notification-writer.service';
+import { ApplicationQueueDto } from './dto/application-queue.dto';
+import { DecideApplicationDto } from './dto/decide-application.dto';
+import { ReviewDocumentDto } from './dto/review-document.dto';
 import { DocumentType, EDITABLE_BUSINESS_STATUSES, REQUIRED_DOCUMENT_TYPES, UploadedDocument } from './document-types';
 import { UploadDocumentDto } from './dto/upload-document.dto';
+import { DocumentReview } from './schemas/document-review.schema';
 import { BusinessApplication, VerificationDocument, VerificationDocumentRecord } from './schemas/onboarding.schema';
 import { StorageService, validateDocument } from './storage.service';
 
@@ -22,6 +32,7 @@ export function documentMetadata(document: VerificationDocumentRecord) {
   };
 }
 
+// # Application eligibility check
 export function calculateEligibility(business: Business, documents: VerificationDocument[]) {
   const requiredFields: (keyof Business)[] = [
     'officialName', 'businessType', 'sector', 'size', 'establishedYear',
@@ -41,8 +52,12 @@ export class OnboardingService {
     @InjectModel(Business.name) private readonly businesses: Model<Business>,
     @InjectModel(VerificationDocument.name) private readonly documents: Model<VerificationDocument>,
     @InjectModel(BusinessApplication.name) private readonly applications: Model<BusinessApplication>,
+    @InjectModel(DocumentReview.name) private readonly reviews: Model<DocumentReview>,
+    @InjectModel(User.name) private readonly users: Model<User>,
     private readonly businessService: BusinessesService,
     private readonly storage: StorageService,
+    private readonly audit: AuditWriter,
+    private readonly notifications: NotificationWriter,
   ) {}
 
   async list(businessId: Types.ObjectId, actor: Actor) {
@@ -51,6 +66,7 @@ export class OnboardingService {
     return records.map(documentMetadata);
   }
 
+  // # Document upload and replacement
   async upload(businessId: Types.ObjectId, dto: UploadDocumentDto, file: UploadedDocument, actor: Actor) {
     const business = await this.businessService.findForUser(businessId, actor);
     this.assertEditable(business);
@@ -96,6 +112,7 @@ export class OnboardingService {
     });
   }
 
+  // # Protected document download
   async download(documentId: Types.ObjectId, actor: Actor) {
     const document = await this.documents.findOne({ _id: documentId, deletedAt: null }).select('+storageKey').exec();
     if (!document) throw new NotFoundException('Document not found');
@@ -109,10 +126,11 @@ export class OnboardingService {
     return calculateEligibility(business, records);
   }
 
+  // # Application submission and resubmission
   async submit(businessId: Types.ObjectId, actor: Actor) {
     const owned = await this.businessService.findForUser(businessId, actor);
     this.assertEditable(owned);
-    return this.connection.transaction(async session => {
+    const application = await this.connection.transaction(async session => {
       const business = await this.lockBusiness(businessId, actor, session);
       const records = await this.documents.find({ businessId, isCurrent: true, deletedAt: null }).session(session).exec();
       const eligibility = calculateEligibility(business, records);
@@ -128,10 +146,31 @@ export class OnboardingService {
       }], { session });
       business.verificationStatus = VerificationStatus.Pending;
       await business.save({ session });
+      await this.audit.record({
+        actor: { id: new Types.ObjectId(actor.id), role: actor.role },
+        action: AuditAction.ApplicationSubmitted,
+        entityType: 'business_application',
+        entityId: application._id,
+        changes: { status: { before: previous?.status, after: ApplicationStatus.Submitted } },
+      }, session);
       return application;
     });
+    const admins = await this.users.find({ role: UserRole.Admin, isActive: true }).select('_id').lean().exec();
+    if (admins.length) {
+      await this.notifications.notify({
+        recipientIds: admins.map(admin => admin._id),
+        type: NotificationType.ApplicationSubmitted,
+        title: 'Business application submitted',
+        message: 'A business application is ready for document review.',
+        link: `/admin/applications/${application._id.toString()}`,
+        entityType: 'business_application',
+        entityId: application._id,
+      });
+    }
+    return application;
   }
 
+  // # Application status
   async current(businessId: Types.ObjectId, actor: Actor) {
     const business = await this.businessService.findForUser(businessId, actor);
     const application = await this.applications.findOne({ businessId }).sort({ round: -1 }).exec();
@@ -144,10 +183,247 @@ export class OnboardingService {
     return this.applications.find({ businessId }).sort({ round: -1 }).exec();
   }
 
+  // # Application review queue
+  async adminQueue(query: ApplicationQueueDto) {
+    const page = query.page ?? 1;
+    const limit = 20;
+    const filter = query.status
+      ? { status: query.status }
+      : { status: { $in: [ApplicationStatus.Submitted, ApplicationStatus.UnderReview] } };
+    const [items, total] = await Promise.all([
+      this.applications.find(filter).sort({ submittedAt: 1, _id: 1 })
+        .skip((page - 1) * limit).limit(limit)
+        .populate('businessId', 'officialName verificationStatus').lean().exec(),
+      this.applications.countDocuments(filter).exec(),
+    ]);
+    return { items, page, limit, total };
+  }
+
+  // # Application review details
+  async adminDetail(id: Types.ObjectId, admin: Actor) {
+    this.assertAdmin(admin);
+    let application = await this.applications.findById(id).exec();
+    if (!application) throw new NotFoundException('Business application not found');
+    if (application.status === ApplicationStatus.Submitted) {
+      application = await this.applications.findOneAndUpdate(
+        { _id: id, status: ApplicationStatus.Submitted },
+        { $set: { status: ApplicationStatus.UnderReview } },
+        { new: true },
+      ).exec() ?? application;
+    }
+    const documents = await this.documents.find({
+      _id: { $in: application.checklist },
+      deletedAt: null,
+    }).sort({ createdAt: 1 }).exec();
+    const reviews = await this.reviews.find({
+      documentId: { $in: documents.map(document => document._id) },
+    }).sort({ createdAt: 1 }).exec();
+    return {
+      application,
+      business: application.profileSnapshot,
+      documents: documents.map(document => ({
+        ...documentMetadata(document),
+        reviews: reviews.filter(review => review.documentId.toString() === document._id.toString()),
+      })),
+    };
+  }
+
+  // # Document review
+  async reviewDocument(documentId: Types.ObjectId, dto: ReviewDocumentDto, admin: Actor) {
+    this.assertAdmin(admin);
+    const note = dto.note?.trim();
+    if (dto.decision !== DocumentReviewDecision.Accepted && !note) {
+      throw new BadRequestException('A note is required when requesting a replacement or rejecting a document');
+    }
+    const review = await this.connection.transaction(async session => {
+      const document = await this.documents.findOne({
+        _id: documentId, isCurrent: true, deletedAt: null,
+      }).session(session).exec();
+      if (!document) throw new NotFoundException('Current document not found');
+      const application = await this.applications.findOne({
+        businessId: document.businessId,
+        status: { $in: [ApplicationStatus.Submitted, ApplicationStatus.UnderReview] },
+        checklist: documentId,
+      }).sort({ round: -1 }).session(session).exec();
+      if (!application) throw new ConflictException('This document is not part of an application awaiting review');
+
+      const fields: Record<string, unknown> = {
+        status: dto.decision,
+      };
+      if (note) fields.reviewNote = note;
+      const update = await this.documents.updateOne(
+        { _id: documentId, isCurrent: true, deletedAt: null },
+        { $set: fields, ...(note ? {} : { $unset: { reviewNote: 1 } }) },
+        { session, runValidators: true },
+      ).exec();
+      if (!update.modifiedCount) throw new ConflictException('The document changed. Reload the application and try again');
+
+      const [created] = await this.reviews.create([{
+        documentId,
+        applicationId: application._id,
+        reviewerId: new Types.ObjectId(admin.id),
+        decision: dto.decision,
+        note,
+      }], { session });
+      await this.audit.record({
+        actor: { id: new Types.ObjectId(admin.id), role: admin.role },
+        action: AuditAction.DocumentReviewed,
+        entityType: 'document',
+        entityId: documentId,
+        reason: note,
+        changes: { status: { before: document.status, after: dto.decision } },
+      }, session);
+      return created;
+    });
+    return review;
+  }
+
+  // # Request document corrections
+  async requestChanges(id: Types.ObjectId, admin: Actor) {
+    this.assertAdmin(admin);
+    const application = await this.connection.transaction(async session => {
+      const current = await this.applications.findOne({
+        _id: id,
+        status: { $in: [ApplicationStatus.Submitted, ApplicationStatus.UnderReview] },
+      }).session(session).exec();
+      if (!current) throw new ConflictException('This application is no longer awaiting review');
+      const flagged = await this.documents.findOne({
+        _id: { $in: current.checklist },
+        isCurrent: true,
+        deletedAt: null,
+        status: { $in: [DocumentStatus.ReplacementRequested, DocumentStatus.Rejected] },
+      }).session(session).exec();
+      if (!flagged) throw new ConflictException('Request changes only after flagging a document for correction');
+
+      const updated = await this.applications.findOneAndUpdate(
+        { _id: id, status: { $in: [ApplicationStatus.Submitted, ApplicationStatus.UnderReview] } },
+        { $set: { status: ApplicationStatus.ChangesRequested } },
+        { session, new: true },
+      ).exec();
+      if (!updated) throw new ConflictException('The application changed. Reload and try again');
+      const business = await this.businesses.findOneAndUpdate(
+        { _id: current.businessId, verificationStatus: VerificationStatus.Pending, deletedAt: null },
+        { $set: { verificationStatus: VerificationStatus.ChangesRequested } },
+        { session, new: true, runValidators: true },
+      ).exec();
+      if (!business) throw new ConflictException('The business status changed. Reload and try again');
+
+      await this.audit.record({
+        actor: { id: new Types.ObjectId(admin.id), role: admin.role },
+        action: AuditAction.ChangesRequested,
+        entityType: 'business_application',
+        entityId: id,
+        changes: {
+          status: { before: current.status, after: ApplicationStatus.ChangesRequested },
+          businessVerificationStatus: { before: VerificationStatus.Pending, after: VerificationStatus.ChangesRequested },
+        },
+      }, session);
+      return updated;
+    });
+    await this.notifications.notify({
+      recipientIds: [application.ownerId],
+      type: NotificationType.DocumentReplacementRequested,
+      title: 'Business application needs changes',
+      message: 'Review the document feedback, upload replacements, and resubmit your application.',
+      link: '/business/review-status',
+      entityType: 'business_application',
+      entityId: application._id,
+    });
+    return application;
+  }
+
+  // # Business approval and rejection
+  async decide(id: Types.ObjectId, dto: DecideApplicationDto, admin: Actor) {
+    this.assertAdmin(admin);
+    const reason = dto.reason?.trim();
+    const approved = dto.decision === ReviewDecision.Approved;
+    if (!approved && !reason) throw new BadRequestException('A reason is required when rejecting a business');
+    const result = await this.connection.transaction(async session => {
+      const application = await this.applications.findOne({
+        _id: id,
+        status: { $in: [ApplicationStatus.Submitted, ApplicationStatus.UnderReview] },
+      }).session(session).exec();
+      if (!application) throw new ConflictException('This application is no longer awaiting a decision');
+      if (approved) {
+        const currentDocuments = await this.documents.find({
+          businessId: application.businessId,
+          isCurrent: true,
+          deletedAt: null,
+          _id: { $in: application.checklist },
+        }).session(session).exec();
+        const allRequiredAccepted = REQUIRED_DOCUMENT_TYPES.every(type =>
+          currentDocuments.some(document => document.type === type && document.status === DocumentStatus.Accepted),
+        );
+        if (!allRequiredAccepted) {
+          throw new UnprocessableEntityException({
+            code: 'APPLICATION_DOCUMENTS_INCOMPLETE',
+            message: 'Every required document must be accepted before approving this business',
+          });
+        }
+      }
+
+      const nextStatus = approved ? ApplicationStatus.Approved : ApplicationStatus.Rejected;
+      const updated = await this.applications.findOneAndUpdate(
+        { _id: id, status: { $in: [ApplicationStatus.Submitted, ApplicationStatus.UnderReview] } },
+        { $set: {
+          status: nextStatus,
+          decision: dto.decision,
+          decisionReason: reason,
+          decidedBy: new Types.ObjectId(admin.id),
+          decidedAt: new Date(),
+        } },
+        { session, new: true, runValidators: true },
+      ).exec();
+      if (!updated) throw new ConflictException('The application changed. Reload and try again');
+
+      const changes: Record<string, unknown> = {
+        verificationStatus: approved ? VerificationStatus.Approved : VerificationStatus.Rejected,
+      };
+      if (approved) changes.verifiedAt = updated.decidedAt;
+      if (!approved) changes.rejectionReason = reason;
+      const businessUpdate = await this.businesses.findOneAndUpdate(
+        { _id: application.businessId, verificationStatus: VerificationStatus.Pending, deletedAt: null },
+        { $set: changes, ...(!approved ? {} : { $unset: { rejectionReason: 1 } }) },
+        { session, new: true, runValidators: true },
+      ).exec();
+      if (!businessUpdate) throw new ConflictException('The business status changed. Reload and try again');
+
+      await this.audit.record({
+        actor: { id: new Types.ObjectId(admin.id), role: admin.role },
+        action: approved ? AuditAction.BusinessApproved : AuditAction.BusinessRejected,
+        entityType: 'business_application',
+        entityId: id,
+        reason,
+        changes: {
+          status: { before: application.status, after: nextStatus },
+          businessVerificationStatus: {
+            before: VerificationStatus.Pending,
+            after: approved ? VerificationStatus.Approved : VerificationStatus.Rejected,
+          },
+        },
+      }, session);
+      return { application: updated, approved };
+    });
+    await this.notifications.notify({
+      recipientIds: [result.application.ownerId],
+      type: result.approved ? NotificationType.BusinessApproved : NotificationType.BusinessRejected,
+      title: result.approved ? 'Business approved' : 'Business application rejected',
+      message: result.approved ? 'Your business is approved and may create campaigns.' : `Review the administrator's reason: ${reason}`,
+      link: '/business/review-status',
+      entityType: 'business_application',
+      entityId: result.application._id,
+    });
+    return result.application;
+  }
+
   private assertEditable(business: Business) {
     if (!EDITABLE_BUSINESS_STATUSES.includes(business.verificationStatus)) {
       throw new ConflictException('Documents cannot be changed or submitted while the business is pending review or approved');
     }
+  }
+
+  private assertAdmin(actor: Actor) {
+    if (actor.role !== UserRole.Admin) throw new ForbiddenException('An administrator account is required');
   }
 
   private async lockBusiness(businessId: Types.ObjectId, actor: Actor, session: ClientSession): Promise<BusinessDocument> {

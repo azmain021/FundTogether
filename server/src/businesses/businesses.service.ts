@@ -20,6 +20,7 @@ const LOCKED_AFTER_SUBMISSION = ['officialName', 'businessType', 'sector'] as co
 export class BusinessesService {
   constructor(@InjectModel(Business.name) private readonly businessModel: Model<Business>) {}
 
+  // # Create business profile
   async create(dto: CreateBusinessDto, ownerId: string): Promise<BusinessDocument> {
     this.assertEstablishedYear(dto.establishedYear);
     if (await this.findMine(ownerId)) throw new ConflictException('You already have a business profile');
@@ -42,6 +43,7 @@ export class BusinessesService {
     return this.businessModel.find(filter).sort({ createdAt: -1 }).exec();
   }
 
+  // # Business ownership check
   async findForUser(id: Types.ObjectId, user: AuthenticatedRequest['user'], session?: ClientSession): Promise<BusinessDocument> {
     const business = await this.findOne(id, session);
     if (user.role !== UserRole.Admin && business.ownerId?.toString() !== user.id) {
@@ -60,6 +62,7 @@ export class BusinessesService {
     return business;
   }
 
+  // # Update business profile
   async update(id: Types.ObjectId, dto: UpdateBusinessDto, user: AuthenticatedRequest['user']): Promise<BusinessDocument> {
     const business = await this.findForUser(id, user);
 
@@ -89,6 +92,7 @@ export class BusinessesService {
   }
 
   // Soft delete, and only for drafts: submitted or approved businesses keep their history.
+  // # Delete business profile
   async remove(id: Types.ObjectId, user: AuthenticatedRequest['user']): Promise<void> {
     const business = await this.findForUser(id, user);
     if (business.verificationStatus !== VerificationStatus.Draft) {
@@ -102,6 +106,7 @@ export class BusinessesService {
   }
 
   /** Campaign gate (BR-03): used by CampaignsService before creating or editing campaigns. */
+  // # Campaign approval check
   async assertApproved(id: Types.ObjectId, user?: AuthenticatedRequest['user']): Promise<BusinessDocument> {
     const business = user ? await this.findForUser(id, user) : await this.findOne(id);
     if (business.verificationStatus !== VerificationStatus.Approved) {

@@ -8,6 +8,7 @@ import { LoginDto } from './dto/login.dto';
 import { SessionOriginGuard } from './session-origin.guard';
 import { SESSION_COOKIE, SESSION_DURATION_MS, SessionsService, sessionToken } from './sessions.service';
 
+// # Authentication routes
 @Controller('auth')
 export class AuthController {
   constructor(

@@ -5,6 +5,7 @@ import { ApplicationStatus, DocumentStatus, ReviewDecision } from '../../common/
 import { User } from '../../users/schemas/user.schema';
 import { DocumentType, MAX_DOCUMENT_BYTES } from '../document-types';
 
+// # Document database model
 @Schema({ collection: 'documents', timestamps: true, versionKey: false })
 export class VerificationDocument {
   @Prop({ type: Types.ObjectId, ref: Business.name, required: true, index: true })
@@ -56,6 +57,7 @@ VerificationDocumentSchema.index({ businessId: 1, type: 1, slot: 1 }, {
   unique: true, partialFilterExpression: { isCurrent: true, deletedAt: null },
 });
 
+// # Application database model
 @Schema({ collection: 'business_applications', timestamps: true, versionKey: false })
 export class BusinessApplication {
   @Prop({ type: Types.ObjectId, ref: Business.name, required: true, index: true })

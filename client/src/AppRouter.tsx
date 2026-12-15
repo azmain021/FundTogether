@@ -40,6 +40,9 @@ const CampaignDraftPage = React.lazy(
 const AdminCampaignReview = React.lazy(
   () => import("./campaigns/AdminCampaignReview"),
 );
+const AdminBusinessApplications = React.lazy(
+  () => import("./onboarding/AdminBusinessApplications"),
+);
 
 const appPaths = new Set([
   "/",
@@ -60,6 +63,7 @@ const appPaths = new Set([
   "/investor/watchlist",
   "/admin",
   "/admin/campaigns",
+  "/admin/applications",
   "/account/security",
 ]);
 
@@ -276,6 +280,24 @@ export default function AppRouter() {
         element={
           <SessionGate roles={["admin"]}>
             <AdminCampaignReview />
+          </SessionGate>
+        }
+      />
+
+      <Route
+        path="/admin/applications"
+        element={
+          <SessionGate roles={["admin"]}>
+            <AdminBusinessApplications />
+          </SessionGate>
+        }
+      />
+
+      <Route
+        path="/admin/applications/:id"
+        element={
+          <SessionGate roles={["admin"]}>
+            <AdminBusinessApplications />
           </SessionGate>
         }
       />

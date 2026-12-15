@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import AccountLinks from '../auth/AccountLinks';
 
-export default function OnboardingLayout({ title, description, step, children }: { title: string; description: string; step: number; children: ReactNode }) {
+export default function OnboardingLayout({ title, description, step, campaignReady = false, children }: { title: string; description: string; step: number; campaignReady?: boolean; children: ReactNode }) {
+  const canOpenCampaign = campaignReady || step === 4;
   return (
     <div className="min-h-screen bg-[#F6F9FB] text-[#102A43]">
       <header className="border-b border-[#E3EAF0] bg-white">
@@ -17,13 +19,15 @@ export default function OnboardingLayout({ title, description, step, children }:
         <p className="mt-4 max-w-3xl text-sm leading-7 text-[#526B82]">{description}</p>
         <div className="mt-9 grid gap-7 lg:grid-cols-[280px_1fr]">
           <aside className="rounded-3xl bg-[#102A43] p-7 text-white lg:self-start">
-            <p className="text-xs font-bold uppercase tracking-widest text-[#5EE0B5]">Your application journey</p>
-            <h2 className="mt-4 text-xl font-bold">Four clear steps to your campaign</h2>
+            <p className="text-xs font-bold uppercase tracking-widest text-[#5EE0B5]">Application steps</p>
+            <h2 className="mt-4 text-xl font-bold">Register your business</h2>
             <ol className="mt-7 grid gap-6 sm:grid-cols-4 lg:grid-cols-1">
               {['Account Registration', 'Business Profile', 'Documents & Review', 'Campaign Creation'].map((label, index) => (
                 <li key={label} aria-current={step === index + 1 ? 'step' : undefined} className="flex items-center gap-3 text-sm">
-                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-bold ${index + 1 <= step ? 'bg-[#059669] text-white' : 'bg-white/10 text-[#92A9BA]'}`}>{index + 1}</span>
-                  <span className={index + 1 === step ? 'font-bold text-white' : 'text-[#B7C9D8]'}>{label}</span>
+                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-bold ${index + 1 <= step || (index === 3 && canOpenCampaign) ? 'bg-[#059669] text-white' : 'bg-white/10 text-[#92A9BA]'}`}>{index + 1}</span>
+                  {index === 3 && canOpenCampaign ? (
+                    <Link to="/business/campaigns/new" className="font-bold text-white underline underline-offset-4">{label}</Link>
+                  ) : <span className={index + 1 === step ? 'font-bold text-white' : 'text-[#B7C9D8]'}>{label}</span>}
                 </li>
               ))}
             </ol>

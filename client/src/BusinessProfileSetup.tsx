@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { ApiError } from "./api/client";
-import { createBusiness, getMyBusiness, updateBusiness } from "./api/businesses";
+import { createBusiness, deleteBusiness, getMyBusiness, updateBusiness } from "./api/businesses";
 import { useSession } from "./auth/session";
 import AccountLinks from "./auth/AccountLinks";
 import type {
@@ -188,7 +188,7 @@ const steps = [
     number: "04",
     short: "Campaign",
     title: "Campaign Creation",
-    description: "Prepare your simulation campaign.",
+    description: "Set up your funding campaign.",
     state: "inactive",
   },
 ] as const;
@@ -318,6 +318,7 @@ function StepMarker({ state, number }: { state: (typeof steps)[number]["state"];
   );
 }
 
+// # Business profile form
 export default function BusinessProfileSetup() {
   const { user } = useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -329,8 +330,8 @@ export default function BusinessProfileSetup() {
   const [verificationStatus, setVerificationStatus] = useState<Business['verificationStatus']>('draft');
   const identityLocked = verificationStatus === 'pending' || verificationStatus === 'approved';
   const [saving, setSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
-  // Reload a previously saved profile from the server (proves it persisted).
   useEffect(() => {
     const controller = new AbortController();
     getMyBusiness(controller.signal)
@@ -359,6 +360,7 @@ export default function BusinessProfileSetup() {
     setFeedback(null);
   };
 
+  // # Save business profile
   const saveProfile = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (saving || loading || loadFailed) return;
@@ -374,7 +376,7 @@ export default function BusinessProfileSetup() {
       setForm(toForm(saved));
       setFeedback({
         tone: "success",
-        text: `Business profile for ${saved.officialName} has been saved. Document Submission is the next onboarding step.`,
+        text: `Business profile for ${saved.officialName} has been saved.`,
       });
       if (!businessId) window.location.assign('/business/documents');
     } catch (error) {
@@ -383,6 +385,23 @@ export default function BusinessProfileSetup() {
         text: error instanceof Error ? error.message : "The profile could not be saved.",
         details: error instanceof ApiError ? error.details : undefined,
       });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // # Delete draft business profile
+  const removeProfile = async () => {
+    if (!businessId || saving || verificationStatus !== 'draft') return;
+    setSaving(true);
+    try {
+      await deleteBusiness(businessId);
+      setBusinessId(null);
+      setForm({ ...emptyForm, businessEmail: user?.email ?? '', contactPhone: user?.phone ?? '' });
+      setConfirmDelete(false);
+      setFeedback({ tone: 'success', text: 'Draft business profile deleted.' });
+    } catch (error) {
+      setFeedback({ tone: 'error', text: error instanceof Error ? error.message : 'Could not delete your draft profile.' });
     } finally {
       setSaving(false);
     }
@@ -493,17 +512,20 @@ export default function BusinessProfileSetup() {
               ))}
             </div>
 
+            {verificationStatus === 'approved' && <section className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#BDE8D9] bg-[#ECFDF5] p-5">
+              <p className="text-sm font-semibold text-[#047857]">Your business is approved. You can now create a campaign.</p>
+              <a href="/business/campaigns/new" className="rounded-xl bg-[#059669] px-5 py-3 text-sm font-bold text-white hover:bg-[#047857]">Create campaign</a>
+            </section>}
             <div className="grid overflow-hidden rounded-[24px] border border-[#DCE5EB] bg-white shadow-[0_18px_50px_rgba(16,42,67,.09)] lg:grid-cols-[360px_1fr]">
               <aside className="hidden bg-[#102A43] p-10 text-white lg:block">
                 <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#5EE0B5]">
-                  Your application journey
+                  Application steps
                 </p>
                 <h2 className="mt-3 text-2xl font-bold tracking-[-0.03em]">
-                  Build a clear business profile
+                  Add your business details
                 </h2>
                 <p className="mt-3 text-sm leading-6 text-[#B7C9D8]">
-                  Accurate business information helps make the later review and campaign steps
-                  easier to understand.
+                  Administrators use these details to review your business application.
                 </p>
 
                 <div className="mt-10">
@@ -752,7 +774,16 @@ export default function BusinessProfileSetup() {
                       <ArrowRight />
                     </button>
                   </div>
-                  {businessId && <a href="/business/documents" className="mt-5 inline-flex text-sm font-bold text-[#047857]">Continue to Documents →</a>}
+                  {businessId && <a href={verificationStatus === 'approved' ? '/business/campaigns/new' : '/business/documents'} className="mt-5 inline-flex text-sm font-bold text-[#047857]">{verificationStatus === 'approved' ? 'Create campaign →' : 'Continue to Documents →'}</a>}
+                  {businessId && verificationStatus === 'draft' && <div className="mt-6 border-t border-[#E3EAF0] pt-5 text-sm">
+                    {confirmDelete ? <>
+                      <p>Delete this draft business profile? You will need to create a new profile to apply again.</p>
+                      <div className="mt-3 flex gap-4">
+                        <button type="button" disabled={saving} onClick={() => void removeProfile()} className="font-semibold text-red-700 disabled:opacity-50">Confirm deletion</button>
+                        <button type="button" disabled={saving} onClick={() => setConfirmDelete(false)} className="font-semibold text-[#526B82]">Cancel</button>
+                      </div>
+                    </> : <button type="button" disabled={saving || loading || loadFailed} onClick={() => setConfirmDelete(true)} className="font-semibold text-red-700 disabled:opacity-50">Delete draft profile</button>}
+                  </div>}
                 </form>
               </div>
             </div>
@@ -766,18 +797,15 @@ export default function BusinessProfileSetup() {
             <div>
               <Logo inverse />
               <p className="mt-3 max-w-[430px] text-xs leading-5 text-[#92A9BA]">
-                A transparent, educational simulation platform for exploring business funding
-                concepts.
+                Learn how business funding works with virtual investments.
               </p>
             </div>
             <p className="max-w-[530px] rounded-xl bg-white/[.04] px-4 py-3 text-[10px] leading-5 text-[#92A9BA]">
-              Business profile information is saved to FundTogether's database for review. All
-              funding activity on FundTogether is simulated.
+              Submit your profile and documents for review. All funding activity is virtual.
             </p>
           </div>
           <div className="flex flex-col items-center justify-between gap-4 py-6 text-xs sm:flex-row">
             <p>© 2025 FundTogether. All rights reserved.</p>
-            <p>Built for opportunity. Designed for clarity.</p>
           </div>
         </div>
       </footer>

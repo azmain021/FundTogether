@@ -5,6 +5,7 @@ import { mkdir, open, unlink, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { MAX_DOCUMENT_BYTES, UploadedDocument } from './document-types';
 
+// # File validation
 export function validateDocument(file: UploadedDocument | undefined): { extension: string; mimeType: string } {
   if (!file?.buffer?.length) throw new BadRequestException('Choose a non-empty document');
   if (file.buffer.length > MAX_DOCUMENT_BYTES) throw new BadRequestException('Each file must be 5 MB or smaller');

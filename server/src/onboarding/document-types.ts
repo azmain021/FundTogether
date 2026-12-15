@@ -9,6 +9,7 @@ export enum DocumentType {
   OtherSupporting = 'other_supporting',
 }
 
+// # Required verification documents
 export const REQUIRED_DOCUMENT_TYPES = [
   DocumentType.TradeLicence, DocumentType.TaxEvidence,
   DocumentType.OwnerIdentity, DocumentType.BankAccountEvidence,

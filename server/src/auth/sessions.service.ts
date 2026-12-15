@@ -22,6 +22,7 @@ export class SessionsService {
     @InjectModel(User.name) private readonly userModel: Model<User>,
   ) {}
 
+  // # Session creation
   async create(userId: string, credentialVersion = 0): Promise<string> {
     const token = randomBytes(32).toString('hex');
     await this.sessionModel.create({
@@ -33,6 +34,7 @@ export class SessionsService {
     return token;
   }
 
+  // # Session validation
   async currentUser(token: string | undefined) {
     if (!token) throw new UnauthorizedException('Please log in to continue');
     const session = await this.sessionModel.findOne({

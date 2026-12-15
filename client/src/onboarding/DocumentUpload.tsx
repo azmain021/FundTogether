@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 import { documentDownloadUrl, removeDocument, submitBusinessApplication, uploadDocument, type DocumentType } from '../api/onboarding';
 import OnboardingLayout from './OnboardingLayout';
 import { DOCUMENT_OPTIONS, documentLabel, statusLabel } from './document-options';
@@ -13,7 +14,9 @@ export default function DocumentUpload() {
   const [feedback, setFeedback] = useState<{ error: boolean; text: string } | null>(null);
   const locked = !!data && !['draft', 'rejected', 'changes_requested'].includes(data.business.verificationStatus);
   const current = data?.documents.filter(document => document.isCurrent) ?? [];
+  const approved = data?.business.verificationStatus === 'approved';
 
+  // # Document upload
   async function upload(type: DocumentType, files: FileList | File[] | null, replaces?: string) {
     if (!data || !files?.length || working.current || locked) return;
     working.current = true;
@@ -27,7 +30,7 @@ export default function DocumentUpload() {
         setProgress(0);
         await uploadDocument(data.business._id, type, file, setProgress, replaces);
       }
-      setFeedback({ error: false, text: 'Document uploaded and saved. You can safely refresh this page.' });
+      setFeedback({ error: false, text: 'Document uploaded.' });
     } catch (cause: unknown) {
       setFeedback({ error: true, text: cause instanceof Error ? cause.message : 'Could not upload the document' });
     } finally {
@@ -52,6 +55,7 @@ export default function DocumentUpload() {
     } finally { setBusy(''); working.current = false; }
   }
 
+  // # Application submission
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!data || working.current || locked) return;
@@ -69,7 +73,7 @@ export default function DocumentUpload() {
   }
 
   return (
-    <OnboardingLayout title="Verify Your Business" description="Upload the supporting documents for your business, then submit the complete application for review. Use synthetic documents for course demonstrations." step={3}>
+    <OnboardingLayout title="Verify Your Business" description="Upload your business documents, then submit your application for review. Use sample documents for course demonstrations." step={3} campaignReady={approved}>
       {loading && !data && <p role="status" className="rounded-2xl bg-white p-8">Loading your saved documents…</p>}
       {error && <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">{error}<button onClick={() => void reload()} className="ml-3 underline">Try again</button></div>}
       {!loading && !error && !data && <div className="rounded-2xl bg-white p-8"><h2 className="text-xl font-bold">Save your business profile first</h2><a href="/business/profile" className="mt-5 inline-block rounded-xl bg-[#059669] px-5 py-3 text-sm font-bold text-white">Set up Business Profile →</a></div>}
@@ -77,7 +81,10 @@ export default function DocumentUpload() {
         <div className="mb-6 rounded-2xl border border-[#DCE5EB] bg-white p-6">
           <h2 className="text-xl font-bold">{data.business.officialName}</h2>
           <p className="mt-2 text-sm text-[#526B82]">Profile status: {statusLabel(data.business.verificationStatus)}</p>
-          {locked && <p className="mt-3 text-sm text-[#9A6700]">This application is locked while it is under review or approved. <a href="/business/review-status" className="font-bold underline">View application status</a></p>}
+          {approved ? <div className="mt-4">
+            <p className="text-sm text-[#047857]">Your documents and business are approved.</p>
+            <Link to="/business/campaigns/new" className="mt-4 inline-block rounded-xl bg-[#059669] px-5 py-3 text-sm font-bold text-white hover:bg-[#047857]">Create campaign</Link>
+          </div> : locked && <p className="mt-3 text-sm text-[#9A6700]">Your application is under review. <a href="/business/review-status" className="font-bold underline">View application status</a></p>}
         </div>
         <fieldset disabled={!!busy || locked || loading} className="grid gap-5 sm:grid-cols-2">
           {DOCUMENT_OPTIONS.map(option => {
@@ -113,7 +120,7 @@ export default function DocumentUpload() {
           <label className="mt-5 flex items-start gap-3 text-sm leading-6 text-[#526B82]"><input type="checkbox" checked={confirmed} disabled={!!busy} onChange={event => setConfirmed(event.target.checked)} className="mt-1 accent-[#059669]" />I confirm that the uploaded documents are accurate and ready for review.</label>
           <div className="mt-6 flex flex-wrap items-center justify-between gap-4"><a href="/business/profile" className="text-sm font-bold text-[#526B82]">← Business Profile</a><button type="submit" disabled={!!busy || loading || !confirmed || !data.eligibility.eligible} className="rounded-xl bg-[#059669] px-6 py-3 text-sm font-bold text-white hover:bg-[#047857] disabled:cursor-not-allowed disabled:opacity-50">{busy === 'Submitting your application' ? 'Submitting…' : 'Submit for Review →'}</button></div>
         </div>}
-        {data.documents.some(document => !document.isCurrent) && <details className="mt-6 rounded-2xl bg-white p-5"><summary className="cursor-pointer text-sm font-bold">Previous document versions</summary><ul className="mt-4 space-y-3 text-xs">{data.documents.filter(document => !document.isCurrent).map(document => <li key={document._id}><a href={documentDownloadUrl(document._id)} download className="text-[#047857] underline">{document.originalName}</a> — {statusLabel(document.status)}</li>)}</ul></details>}
+        {data.documents.some(document => !document.isCurrent) && <details className="mt-6 rounded-2xl bg-white p-5"><summary className="cursor-pointer text-sm font-bold">Previous document versions</summary><ul className="mt-4 space-y-3 text-xs">{data.documents.filter(document => !document.isCurrent).map(document => <li key={document._id}><a href={documentDownloadUrl(document._id)} download className="text-[#047857] underline">{document.originalName}</a> — {statusLabel(document.status)}{document.reviewNote && <p className="mt-1 whitespace-pre-wrap text-amber-800">Reviewer note: {document.reviewNote}</p>}</li>)}</ul></details>}
       </form>}
     </OnboardingLayout>
   );

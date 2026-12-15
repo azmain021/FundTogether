@@ -11,8 +11,7 @@ import { BusinessesService } from './businesses.service';
 import { CreateBusinessDto } from './dto/create-business.dto';
 import { UpdateBusinessDto } from './dto/update-business.dto';
 
-// Controller: maps HTTP requests to BusinessesService. Validation happens in
-// the DTOs (global ValidationPipe); business rules live in the service.
+// # Business profile routes
 @Controller('businesses')
 @UseGuards(SessionGuard)
 export class BusinessesController {

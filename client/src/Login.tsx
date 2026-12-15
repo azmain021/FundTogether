@@ -10,6 +10,7 @@ export default function Login({ next = '' }: { next?: string }) {
   const [error, setError] = useState('');
   const inputClass = 'mt-2 h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4 text-sm outline-none focus:border-[#059669] focus:ring-4 focus:ring-[#059669]/10';
 
+  // # User login
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;

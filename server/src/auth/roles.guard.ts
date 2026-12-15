@@ -9,6 +9,7 @@ export function Roles(...roles: UserRole[]) {
   return applyDecorators(SetMetadata(allowedRoles, roles), UseGuards(RolesGuard));
 }
 
+// # Role authorization
 @Injectable()
 export class RolesGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}

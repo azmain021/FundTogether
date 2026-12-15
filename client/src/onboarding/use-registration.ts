@@ -13,7 +13,10 @@ export function useRegistration() {
   const [error, setError] = useState('');
   const load = useCallback((signal?: AbortSignal) =>
     fetchRegistration(signal).then(status => {
-      if (!signal?.aborted) setData(status);
+      if (!signal?.aborted) {
+        setData(status);
+        setError('');
+      }
     }).catch((cause: unknown) => {
       if (!signal?.aborted) setError(cause instanceof Error ? cause.message : 'Could not load your registration');
     }).finally(() => {
@@ -29,5 +32,20 @@ export function useRegistration() {
     void load(controller.signal);
     return () => controller.abort();
   }, [load]);
+  // # Refresh application decisions
+  const awaitingReview = data?.business.verificationStatus === 'pending';
+  useEffect(() => {
+    const controller = new AbortController();
+    const refresh = () => {
+      if (document.visibilityState === 'visible') void load(controller.signal);
+    };
+    window.addEventListener('focus', refresh);
+    const timer = awaitingReview ? window.setInterval(refresh, 15_000) : undefined;
+    return () => {
+      controller.abort();
+      window.removeEventListener('focus', refresh);
+      window.clearInterval(timer);
+    };
+  }, [awaitingReview, load]);
   return { data, loading, error, reload };
 }

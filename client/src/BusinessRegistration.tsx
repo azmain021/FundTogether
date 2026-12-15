@@ -99,7 +99,7 @@ const steps = [
     number: "01",
     short: "Account",
     title: "Account Registration",
-    description: "Create your secure owner account.",
+    description: "Create your business owner account.",
   },
   {
     number: "02",
@@ -117,7 +117,7 @@ const steps = [
     number: "04",
     short: "Campaign",
     title: "Campaign Creation",
-    description: "Prepare your simulation campaign.",
+    description: "Set up your funding campaign.",
   },
 ];
 
@@ -239,6 +239,7 @@ export default function BusinessRegistration({ investor = false }: { investor?: 
     setHasError(false);
   };
 
+  // # Business registration
   const submitRegistration = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (saving || registered) return;
@@ -395,14 +396,13 @@ export default function BusinessRegistration({ investor = false }: { investor?: 
                 <div className="absolute -right-20 top-28 h-48 w-48 rounded-full bg-[#059669]/10 blur-2xl" />
                 <div className="relative">
                   <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#5EE0B5]">
-                    Your application journey
+                    Application steps
                   </p>
                   <h2 className="mt-3 text-2xl font-bold tracking-[-0.03em]">
-                    Four clear steps to your campaign
+                    Register your business
                   </h2>
                   <p className="mt-3 text-sm leading-6 text-[#B7C9D8]">
-                    Start with your account details, then build your demonstration business profile
-                    at your own pace.
+                    Create an account, add your business details and submit your documents for review.
                   </p>
                   <div className="mt-10">
                     {steps.map((step, index) => (
@@ -565,8 +565,7 @@ export default function BusinessRegistration({ investor = false }: { investor?: 
             <div>
               <Logo inverse />
               <p className="mt-3 max-w-[430px] text-xs leading-5 text-[#92A9BA]">
-                A transparent, educational simulation platform for exploring business funding
-                concepts.
+                Learn how business funding works with virtual investments.
               </p>
             </div>
             <div className="max-w-[560px] rounded-xl bg-white/[.04] px-4 py-3">
@@ -578,7 +577,6 @@ export default function BusinessRegistration({ investor = false }: { investor?: 
           </div>
           <div className="flex flex-col items-center justify-between gap-4 py-6 text-xs sm:flex-row">
             <p>© 2025 FundTogether. All rights reserved.</p>
-            <p>Built for opportunity. Designed for clarity.</p>
           </div>
         </div>
       </footer>

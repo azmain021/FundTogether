@@ -12,11 +12,30 @@ export type BusinessApplication = {
   _id: string; round: number; status: string; submittedAt: string;
   checklist: string[]; decisionReason?: string; decidedAt?: string;
 };
+export type ApplicationQueueItem = BusinessApplication & {
+  businessId: { _id: string; officialName: string; verificationStatus: string } | string;
+  ownerId: string;
+};
+export type ApplicationQueue = { items: ApplicationQueueItem[]; page: number; limit: number; total: number };
+export type ApplicationReview = {
+  _id: string;
+  documentId: string;
+  applicationId: string;
+  decision: 'accepted' | 'replacement_requested' | 'rejected';
+  note?: string;
+  createdAt: string;
+};
+export type AdminApplicationDetails = {
+  application: BusinessApplication & { ownerId: string; businessId: string; profileSnapshot: Record<string, unknown> };
+  business: Record<string, unknown>;
+  documents: (StoredDocument & { reviews: ApplicationReview[] })[];
+};
 export type RegistrationStatus = {
   business: Business; application: BusinessApplication | null;
   documents: StoredDocument[]; eligibility: Eligibility;
 };
 
+// # Onboarding API requests
 export const getRegistrationStatus = (id: string, signal?: AbortSignal) =>
   apiRequest<RegistrationStatus>(`/businesses/${encodeURIComponent(id)}/applications/current`, { signal });
 export const submitBusinessApplication = (id: string) =>
@@ -24,6 +43,17 @@ export const submitBusinessApplication = (id: string) =>
 export const removeDocument = (id: string) =>
   apiRequest<void>(`/documents/${encodeURIComponent(id)}`, { method: 'DELETE' });
 export const documentDownloadUrl = (id: string) => `${API_BASE_URL}/documents/${encodeURIComponent(id)}/download`;
+export const documentPreviewUrl = (id: string) => `${API_BASE_URL}/admin/documents/${encodeURIComponent(id)}/preview`;
+export const getApplicationQueue = (signal?: AbortSignal, page = 1, status = '') =>
+  apiRequest<ApplicationQueue>(`/admin/applications?page=${page}${status ? `&status=${encodeURIComponent(status)}` : ''}`, { signal });
+export const getAdminApplication = (id: string, signal?: AbortSignal) =>
+  apiRequest<AdminApplicationDetails>(`/admin/applications/${encodeURIComponent(id)}`, { signal });
+export const reviewBusinessDocument = (id: string, input: { decision: ApplicationReview['decision']; note?: string }) =>
+  apiRequest<ApplicationReview>(`/admin/documents/${encodeURIComponent(id)}/reviews`, { method: 'POST', body: input });
+export const requestApplicationChanges = (id: string) =>
+  apiRequest<BusinessApplication>(`/admin/applications/${encodeURIComponent(id)}/request-changes`, { method: 'POST' });
+export const decideBusinessApplication = (id: string, input: { decision: 'approved' | 'rejected'; reason?: string }) =>
+  apiRequest<BusinessApplication>(`/admin/applications/${encodeURIComponent(id)}/decision`, { method: 'PATCH', body: input });
 
 export function uploadDocument(businessId: string, type: DocumentType, file: File, onProgress: (percent: number) => void, replacesDocumentId?: string): Promise<StoredDocument> {
   return new Promise((resolve, reject) => {

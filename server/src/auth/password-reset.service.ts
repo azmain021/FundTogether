@@ -50,6 +50,7 @@ export class PasswordResetService {
     });
   }
 
+  // # Password reset and session revocation
   async reset(email: string, recoveryCode: string, password: string) {
     const normalizedEmail = email.trim().toLowerCase();
     const user = await this.users.findOne({ email: normalizedEmail, isActive: true }).select('_id').exec();

@@ -25,6 +25,7 @@ export class AuthService {
     return this.register(dto, UserRole.Investor);
   }
 
+  // # Account registration and password hashing
   private async register(dto: RegisterBusinessOwnerDto, role: UserRole.BusinessOwner | UserRole.Investor) {
     const email = dto.email.trim().toLowerCase();
     const existingUser = await this.userModel.findOne({ email }).exec();
@@ -57,6 +58,7 @@ export class AuthService {
     }
   }
 
+  // # Login password verification
   async login(dto: LoginDto) {
     const user = await this.userModel.findOne({ email: dto.email.trim().toLowerCase() })
       .select('+passwordHash').exec();

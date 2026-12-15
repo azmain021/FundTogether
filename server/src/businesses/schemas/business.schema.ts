@@ -8,8 +8,7 @@ import {
 } from '../../common/enums';
 import { User } from '../../users/schemas/user.schema';
 
-// Model: a business profile and its classification (F1). Verification fields
-// are server-managed and are never accepted from request bodies.
+// # Business database model
 @Schema({ collection: 'businesses', timestamps: true, versionKey: false })
 export class Business {
   // Always set from the authenticated session, never from a request body.
