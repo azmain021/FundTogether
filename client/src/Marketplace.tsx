@@ -204,6 +204,25 @@ export default function Marketplace() {
     () => readQuery(new URLSearchParams(queryKey)),
     [queryKey],
   );
+  const [searchText, setSearchText] = useState(query.q ?? "");
+
+  useEffect(() => {
+    setSearchText(query.q ?? "");
+  }, [query.q]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (searchText !== (query.q ?? "")) {
+        const next = new URLSearchParams(searchParams);
+        if (searchText.trim()) next.set("q", searchText);
+        else next.delete("q");
+        next.delete("page");
+        setSearchParams(next, { replace: true });
+      }
+    }, 350);
+
+    return () => window.clearTimeout(timer);
+  }, [searchText, query.q, searchParams, setSearchParams]);
 
   const watchlist = useWatchlist();
   const [retry, setRetry] = useState(0);
@@ -220,7 +239,9 @@ export default function Marketplace() {
   });
 
   const loading = feed.requestKey !== requestKey;
-  const data = feed.requestKey === requestKey ? feed.data : null;
+  // Keep the previous results mounted while a new filter/search request is
+  // loading. Clearing the grid on every keystroke makes the whole page jump.
+  const data = feed.data;
   const error = feed.requestKey === requestKey ? feed.error : "";
 
   useEffect(() => {
@@ -329,7 +350,7 @@ export default function Marketplace() {
           </div>
         </section>
 
-        <section className="bg-[#F8FAFC] py-7">
+        <section className="min-h-[75vh] bg-[#F8FAFC] py-7">
           <div className="page-container">
             <div className="rounded-2xl border border-[#DCE5EB] bg-white p-5 shadow-sm">
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -339,8 +360,8 @@ export default function Marketplace() {
                   </span>
                   <input
                     type="search"
-                    value={query.q ?? ""}
-                    onChange={(event) => setFilter("q", event.target.value)}
+                    value={searchText}
+                    onChange={(event) => setSearchText(event.target.value)}
                     placeholder="Campaign or business"
                     className="h-11 w-full rounded-lg border border-[#D9E2EC] px-3 text-sm outline-none focus:border-[#059669]"
                   />
@@ -494,13 +515,13 @@ export default function Marketplace() {
               </div>
             )}
 
-            {loading && (
+            {loading && !data && (
               <p role="status" className="py-8 text-sm text-[#526B82]">
                 Loading campaigns…
               </p>
             )}
 
-            {!loading && !error && data && data.items.length > 0 && (
+            {!error && data && data.items.length > 0 && (
               <>
                 <div className="grid auto-rows-fr gap-6 md:grid-cols-2 xl:grid-cols-3">
                   {data.items.map((campaign) => (
