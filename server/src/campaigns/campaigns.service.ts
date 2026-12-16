@@ -193,27 +193,110 @@ if (search) {
   }
 
   async findPublished(id: Types.ObjectId) {
-    const campaign = await this.campaignModel.findOne({
-      _id: id, deletedAt: null,
-      $or: [
-        { status: { $in: [CampaignStatus.Active, CampaignStatus.Funded] } },
-        {
-          status: { $in: [CampaignStatus.Expired, CampaignStatus.Closed] },
-          $or: [{ startsAt: { $type: 'date' } }, { endsAt: { $type: 'date' } }],
+    const [campaign] = await this.campaignModel.aggregate<Record<string, any>>([
+      {
+        $match: {
+          _id: id,
+          deletedAt: null,
+          $or: [
+            { status: { $in: [CampaignStatus.Active, CampaignStatus.Funded] } },
+            {
+              status: { $in: [CampaignStatus.Expired, CampaignStatus.Closed] },
+              $or: [{ startsAt: { $type: 'date' } }, { endsAt: { $type: 'date' } }],
+            },
+          ],
         },
-      ],
-    }).select(
-      'title description purpose useOfFunds fundingTarget unitPrice totalUnits remainingUnits status startsAt endsAt ' +
-      'businessSnapshot.name businessSnapshot.sector businessSnapshot.division businessSnapshot.district',
-    ).lean().exec();
+      },
+      {
+        $lookup: {
+          from: 'businesses',
+          localField: 'businessId',
+          foreignField: '_id',
+          pipeline: [{
+            $project: {
+              officialName: 1, businessType: 1, sector: 1, size: 1,
+              establishedYear: 1, operatingHistory: 1, division: 1,
+              district: 1, address: 1, description: 1, website: 1,
+              verifiedAt: 1,
+            },
+          }],
+          as: 'businessProfile',
+        },
+      },
+      { $unwind: { path: '$businessProfile', preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: 'documents',
+          let: { businessId: '$businessId' },
+          pipeline: [
+            { $match: { $expr: { $and: [
+              { $eq: ['$businessId', '$$businessId'] },
+              { $eq: ['$isCurrent', true] },
+              { $eq: ['$status', 'accepted'] },
+              { $eq: ['$deletedAt', null] },
+            ] } } },
+            { $group: { _id: '$type' } },
+            { $project: { _id: 0, type: '$_id' } },
+          ],
+          as: 'verifiedDocuments',
+        },
+      },
+      {
+        $lookup: {
+          from: 'investments',
+          let: { campaignId: '$_id' },
+          pipeline: [
+            { $match: { $expr: { $and: [
+              { $eq: ['$campaignId', '$$campaignId'] },
+              { $eq: ['$status', InvestmentStatus.Confirmed] },
+            ] } } },
+            { $group: {
+              _id: null,
+              investorIds: { $addToSet: '$investorId' },
+            } },
+            { $project: { _id: 0, uniqueInvestorCount: { $size: '$investorIds' } } },
+          ],
+          as: 'investmentStats',
+        },
+      },
+      {
+        $project: {
+          title: 1, description: 1, purpose: 1, useOfFunds: 1,
+          fundingTarget: 1, unitPrice: 1, totalUnits: 1, remainingUnits: 1,
+          status: 1, startsAt: 1, endsAt: 1, businessSnapshot: 1,
+          businessProfile: 1,
+          verifiedDocumentTypes: '$verifiedDocuments.type',
+          uniqueInvestorCount: { $ifNull: [{ $arrayElemAt: ['$investmentStats.uniqueInvestorCount', 0] }, 0] },
+        },
+      },
+    ]).exec();
     if (!campaign) throw new NotFoundException('Campaign not found');
     const now = new Date();
-    const status = campaignStatusAt(campaign, now);
-    return Object.assign(campaign, {
+    const status = campaignStatusAt(
+      campaign as Pick<Campaign, 'remainingUnits' | 'endsAt' | 'status'>,
+      now,
+    );
+    const purchasedUnits = Math.max(0, campaign.totalUnits - campaign.remainingUnits);
+    const daysLeft = campaign.endsAt
+      ? Math.max(0, Math.ceil((new Date(campaign.endsAt).getTime() - now.getTime()) / 86_400_000))
+      : 0;
+    return {
+      ...campaign,
       status,
       acceptingInvestments: status === CampaignStatus.Active && campaign.remainingUnits > 0 &&
         !!campaign.endsAt && campaign.endsAt > now,
-    });
+      verification: {
+        verifiedAt: campaign.businessProfile?.verifiedAt ?? null,
+        verifiedDocumentTypes: campaign.verifiedDocumentTypes ?? [],
+      },
+      fundingStats: {
+        purchasedUnits,
+        remainingUnits: campaign.remainingUnits,
+        percentFunded: campaign.totalUnits > 0 ? Math.round((purchasedUnits / campaign.totalUnits) * 100) : 0,
+        uniqueInvestorCount: campaign.uniqueInvestorCount ?? 0,
+        daysLeft,
+      },
+    };
   }
 
   async findForUser(id: Types.ObjectId, user: CurrentAccount, session?: ClientSession): Promise<CampaignDocument> {

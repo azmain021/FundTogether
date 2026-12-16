@@ -145,6 +145,27 @@ export type PublishedCampaign = Pick<Campaign, '_id' | 'title' | 'fundingTarget'
 export type PublishedCampaignDetail = Omit<PublishedCampaign, 'status'> & Pick<Campaign, 'description' | 'purpose' | 'useOfFunds'> & {
   status: PublishedCampaign['status'] | 'expired' | 'closed';
   acceptingInvestments: boolean;
+  businessProfile?: {
+    officialName: string;
+    businessType: BusinessType;
+    sector: BusinessSector;
+    size: BusinessSize;
+    establishedYear: number;
+    operatingHistory?: string;
+    division: string;
+    district: string;
+    address: string;
+    description: string;
+    website?: string | null;
+  };
+  verification: { verifiedAt: string | null; verifiedDocumentTypes: string[] };
+  fundingStats: {
+    purchasedUnits: number;
+    remainingUnits: number;
+    percentFunded: number;
+    uniqueInvestorCount: number;
+    daysLeft: number;
+  };
 };
 export type MarketplaceStatus = 'active' | 'funded';
 
