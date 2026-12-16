@@ -81,10 +81,10 @@ export class WalletsService {
     }, { readConcern: { level: 'snapshot' } });
   }
 
-  async getLedger(userId: Types.ObjectId, page: number) {
+  async getLedger(userId: Types.ObjectId, page: number, type?: TransactionType) {
     const wallet = await this.getOrCreateWallet(userId);
     const transactions = await this.ledgerEntries(
-      wallet._id, (page - 1) * WALLET_LEDGER_PAGE_SIZE, WALLET_LEDGER_PAGE_SIZE + 1,
+      wallet._id, (page - 1) * WALLET_LEDGER_PAGE_SIZE, WALLET_LEDGER_PAGE_SIZE + 1, type,
     ).exec();
     return {
       page,
@@ -94,8 +94,8 @@ export class WalletsService {
     };
   }
 
-  private ledgerEntries(walletId: Types.ObjectId, offset: number, limit: number) {
-    return this.transactionModel.find({ walletId })
+  private ledgerEntries(walletId: Types.ObjectId, offset: number, limit: number, type?: TransactionType) {
+    return this.transactionModel.find({ walletId, ...(type ? { type } : {}) })
       .select('_id type amount balanceAfter createdAt investmentId')
       .sort({ createdAt: -1, _id: -1 })
       .skip(offset)

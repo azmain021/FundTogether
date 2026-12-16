@@ -1,4 +1,4 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, Model, mongo, Types } from 'mongoose';
 import type { ClientSession } from 'mongoose';
@@ -12,11 +12,13 @@ import { campaignStatusAt } from '../campaigns/campaign-status';
 import { Transaction } from '../wallets/schemas/transaction.schema';
 import { WalletsService } from '../wallets/wallets.service';
 import type { CreateInvestmentDto } from './dto/create-investment.dto';
+import type { ListInvestmentsDto } from './dto/list-investments.dto';
 import { InvestmentDelivery } from './investment-delivery.service';
 import { Investment } from './schemas/investment.schema';
 
 @Injectable()
 export class InvestmentsService {
+  private readonly historyPageSize = 20;
   constructor(
     @InjectConnection() private readonly connection: Connection,
     @InjectModel(Investment.name) private readonly investments: Model<Investment>,
@@ -29,6 +31,81 @@ export class InvestmentsService {
     private readonly delivery: InvestmentDelivery,
     private readonly lifecycleDelivery: CampaignLifecycleDelivery,
   ) {}
+
+  async listMine(investorId: Types.ObjectId, query: ListInvestmentsDto) {
+    const filter = this.investmentHistoryFilter(investorId, query);
+    const page = query.page ?? 1;
+    const [result] = await this.investments.aggregate<{ metadata: Array<{ total: number }>; items: unknown[] }>([
+      { $match: filter },
+      { $facet: {
+        metadata: [{ $count: 'total' }],
+        items: [
+          { $sort: { createdAt: -1, _id: -1 } },
+          { $skip: (page - 1) * this.historyPageSize },
+          { $limit: this.historyPageSize },
+          { $lookup: { from: 'campaigns', localField: 'campaignId', foreignField: '_id', as: 'campaign' } },
+          { $unwind: { path: '$campaign', preserveNullAndEmptyArrays: true } },
+          { $project: {
+            _id: 1, receiptNumber: 1, units: 1, unitPriceAtPurchase: 1,
+            totalCost: 1, createdAt: 1, status: 1,
+            campaign: { _id: '$campaign._id', title: '$campaign.title' },
+          } },
+        ],
+      } },
+    ]).exec();
+    const total = result?.metadata?.[0]?.total ?? 0;
+    return { items: result?.items ?? [], page, pageSize: this.historyPageSize, total, hasNext: page * this.historyPageSize < total };
+  }
+
+  async getReceipt(investorId: Types.ObjectId, investmentId: Types.ObjectId) {
+    const investment = await this.investments.findOne({
+      _id: investmentId, investorId, status: InvestmentStatus.Confirmed,
+    }).select('_id campaignId units unitPriceAtPurchase totalCost receiptNumber createdAt').lean().exec();
+    if (!investment) throw new NotFoundException('Investment receipt not found');
+    const [campaign, transaction] = await Promise.all([
+      this.campaigns.findById(investment.campaignId).select('title').lean().exec(),
+      this.transactions.findOne({
+        investmentId: investment._id, userId: investorId, type: TransactionType.InvestmentDebit,
+      }).select('balanceAfter').lean().exec(),
+    ]);
+    if (!transaction) throw new NotFoundException('Investment receipt not found');
+    return {
+      ...investment,
+      campaign: { _id: investment.campaignId, title: campaign?.title ?? 'Campaign no longer available' },
+      balanceAfter: transaction.balanceAfter,
+      simulated: true,
+    };
+  }
+
+  statementCursor(investorId: Types.ObjectId, query: ListInvestmentsDto) {
+    return this.investments.find(this.investmentHistoryFilter(investorId, query))
+      .select('receiptNumber campaignId units unitPriceAtPurchase totalCost createdAt status')
+      .populate({ path: 'campaignId', select: 'title' })
+      .sort({ createdAt: -1, _id: -1 })
+      .lean()
+      .cursor();
+  }
+
+  private investmentHistoryFilter(investorId: Types.ObjectId, query: ListInvestmentsDto) {
+    const filter: Record<string, unknown> = { investorId, status: InvestmentStatus.Confirmed };
+    if (query.campaignId) filter.campaignId = new Types.ObjectId(query.campaignId);
+    if (query.from || query.to) {
+      const createdAt: Record<string, Date> = {};
+      if (query.from) createdAt.$gte = this.dateBound(query.from, false);
+      if (query.to) createdAt.$lte = this.dateBound(query.to, true);
+      if (query.from && query.to && createdAt.$gte > createdAt.$lte) {
+        throw new BadRequestException('from must be earlier than or equal to to');
+      }
+      filter.createdAt = createdAt;
+    }
+    return filter;
+  }
+
+  private dateBound(value: string, endOfDay: boolean) {
+    const date = new Date(value);
+    if (endOfDay && /^\d{4}-\d{2}-\d{2}$/.test(value)) date.setUTCHours(23, 59, 59, 999);
+    return date;
+  }
 
   async getPortfolio(investorId: Types.ObjectId) {
     const [wallet, records] = await Promise.all([

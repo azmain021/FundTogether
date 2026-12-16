@@ -15,6 +15,8 @@ const WalletLedgerPage = React.lazy(
   () => import("./wallet/WalletLedgerPage"),
 );
 const PortfolioPage = React.lazy(() => import("./portfolio/PortfolioPage"));
+const InvestmentHistoryPage = React.lazy(() => import("./investments/InvestmentHistoryPage"));
+const InvestmentReceiptPage = React.lazy(() => import("./investments/InvestmentReceiptPage"));
 const WatchlistPage = React.lazy(
   () => import("./watchlists/WatchlistPage"),
 );
@@ -65,6 +67,7 @@ const appPaths = new Set([
   "/investor",
   "/investor/wallet",
   "/investor/portfolio",
+  "/investor/history",
   "/investor/watchlist",
   "/admin",
   "/admin/audit-events",
@@ -107,7 +110,7 @@ export default function AppRouter() {
       const url = new URL(anchor.href, window.location.href);
       const path = url.pathname.replace(/\/+$/, "") || "/";
 
-      if (url.origin !== window.location.origin || !appPaths.has(path)) {
+      if (url.origin !== window.location.origin || (!appPaths.has(path) && !path.startsWith('/investor/receipts/'))) {
         return;
       }
 
@@ -263,6 +266,24 @@ export default function AppRouter() {
         element={
           <SessionGate roles={["investor"]}>
             <PortfolioPage />
+          </SessionGate>
+        }
+      />
+
+      <Route
+        path="/investor/history"
+        element={
+          <SessionGate roles={["investor"]}>
+            <InvestmentHistoryPage />
+          </SessionGate>
+        }
+      />
+
+      <Route
+        path="/investor/receipts/:id"
+        element={
+          <SessionGate roles={["investor"]}>
+            <InvestmentReceiptPage />
           </SessionGate>
         }
       />

@@ -28,3 +28,9 @@ export function getWallet(signal?: AbortSignal) {
 export function getWalletLedger(page: number, signal?: AbortSignal) {
   return apiRequest<WalletLedger>(`/wallet/me/ledger?page=${page}`, { signal });
 }
+
+export function getTransactions(page: number, type?: WalletTransaction['type'] | '', signal?: AbortSignal) {
+  const params = new URLSearchParams({ page: String(page) });
+  if (type) params.set('type', type);
+  return apiRequest<WalletLedger>(`/transactions/me?${params.toString()}`, { signal });
+}
