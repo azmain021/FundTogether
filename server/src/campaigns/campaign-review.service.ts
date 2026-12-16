@@ -14,6 +14,7 @@ import { ReviewCampaignDto } from './dto/review-campaign.dto';
 import { CampaignReview } from './schemas/campaign-review.schema';
 import { CampaignRevision } from './schemas/campaign-revision.schema';
 import { Campaign, CampaignDocument } from './schemas/campaign.schema';
+import { campaignStatusAt, campaignStatusFilter } from './campaign-status';
 
 const reviewConflict = () => new ConflictException('The campaign changed or has already been reviewed. Reload and try again.');
 
@@ -41,17 +42,19 @@ export class CampaignReviewService {
       ? { submittedSnapshot: revision?.snapshot ?? null, businessVerificationStatus: (await this.businesses.findOne(campaign.businessId)).verificationStatus }
       : {};
     return Object.assign(campaign.toObject(), reviewContext, {
+      status: campaignStatusAt(campaign, new Date()),
       latestReview: review ? {
         decision: review.decision, feedback: review.feedback, version: review.version, reviewedAt: review.createdAt,
       } : null,
     });
   }
 
-  queue() {
-    return this.campaigns.find({ status: CampaignStatus.PendingReview, deletedAt: null })
-      .select('title businessId version submittedAt fundingTarget unitPrice totalUnits status')
+  async queue(status = CampaignStatus.PendingReview) {
+    const campaigns = await this.campaigns.find({ ...campaignStatusFilter(status, new Date()), deletedAt: null })
+      .select('title businessId version submittedAt fundingTarget unitPrice totalUnits remainingUnits status endsAt')
       .populate<{ businessId: { officialName: string } | null }>('businessId', 'officialName')
       .sort({ submittedAt: 1, _id: 1 }).lean().exec();
+    return campaigns.map(campaign => ({ ...campaign, status }));
   }
 
   async submit(id: Types.ObjectId, user: CurrentAccount) {

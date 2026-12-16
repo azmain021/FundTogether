@@ -18,8 +18,8 @@ export class AdminCampaignsController {
   @Get()
   @Roles(UserRole.Admin)
   @Header('Cache-Control', 'no-store')
-  queue(@Query() _query: CampaignReviewQueueDto) {
-    return this.reviews.queue();
+  queue(@Query() query: CampaignReviewQueueDto) {
+    return this.reviews.queue(query.status);
   }
 
   @Patch(':id/review')

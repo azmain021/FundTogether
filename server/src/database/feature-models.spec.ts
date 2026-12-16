@@ -36,7 +36,7 @@ describe('Phase 0 database models', () => {
     const names = Object.values(connection.models).map(model => model.collection.name).sort();
     expect(names).toEqual([
       'analytics_reports', 'audit_events', 'business_applications', 'businesses',
-      'campaign_reviews', 'campaign_revisions', 'campaigns', 'document_reviews', 'documents',
+      'campaign_lifecycle_notifications', 'campaign_reviews', 'campaign_revisions', 'campaigns', 'document_reviews', 'documents',
       'investments', 'notifications', 'password_resets', 'sessions', 'transactions',
       'users', 'wallets', 'watchlists',
     ]);

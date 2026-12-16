@@ -31,6 +31,8 @@ export class AuditEvent {
 
   @Prop({ type: MongooseSchema.Types.Mixed })
   changes?: Record<string, { before?: unknown; after?: unknown }>;
+
+  createdAt: Date;
 }
 
 export const AuditEventSchema = SchemaFactory.createForClass(AuditEvent);

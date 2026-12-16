@@ -58,10 +58,11 @@ describe('WatchlistsService', () => {
 
     expect(campaignFindOne).toHaveBeenCalledWith({
       _id: campaignId,
-      status: {
-        $in: [CampaignStatus.Active, CampaignStatus.Funded],
-      },
       deletedAt: null,
+      $or: [
+        { status: CampaignStatus.Active, endsAt: { $gt: expect.any(Date) }, remainingUnits: { $gt: 0 } },
+        { $or: [{ status: CampaignStatus.Funded }, { status: CampaignStatus.Active, remainingUnits: 0 }] },
+      ],
     });
 
     expect(watchlistFindOneAndUpdate).toHaveBeenCalledWith(

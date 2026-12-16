@@ -4,7 +4,8 @@ import { getMyBusiness } from '../api/businesses';
 import { listMyCampaigns } from '../api/campaigns';
 import type { Business, Campaign, CampaignStatus } from '../api/types';
 import OnboardingLayout from '../onboarding/OnboardingLayout';
-import { campaignErrorMessage, campaignStatusLabels, isDraftEditable } from './campaign-display';
+import { campaignErrorMessage, campaignStatusLabels, isApprovedEditWindow, isDraftEditable } from './campaign-display';
+import CampaignDeadline from './CampaignDeadline';
 
 const money = new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', maximumFractionDigits: 0 });
 
@@ -40,7 +41,7 @@ export default function CampaignList() {
   const approved = result?.business?.verificationStatus === 'approved';
 
   return (
-    <OnboardingLayout title="My Campaigns" description="Manage funding drafts for your business." step={4}>
+    <OnboardingLayout title="My Campaigns" description="Manage your drafts and track campaign outcomes." step={4}>
       <div className="rounded-3xl border border-[#DCE5EB] bg-white p-5 sm:p-7">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <label className="text-sm font-semibold">
@@ -79,12 +80,13 @@ export default function CampaignList() {
                   <p className="mt-1 text-sm text-[#526B82]">
                     {money.format(campaign.fundingTarget)} · {campaign.totalUnits.toLocaleString('en-BD')} units · {campaign.durationDays} days
                   </p>
+                  {campaign.status === 'active' && campaign.endsAt && <p className="mt-1 text-sm text-[#485751]"><CampaignDeadline deadline={campaign.endsAt} /></p>}
                 </div>
                 <span className="w-fit rounded-full bg-[#EDF2F7] px-3 py-1 text-xs font-semibold text-[#334E68]">
                   {campaignStatusLabels[campaign.status]}
                 </span>
                 <Link to={`/business/campaigns/${campaign._id}`} aria-label={`Open ${campaign.title}`} className="w-fit rounded-xl border border-[#CBD5E1] px-4 py-2 text-sm font-bold text-[#047857] hover:bg-[#F1F5F9]">
-                  {approved && result.business?._id === campaign.businessId && isDraftEditable(campaign.status) ? 'View or edit' : 'View'}
+                  {approved && result.business?._id === campaign.businessId && (isDraftEditable(campaign.status) || isApprovedEditWindow(campaign)) ? 'View or edit' : 'View'}
                 </Link>
               </li>
             ))}

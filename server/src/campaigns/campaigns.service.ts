@@ -3,7 +3,9 @@ import { InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Model, PipelineStage, Types } from 'mongoose';
 import type { CurrentAccount } from '../auth/current-user.decorator';
 import { BusinessesService } from '../businesses/businesses.service';
-import { CampaignStatus, UserRole } from '../common/enums';
+import { CampaignStatus, InvestmentStatus, UserRole } from '../common/enums';
+import { Investment } from '../investments/schemas/investment.schema';
+import { acceptingInvestmentsFilter, campaignStatusAt, campaignStatusFilter } from './campaign-status';
 import { CreateCampaignDto } from './dto/create-campaign.dto';
 import { ListCampaignsDto } from './dto/list-campaigns.dto';
 import { UpdateCampaignDto } from './dto/update-campaign.dto';
@@ -18,6 +20,7 @@ export class CampaignsService {
   constructor(
     @InjectModel(Campaign.name) private readonly campaignModel: Model<Campaign>,
     private readonly businessesService: BusinessesService,
+    @InjectModel(Investment.name) private readonly investments: Model<Investment>,
   ) {}
 
   /** totalUnits = fundingTarget / unitPrice; the target must divide exactly (D-05). */
@@ -53,19 +56,20 @@ export class CampaignsService {
     });
   }
 
-  async findMine(ownerId: string, query: ListCampaignsDto): Promise<CampaignDocument[]> {
+  async findMine(ownerId: string, query: ListCampaignsDto) {
     const owner = new Types.ObjectId(ownerId);
     const business = await this.businessesService.findMine(ownerId);
     // Older campaigns may lack ownerId. Their active business still identifies the owner.
     const ownership = business
       ? { $or: [{ ownerId: owner }, { ownerId: null, businessId: business._id }] }
       : { ownerId: owner };
-    return this.campaignModel.find({
-      ...ownership,
+    const now = new Date();
+    const campaigns = await this.campaignModel.find({
+      $and: [ownership, ...(query.status ? [campaignStatusFilter(query.status, now)] : [])],
       deletedAt: null,
       ...(query.businessId ? { businessId: new Types.ObjectId(query.businessId) } : {}),
-      ...(query.status ? { status: query.status } : {}),
-    }).sort({ createdAt: -1, _id: -1 }).exec();
+    }).sort({ createdAt: -1, _id: -1 }).lean().exec();
+    return campaigns.map(campaign => Object.assign(campaign, { status: campaignStatusAt(campaign, now) }));
   }
 
   async listPublished(query: ListMarketplaceCampaignsDto) {
@@ -80,12 +84,11 @@ export class CampaignsService {
       throw new BadRequestException('minTarget cannot be greater than maxTarget');
     }
 
+    const now = new Date();
+    const active = acceptingInvestmentsFilter(now);
+    const funded = campaignStatusFilter(CampaignStatus.Funded, now);
     const match: Record<string, unknown> = {
-      status: {
-        $in: query.status
-          ? [query.status]
-          : [CampaignStatus.Active, CampaignStatus.Funded],
-      },
+      $and: [query.status === CampaignStatus.Active ? active : query.status === CampaignStatus.Funded ? funded : { $or: [active, funded] }],
       deletedAt: null,
     };
 
@@ -163,7 +166,7 @@ if (search) {
                 unitPrice: 1,
                 totalUnits: 1,
                 remainingUnits: 1,
-                status: 1,
+                status: { $cond: [{ $eq: ['$remainingUnits', 0] }, CampaignStatus.Funded, '$status'] },
                 startsAt: 1,
                 endsAt: 1,
                 'businessSnapshot.name': 1,
@@ -191,17 +194,26 @@ if (search) {
 
   async findPublished(id: Types.ObjectId) {
     const campaign = await this.campaignModel.findOne({
-      _id: id, status: { $in: [CampaignStatus.Active, CampaignStatus.Funded] }, deletedAt: null,
+      _id: id, deletedAt: null,
+      $or: [
+        { status: { $in: [CampaignStatus.Active, CampaignStatus.Funded] } },
+        {
+          status: { $in: [CampaignStatus.Expired, CampaignStatus.Closed] },
+          $or: [{ startsAt: { $type: 'date' } }, { endsAt: { $type: 'date' } }],
+        },
+      ],
     }).select(
       'title description purpose useOfFunds fundingTarget unitPrice totalUnits remainingUnits status startsAt endsAt ' +
       'businessSnapshot.name businessSnapshot.sector businessSnapshot.division businessSnapshot.district',
     ).lean().exec();
     if (!campaign) throw new NotFoundException('Campaign not found');
-    return {
-      ...campaign,
-      acceptingInvestments: campaign.status === CampaignStatus.Active && campaign.remainingUnits > 0 &&
-        !!campaign.endsAt && campaign.endsAt > new Date(),
-    };
+    const now = new Date();
+    const status = campaignStatusAt(campaign, now);
+    return Object.assign(campaign, {
+      status,
+      acceptingInvestments: status === CampaignStatus.Active && campaign.remainingUnits > 0 &&
+        !!campaign.endsAt && campaign.endsAt > now,
+    });
   }
 
   async findForUser(id: Types.ObjectId, user: CurrentAccount, session?: ClientSession): Promise<CampaignDocument> {
@@ -224,6 +236,7 @@ if (search) {
   async update(id: Types.ObjectId, dto: UpdateCampaignDto, user: CurrentAccount): Promise<CampaignDocument> {
     this.assertBusinessOwner(user);
     const campaign = await this.findForUser(id, user);
+    if (campaign.status === CampaignStatus.Active) return this.updatePublished(campaign, dto, user);
     if (!EDITABLE_STATUSES.includes(campaign.status)) {
       throw new ConflictException(`A campaign cannot be edited while it is ${campaign.status}`);
     }
@@ -261,6 +274,28 @@ if (search) {
       } },
       { returnDocument: 'after', runValidators: true },
     ).exec();
+    if (!updated) throw new ConflictException('The campaign changed. Reload it and try again.');
+    return updated;
+  }
+
+  private async updatePublished(campaign: CampaignDocument, dto: UpdateCampaignDto, user: CurrentAccount) {
+    if (dto.fundingTarget !== undefined || dto.unitPrice !== undefined || dto.durationDays !== undefined) {
+      throw new ConflictException('Funding terms are locked after approval.');
+    }
+    const now = new Date();
+    const { title, description, purpose, useOfFunds } = dto;
+    const fields = { title, description, purpose, useOfFunds };
+    if (Object.values(fields).every(value => value === undefined)) {
+      throw new BadRequestException('Provide at least one field to update');
+    }
+    if (!campaign.endsAt || campaign.endsAt <= now || campaign.firstInvestmentAt || campaign.remainingUnits !== campaign.totalUnits ||
+        await this.investments.exists({ campaignId: campaign._id, status: InvestmentStatus.Confirmed }).exec()) {
+      throw new ConflictException('Campaign details can only be edited before the first investment and the deadline.');
+    }
+    await this.businessesService.assertApproved(campaign.businessId, user);
+    const updated = await this.campaignModel.findOneAndUpdate({
+      ...this.draftWriteFilter(campaign), firstInvestmentAt: null, endsAt: { $gt: new Date() }, remainingUnits: campaign.totalUnits,
+    }, { $set: fields }, { returnDocument: 'after', runValidators: true }).exec();
     if (!updated) throw new ConflictException('The campaign changed. Reload it and try again.');
     return updated;
   }

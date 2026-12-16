@@ -1,13 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { decideCampaign, getCampaign, getCampaignReviewQueue } from '../api/campaigns';
-import type { Campaign, CampaignQueueItem } from '../api/types';
+import type { AdminCampaignStatus, Campaign, CampaignQueueItem } from '../api/types';
 import AccountLinks from '../auth/AccountLinks';
-import { campaignErrorMessage, campaignStatusLabels } from './campaign-display';
+import { campaignErrorMessage, campaignStatusLabels, useSecondsUntil } from './campaign-display';
+import CampaignLifecyclePanel from './CampaignLifecyclePanel';
 
 const queuePath = '/admin/campaigns';
 const money = new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', maximumFractionDigits: 0 });
 const dateTime = new Intl.DateTimeFormat('en-BD', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka' });
+const adminStatuses: AdminCampaignStatus[] = ['pending_review', 'active', 'funded', 'expired', 'closed'];
 
 function DecisionForm({ campaign }: { campaign: Campaign }) {
   const navigate = useNavigate();
@@ -59,18 +61,22 @@ function DecisionForm({ campaign }: { campaign: Campaign }) {
   );
 }
 
-function ReviewDetails({ campaign }: { campaign: Campaign }) {
+function ReviewDetails({ campaign, backLink }: { campaign: Campaign; backLink: string }) {
+  const [closed, setClosed] = useState<Campaign>();
+  const current = closed ?? campaign;
+  const seconds = useSecondsUntil(current.status === 'active' ? current.endsAt : undefined);
+  const status = current.status === 'active' && seconds === 0 ? 'expired' : current.status;
   const snapshot = campaign.submittedSnapshot;
   const source = snapshot ?? campaign;
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Link to={queuePath} className="text-sm font-bold text-[#047857]">Back to review queue</Link>
+          <Link to={backLink} className="text-sm font-bold text-[#047857]">Back to campaigns</Link>
           <h2 className="mt-3 break-words text-2xl font-bold">{source.title}</h2>
           <p className="mt-2 text-sm text-[#526B82]">Version {campaign.version}{campaign.submittedAt && ` · Submitted ${dateTime.format(new Date(campaign.submittedAt))}`}</p>
         </div>
-        <span className="rounded-full bg-[#EDF2F7] px-3 py-1 text-xs font-bold">{campaignStatusLabels[campaign.status]}</span>
+        <span className="rounded-full bg-[#EDF2F7] px-3 py-1 text-xs font-bold">{campaignStatusLabels[status]}</span>
       </div>
       <dl className="mt-6 grid gap-4 rounded-xl bg-[#F1F5F9] p-4 sm:grid-cols-4">
         <div><dt className="text-xs text-[#526B82]">Funding target</dt><dd className="mt-1 font-bold">{money.format(source.fundingTarget)}</dd></div>
@@ -91,6 +97,8 @@ function ReviewDetails({ campaign }: { campaign: Campaign }) {
       {campaign.status === 'pending_review' && (snapshot
         ? <DecisionForm campaign={campaign} />
         : <p role="alert" className="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-800">This campaign has no saved submission for review.</p>)}
+      {(status === 'active' || status === 'funded' || status === 'expired' || status === 'closed') &&
+        <CampaignLifecyclePanel campaign={current} onClosed={setClosed} />}
     </>
   );
 }
@@ -100,22 +108,24 @@ type Result = { key: string; queue?: CampaignQueueItem[]; campaign?: Campaign; e
 export default function AdminCampaignReview() {
   const { id } = useParams();
   const location = useLocation();
+  const [search, setSearch] = useSearchParams();
+  const selected = adminStatuses.find(status => status === search.get('status')) ?? 'pending_review';
   const [retry, setRetry] = useState(0);
-  const key = `${id ?? 'queue'}:${retry}`;
+  const key = `${id ?? 'queue'}:${selected}:${retry}`;
   const [result, setResult] = useState<Result>();
 
   useEffect(() => {
     const controller = new AbortController();
     const request = id
       ? getCampaign(id, controller.signal).then(campaign => ({ key, campaign }))
-      : getCampaignReviewQueue(controller.signal).then(queue => ({ key, queue }));
+      : getCampaignReviewQueue(selected, controller.signal).then(queue => ({ key, queue }));
     request.then(data => {
       if (!controller.signal.aborted) setResult(data);
     }).catch((cause: unknown) => {
       if (!controller.signal.aborted) setResult({ key, error: campaignErrorMessage(cause) });
     });
     return () => controller.abort();
-  }, [id, key]);
+  }, [id, key, selected]);
 
   const current = result?.key === key ? result : undefined;
   return (
@@ -127,14 +137,21 @@ export default function AdminCampaignReview() {
         </div>
       </header>
       <main className="page-container py-10 sm:py-14">
-        <h1 className="text-3xl font-bold tracking-tight">{id ? 'Review campaign' : 'Campaign review queue'}</h1>
+        <h1 className="text-3xl font-bold tracking-tight">{id ? 'Campaign details' : 'Campaigns'}</h1>
         <section className="mt-6 rounded-3xl border border-[#DCE5EB] bg-white p-5 sm:p-7">
+          {!id && <div className="mb-4">
+            <label htmlFor="admin-campaign-status" className="text-sm font-semibold">Status</label>
+            <select id="admin-campaign-status" value={selected} onChange={event => setSearch({ status: event.target.value })}
+              className="mt-2 block min-h-11 rounded-md border border-[#768278] bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-[#166F52]">
+              {adminStatuses.map(status => <option key={status} value={status}>{campaignStatusLabels[status]}</option>)}
+            </select>
+          </div>}
           {!id && location.state?.decisionMessage && <p role="status" className="mb-5 rounded-xl bg-[#ECFDF5] p-4 text-sm text-[#065F46]">{location.state.decisionMessage}</p>}
           {!current && <p role="status" className="text-sm text-[#526B82]">Loading campaign review…</p>}
           {current?.error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">
             {current.error}{' '}<button type="button" onClick={() => setRetry(value => value + 1)} className="font-bold underline">Try again</button>
           </p>}
-          {current?.campaign && <ReviewDetails key={key} campaign={current.campaign} />}
+          {current?.campaign && <ReviewDetails key={key} campaign={current.campaign} backLink={`${queuePath}?status=${selected}`} />}
           {current?.queue && (current.queue.length > 0 ? (
             <ul className="divide-y divide-[#E3EAF0]">
               {current.queue.map(campaign => (
@@ -142,15 +159,17 @@ export default function AdminCampaignReview() {
                   <div className="min-w-0">
                     <h2 className="break-words font-bold">{campaign.title}</h2>
                     <p className="mt-1 text-sm text-[#526B82]">
-                      {campaign.businessId?.officialName ?? 'Business unavailable'} · Version {campaign.version}
+                      {campaign.businessId?.officialName ?? 'Business unavailable'} · {campaignStatusLabels[campaign.status]}
+                      {selected === 'pending_review' && ` · Version ${campaign.version}`}
                       {campaign.submittedAt && ` · ${dateTime.format(new Date(campaign.submittedAt))}`}
+                      {selected === 'active' && campaign.endsAt && ` · Deadline ${dateTime.format(new Date(campaign.endsAt))} Dhaka`}
                     </p>
                   </div>
-                  <Link to={`${queuePath}/${campaign._id}`} aria-label={`Review ${campaign.title}`} className="rounded-xl border border-[#CBD5E1] px-4 py-2 text-sm font-bold text-[#047857]">Review</Link>
+                  <Link to={`${queuePath}/${campaign._id}?status=${selected}`} aria-label={`${selected === 'pending_review' ? 'Review' : 'View'} ${campaign.title}`} className="rounded-xl border border-[#CBD5E1] px-4 py-2 text-sm font-bold text-[#047857]">{selected === 'pending_review' ? 'Review' : 'View'}</Link>
                 </li>
               ))}
             </ul>
-          ) : <p className="text-sm text-[#526B82]">No campaigns are waiting for review.</p>)}
+          ) : <p className="text-sm text-[#526B82]">{selected === 'pending_review' ? 'No campaigns are waiting for review.' : 'No campaigns have this status.'}</p>)}
         </section>
       </main>
     </div>
