@@ -5,6 +5,7 @@ import { Types } from 'mongoose';
 import type { CurrentAccount } from '../auth/current-user.decorator';
 import { BusinessesService } from '../businesses/businesses.service';
 import { CampaignStatus, UserRole } from '../common/enums';
+import { Investment } from '../investments/schemas/investment.schema';
 import { CampaignsService } from './campaigns.service';
 import { CreateCampaignDto } from './dto/create-campaign.dto';
 import { Campaign } from './schemas/campaign.schema';
@@ -57,6 +58,7 @@ describe('CampaignsService', () => {
       providers: [
         CampaignsService,
         { provide: getModelToken(Campaign.name), useValue: modelMock },
+        { provide: getModelToken(Investment.name), useValue: {} },
         { provide: BusinessesService, useValue: { assertApproved } },
       ],
     }).compile();

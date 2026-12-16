@@ -1,7 +1,9 @@
 import { apiRequest } from "./client";
 import type {
+  AdminCampaignStatus,
   Campaign,
   CampaignInput,
+  CampaignLifecycleEvent,
   CampaignQueueItem,
   CampaignReview,
   CampaignRevision,
@@ -50,8 +52,14 @@ export const submitCampaign = (id: string) =>
     method: "POST",
   });
 
-export const getCampaignReviewQueue = (signal?: AbortSignal) =>
-  apiRequest<CampaignQueueItem[]>("/admin/campaigns?status=pending_review", {
+export const getCampaignTimeline = (id: string, signal?: AbortSignal) =>
+  apiRequest<CampaignLifecycleEvent[]>(`/campaigns/${encodeURIComponent(id)}/timeline`, { signal });
+
+export const closeCampaign = (id: string) =>
+  apiRequest<Campaign>(`/campaigns/${encodeURIComponent(id)}/close`, { method: 'POST' });
+
+export const getCampaignReviewQueue = (status: AdminCampaignStatus, signal?: AbortSignal) =>
+  apiRequest<CampaignQueueItem[]>(`/admin/campaigns?status=${status}`, {
     signal,
   });
 

@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { listWatchlist, removeFromWatchlist } from "../api/watchlists";
 import type { WatchlistItem } from "../api/types";
 import AccountLinks from "../auth/AccountLinks";
+import { campaignStatusLabels, fundingPercent } from "../campaigns/campaign-display";
 import { formatTaka } from "../wallet/format-taka";
 
 type Feed = {
@@ -157,9 +158,10 @@ export default function WatchlistPage() {
           <div className="mt-8 grid gap-5">
             {items.map((item) => {
               const campaign = item.campaign;
-              const progress = Math.round(campaign.fundingProgress * 100);
+              const progress = fundingPercent(campaign.totalUnits, campaign.remainingUnits);
               const publicCampaign =
-                campaign.status === "active" || campaign.status === "funded";
+                campaign.status === "active" || campaign.status === "funded" ||
+                ((campaign.status === 'expired' || campaign.status === 'closed') && !!(campaign.startsAt || campaign.endsAt));
 
               return (
                 <article
@@ -169,7 +171,7 @@ export default function WatchlistPage() {
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
                       <p className="text-xs font-bold uppercase tracking-wide text-[#047857]">
-                        {campaign.status.replaceAll("_", " ")}
+                        {campaignStatusLabels[campaign.status]}
                       </p>
                       <h2 className="mt-2 text-xl font-bold">{campaign.title}</h2>
                       {campaign.businessSnapshot && (

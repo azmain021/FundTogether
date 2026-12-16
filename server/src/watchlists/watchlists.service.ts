@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { mongo, Model, PipelineStage, Types } from 'mongoose';
 import { Campaign } from '../campaigns/schemas/campaign.schema';
+import { acceptingInvestmentsFilter, campaignStatusAt, campaignStatusFilter } from '../campaigns/campaign-status';
 import { CampaignStatus } from '../common/enums';
 import { CreateWatchlistDto } from './dto/create-watchlist.dto';
 import { Watchlist } from './schemas/watchlist.schema';
@@ -48,6 +49,7 @@ export class WatchlistsService {
   }
 
   async list(investorId: Types.ObjectId) {
+    const now = new Date();
     const pipeline: PipelineStage[] = [
       { $match: { investorId } },
       {
@@ -102,13 +104,15 @@ export class WatchlistsService {
       { $sort: { savedAt: -1, _id: -1 } },
     ];
 
-    return this.watchlists.aggregate(pipeline).exec();
+    const items = await this.watchlists.aggregate<{ campaign: Pick<Campaign, 'status' | 'endsAt' | 'remainingUnits'> }>(pipeline).exec();
+    return items.map(item => ({ ...item, campaign: { ...item.campaign, status: campaignStatusAt(item.campaign, now) } }));
   }
 
   private async assertPublicCampaign(campaignId: Types.ObjectId): Promise<void> {
+    const now = new Date();
     const campaign = await this.campaigns.findOne({
       _id: campaignId,
-      status: { $in: [CampaignStatus.Active, CampaignStatus.Funded] },
+      $or: [acceptingInvestmentsFilter(now), campaignStatusFilter(CampaignStatus.Funded, now)],
       deletedAt: null,
     }).select('_id').lean().exec();
 

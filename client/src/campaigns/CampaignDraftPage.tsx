@@ -5,7 +5,8 @@ import { createCampaign, deleteCampaign, getCampaign, submitCampaign, updateCamp
 import { ApiError } from '../api/client';
 import type { Business, Campaign, CampaignInput } from '../api/types';
 import OnboardingLayout from '../onboarding/OnboardingLayout';
-import { campaignErrorMessage, campaignStatusLabels, isDraftEditable } from './campaign-display';
+import { campaignErrorMessage, campaignStatusLabels, isApprovedEditWindow, isDraftEditable, useSecondsUntil } from './campaign-display';
+import CampaignLifecyclePanel from './CampaignLifecyclePanel';
 import CampaignRevisionHistory from './CampaignRevisionHistory';
 
 const listPath = '/business/campaigns';
@@ -48,8 +49,12 @@ function CampaignForm({ business, initialCampaign }: { business: Business | null
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(location.state?.created ? 'Campaign draft created.' : '');
   const canArchive = !!campaign && isDraftEditable(campaign.status);
+  const active = campaign?.status === 'active';
+  const seconds = useSecondsUntil(active ? campaign.endsAt : undefined);
+  const status = active && seconds === 0 ? 'expired' : campaign?.status ?? 'draft';
+  const canEditPublished = !!campaign && status === 'active' && isApprovedEditWindow(campaign);
   const canEdit = business?.verificationStatus === 'approved' &&
-    (!campaign || (canArchive && campaign.businessId === business._id));
+    (!campaign || ((canArchive || canEditPublished) && campaign.businessId === business._id));
   const canSubmit = canEdit && campaign?.status === 'draft';
   const savedFields = draftValues(campaign);
   const hasChanges = (Object.keys(values) as (keyof DraftFields)[]).some(key => values[key] !== savedFields[key]);
@@ -97,7 +102,7 @@ function CampaignForm({ business, initialCampaign }: { business: Business | null
         const saved = await updateCampaign(campaign._id, changes);
         setCampaign({ ...saved, latestReview: campaign.latestReview });
         setValues(draftValues(saved));
-        setSuccess('Campaign draft saved.');
+        setSuccess(canEditPublished ? 'Campaign details updated.' : 'Campaign draft saved.');
       } else {
         const saved = await createCampaign({ ...fields, businessId: business._id });
         void navigate(`${listPath}/${saved._id}`, { replace: true, state: { created: true } });
@@ -158,16 +163,19 @@ function CampaignForm({ business, initialCampaign }: { business: Business | null
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link to={listPath} className="text-sm font-bold text-[#047857] hover:underline">Back to My Campaigns</Link>
         <span className="rounded-full bg-[#EDF2F7] px-3 py-1 text-xs font-semibold text-[#334E68]">
-          {campaign ? campaignStatusLabels[campaign.status] : 'Draft'}
+          {campaignStatusLabels[status]}
         </span>
       </div>
       {campaign?.latestReview?.decision === 'rejected' && <section className="mt-5 rounded-xl border border-[#F3C7C7] bg-[#FFF5F5] p-4 text-sm text-[#7F1D1D]">
         <h2 className="font-bold">Review feedback for version {campaign.latestReview.version}</h2>
         <p className="mt-2 whitespace-pre-wrap break-words">{campaign.latestReview.feedback}</p>
       </section>}
+      {canEdit && canEditPublished && <p className="mt-5 text-sm text-[#485751]">Funding terms are locked. You can edit campaign details until the first investment or the funding deadline.</p>}
       {!canEdit && <p className="mt-5 rounded-xl bg-[#F1F5F9] p-4 text-sm leading-6 text-[#334E68]">
         {campaign && !canArchive
-          ? 'This campaign is read-only in its current status.'
+          ? status === 'active' && (campaign.firstInvestmentAt || campaign.remainingUnits < campaign.totalUnits)
+            ? 'Campaign details are locked after the first investment.'
+            : 'This campaign is read-only in its current status.'
           : <>Your business needs approval to {campaign ? 'edit' : 'create'} a campaign.{' '}
             <Link className="font-semibold text-[#047857] underline" to={business ? '/business/review-status' : '/business/profile'}>
               {business ? 'Check verification status' : 'Open business profile'}
@@ -185,11 +193,11 @@ function CampaignForm({ business, initialCampaign }: { business: Business | null
           <div className="grid gap-4 sm:grid-cols-3">
             {numericFields.map(field => <label key={field.name} className="block text-sm font-semibold">
               {field.label}
-              <input className={inputClass} type="number" inputMode="numeric" required readOnly={!canEdit} value={values[field.name]} min={field.min} max={field.max} step={1} onChange={event => setField(field.name, event.target.value)} />
+              <input className={inputClass} type="number" inputMode="numeric" required readOnly={!canEdit || canEditPublished} value={values[field.name]} min={field.min} max={field.max} step={1} onChange={event => setField(field.name, event.target.value)} />
             </label>)}
           </div>
           <div className="rounded-xl bg-[#ECFDF5] px-4 py-3 text-sm text-[#065F46]" aria-live="polite">
-            <span className="font-bold">{canEdit ? 'Unit preview' : 'Total units'}</span>
+            <span className="font-bold">{canEdit && !canEditPublished ? 'Unit preview' : 'Total units'}</span>
             {' · '}
             {!canEdit && campaign ? unitsFormatter.format(campaign.totalUnits) : validUnits ? unitsFormatter.format(units) : 'Enter a target and price that divide into 1–100,000 whole units.'}
           </div>
@@ -216,6 +224,8 @@ function CampaignForm({ business, initialCampaign }: { business: Business | null
           </div>
         </div>}
       </form>}
+      {campaign && (status === 'active' || status === 'funded' || status === 'expired' || status === 'closed') &&
+        <CampaignLifecyclePanel campaign={campaign} onClosed={closed => setCampaign({ ...closed, latestReview: campaign.latestReview })} />}
       {campaign && <CampaignRevisionHistory campaign={campaign} />}
     </div>
   );

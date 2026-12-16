@@ -104,6 +104,7 @@ export enum NotificationType {
   CampaignRejected = 'campaign_rejected',
   CampaignFunded = 'campaign_funded',
   CampaignExpired = 'campaign_expired',
+  CampaignClosed = 'campaign_closed',
   InvestmentConfirmed = 'investment_confirmed',
   NewInvestment = 'new_investment',
 }

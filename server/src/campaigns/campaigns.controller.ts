@@ -9,6 +9,7 @@ import { Types } from 'mongoose';
 import { UserRole } from '../common/enums';
 import { CampaignsService } from './campaigns.service';
 import { CampaignReviewService } from './campaign-review.service';
+import { CampaignLifecycleService } from './campaign-lifecycle.service';
 import { CreateCampaignDto } from './dto/create-campaign.dto';
 import { UpdateCampaignDto } from './dto/update-campaign.dto';
 import { ListCampaignsDto } from './dto/list-campaigns.dto';
@@ -16,7 +17,11 @@ import { ListCampaignsDto } from './dto/list-campaigns.dto';
 @Controller('campaigns')
 @UseGuards(SessionGuard)
 export class CampaignsController {
-  constructor(private readonly campaignsService: CampaignsService, private readonly reviews: CampaignReviewService) {}
+  constructor(
+    private readonly campaignsService: CampaignsService,
+    private readonly reviews: CampaignReviewService,
+    private readonly lifecycle: CampaignLifecycleService,
+  ) {}
 
   @Post()
   @Roles(UserRole.BusinessOwner)
@@ -35,6 +40,23 @@ export class CampaignsController {
   @Roles(UserRole.BusinessOwner, UserRole.Admin)
   findOne(@Param('id', ParseObjectIdPipe) id: Types.ObjectId, @CurrentUser() user: CurrentAccount) {
     return this.reviews.detail(id, user);
+  }
+
+  @Post(':id/close')
+  @HttpCode(200)
+  @Roles(UserRole.BusinessOwner, UserRole.Admin)
+  @UseGuards(SessionOriginGuard)
+  async close(@Param('id', ParseObjectIdPipe) id: Types.ObjectId, @CurrentUser() user: CurrentAccount) {
+    await this.campaignsService.findForUser(id, user);
+    return this.lifecycle.close(id, { id: new Types.ObjectId(user.id), role: user.role });
+  }
+
+  @Get(':id/timeline')
+  @Roles(UserRole.BusinessOwner, UserRole.Admin)
+  @Header('Cache-Control', 'no-store')
+  async timeline(@Param('id', ParseObjectIdPipe) id: Types.ObjectId, @CurrentUser() user: CurrentAccount) {
+    await this.campaignsService.findForUser(id, user);
+    return this.lifecycle.timeline(id);
   }
 
   @Get(':id/revisions')
