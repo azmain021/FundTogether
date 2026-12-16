@@ -24,7 +24,7 @@ export default function Login({ next = '' }: { next?: string }) {
       const allowed = ['/marketplace', '/campaigns/shobuj-bazar', '/business/profile', '/business/documents', '/business/review-status', '/investor', '/admin', '/account/security', '/notifications'];
       const nextPath = next.split('?')[0];
       const campaignPath = user.role === 'business_owner' && (
-        nextPath === '/business/campaigns' ||
+        nextPath === '/business/analytics' || nextPath === '/business/campaigns' ||
         /^\/business\/campaigns\/(new|[a-f0-9]{24})$/i.test(nextPath)
       );
       const adminPath = user.role === 'admin' && (

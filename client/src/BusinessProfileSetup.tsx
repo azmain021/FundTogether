@@ -447,6 +447,7 @@ export default function BusinessProfileSetup() {
                 ["How It Works", "/#how-it-works"],
                 ["About", "/#about"],
                 ["Application Status", "/business/review-status"],
+                ["Analytics", "/business/analytics"],
               ].map(([label, href]) => (
                 <a
                   key={label}
