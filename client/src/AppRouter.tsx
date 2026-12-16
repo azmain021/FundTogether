@@ -21,6 +21,9 @@ const PublishedCampaignPage = React.lazy(
   () => import("./campaigns/PublishedCampaignPage"),
 );
 const AccountSecurity = React.lazy(() => import("./auth/AccountSecurity"));
+const NotificationsPage = React.lazy(() => import("./notifications/NotificationsPage"));
+const AdminAuditTrail = React.lazy(() => import("./audit/AdminAuditTrail"));
+const AdminReports = React.lazy(() => import("./reports/AdminReports"));
 const BusinessRegistration = React.lazy(
   () => import("./BusinessRegistration"),
 );
@@ -62,9 +65,12 @@ const appPaths = new Set([
   "/investor/wallet",
   "/investor/watchlist",
   "/admin",
+  "/admin/audit-events",
+  "/admin/reports",
   "/admin/campaigns",
   "/admin/applications",
   "/account/security",
+  "/notifications",
 ]);
 
 export default function AppRouter() {
@@ -145,6 +151,8 @@ export default function AppRouter() {
       <Route path="/register" element={<AccountTypeSelection />} />
       <Route path="/forgot-password" element={<PasswordRecovery />} />
       <Route path="/reset-password" element={<PasswordRecovery />} />
+
+      <Route path="/notifications" element={<SessionGate><NotificationsPage /></SessionGate>} />
 
       <Route
         path="/account/security"
@@ -264,6 +272,16 @@ export default function AppRouter() {
             <AccountHome role="admin" />
           </SessionGate>
         }
+      />
+
+      <Route
+        path="/admin/audit-events"
+        element={<SessionGate roles={["admin"]}><AdminAuditTrail /></SessionGate>}
+      />
+
+      <Route
+        path="/admin/reports"
+        element={<SessionGate roles={["admin"]}><AdminReports /></SessionGate>}
       />
 
       <Route

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { accountHome, login } from './api/auth';
 import { ApiError } from './api/client';
+import { signalNotificationSessionChanged } from './notifications/notification-session';
 
 export default function Login({ next = '' }: { next?: string }) {
   const [email, setEmail] = useState('');
@@ -18,17 +19,20 @@ export default function Login({ next = '' }: { next?: string }) {
     setError('');
     try {
       const user = await login({ email, password });
+      signalNotificationSessionChanged();
       // Only known application paths are accepted as return destinations.
-      const allowed = ['/marketplace', '/campaigns/shobuj-bazar', '/business/profile', '/business/documents', '/business/review-status', '/investor', '/admin', '/account/security'];
+      const allowed = ['/marketplace', '/campaigns/shobuj-bazar', '/business/profile', '/business/documents', '/business/review-status', '/investor', '/admin', '/account/security', '/notifications'];
       const nextPath = next.split('?')[0];
       const campaignPath = user.role === 'business_owner' && (
         nextPath === '/business/campaigns' ||
         /^\/business\/campaigns\/(new|[a-f0-9]{24})$/i.test(nextPath)
       );
-      const reviewPath = user.role === 'admin' && /^\/admin\/campaigns(?:\/[a-f0-9]{24})?$/i.test(nextPath);
+      const adminPath = user.role === 'admin' && (
+        nextPath === '/admin/audit-events' || nextPath === '/admin/reports' || /^\/admin\/(?:campaigns|applications)(?:\/[a-f0-9]{24})?$/i.test(nextPath)
+      );
       const walletPath = user.role === 'investor' && nextPath === '/investor/wallet';
       const publishedCampaignPath = /^\/campaigns\/[a-f0-9]{24}$/i.test(nextPath);
-      const destination = allowed.includes(nextPath) || campaignPath || reviewPath || walletPath || publishedCampaignPath ? next : accountHome[user.role];
+      const destination = allowed.includes(nextPath) || campaignPath || adminPath || walletPath || publishedCampaignPath ? next : accountHome[user.role];
       window.location.assign(destination);
     } catch (cause: unknown) {
       setError(cause instanceof ApiError && cause.details.length ? cause.details.join(' ') : cause instanceof Error ? cause.message : 'Could not log in. Please try again.');

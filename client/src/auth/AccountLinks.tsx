@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { accountHome, logout } from "../api/auth";
+import NotificationBell from "../notifications/NotificationBell";
+import { signalNotificationSessionChanged } from "../notifications/notification-session";
 import { useSession } from "./session";
 
 export default function AccountLinks({ mobile = false }: { mobile?: boolean }) {
@@ -15,6 +17,7 @@ export default function AccountLinks({ mobile = false }: { mobile?: boolean }) {
 
     try {
       await logout();
+      signalNotificationSessionChanged();
       window.location.assign("/");
     } catch {
       setError("Could not log out. Please try again.");
@@ -32,12 +35,13 @@ export default function AccountLinks({ mobile = false }: { mobile?: boolean }) {
 
   return (
     <div
-      className={`flex gap-4 ${
+      className={`flex flex-wrap gap-4 ${
         mobile ? "flex-col items-start px-3 py-3" : "items-center"
       }`}
     >
       {user ? (
         <>
+          <NotificationBell mobile={mobile} />
           <a
             href={accountHome[user.role]}
             className="text-sm font-semibold text-[#047857]"

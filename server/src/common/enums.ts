@@ -110,6 +110,7 @@ export enum NotificationType {
 
 export enum AuditAction {
   ApplicationSubmitted = 'APPLICATION_SUBMITTED',
+  ApplicationReviewStarted = 'APPLICATION_REVIEW_STARTED',
   DocumentReviewed = 'DOCUMENT_REVIEWED',
   ChangesRequested = 'CHANGES_REQUESTED',
   BusinessApproved = 'BUSINESS_APPROVED',

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { decideCampaign, getCampaign, getCampaignReviewQueue } from '../api/campaigns';
 import type { Campaign, CampaignQueueItem } from '../api/types';
 import AccountLinks from '../auth/AccountLinks';
+import AuditRecordTabs from '../audit/AuditRecordTabs';
 import { campaignErrorMessage, campaignStatusLabels } from './campaign-display';
 
 const queuePath = '/admin/campaigns';
@@ -66,7 +67,6 @@ function ReviewDetails({ campaign }: { campaign: Campaign }) {
     <>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Link to={queuePath} className="text-sm font-bold text-[#047857]">Back to review queue</Link>
           <h2 className="mt-3 break-words text-2xl font-bold">{source.title}</h2>
           <p className="mt-2 text-sm text-[#526B82]">Version {campaign.version}{campaign.submittedAt && ` · Submitted ${dateTime.format(new Date(campaign.submittedAt))}`}</p>
         </div>
@@ -134,7 +134,12 @@ export default function AdminCampaignReview() {
           {current?.error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">
             {current.error}{' '}<button type="button" onClick={() => setRetry(value => value + 1)} className="font-bold underline">Try again</button>
           </p>}
-          {current?.campaign && <ReviewDetails key={key} campaign={current.campaign} />}
+          {current?.campaign && id && <>
+            <Link to={queuePath} className="text-sm font-bold text-[#047857]">Back to review queue</Link>
+            <AuditRecordTabs key={id} target={{ type: 'campaign', id, label: 'Campaign' }}>
+              <ReviewDetails key={key} campaign={current.campaign} />
+            </AuditRecordTabs>
+          </>}
           {current?.queue && (current.queue.length > 0 ? (
             <ul className="divide-y divide-[#E3EAF0]">
               {current.queue.map(campaign => (

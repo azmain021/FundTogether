@@ -12,6 +12,7 @@ import {
   type ApplicationQueueItem,
 } from '../api/onboarding';
 import AccountLinks from '../auth/AccountLinks';
+import AuditRecordTabs from '../audit/AuditRecordTabs';
 import { documentLabel, statusLabel } from './document-options';
 
 const queuePath = '/admin/applications';
@@ -196,7 +197,8 @@ function ApplicationDetail({ id }: { id: string }) {
     {loading && <p role="status" className="mt-5 text-sm text-[#526B82]">Loading application…</p>}
     {error && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}<button onClick={() => void load()} className="ml-3 font-bold underline">Try again</button></p>}
     {notice && <p role="status" className="mt-5 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</p>}
-    {data && <>
+    {data && <AuditRecordTabs target={{ type: 'business_application', id, label: 'Business application' }}
+      documents={data.documents.map(document => ({ type: 'document', id: document._id, label: documentLabel(document.type) }))}>
       <div className="mt-5 flex flex-wrap items-start justify-between gap-4">
         <div><h2 className="text-2xl font-bold">{String(profile.officialName ?? 'Business application')}</h2><p className="mt-2 text-sm text-[#526B82]">Round {data.application.round} · Submitted {dateTime.format(new Date(data.application.submittedAt))}</p></div>
         <span className="rounded-full bg-[#ECFDF5] px-3 py-2 text-xs font-bold text-[#047857]">{statusLabel(data.application.status)}</span>
@@ -231,7 +233,7 @@ function ApplicationDetail({ id }: { id: string }) {
           <button disabled={busy} className="rounded-xl bg-[#047857] px-5 py-3 text-sm font-bold text-white disabled:opacity-60">{busy ? 'Saving…' : decision === 'approved' ? 'Approve' : 'Reject'}</button>
         </form>
       </section>}
-    </>}
+    </AuditRecordTabs>}
   </section>;
 }
 

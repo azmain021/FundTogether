@@ -28,6 +28,8 @@ export class Notification {
 
   @Prop({ type: Date, default: null })
   readAt: Date | null;
+
+  createdAt: Date;
 }
 
 export const NotificationSchema = SchemaFactory.createForClass(Notification);

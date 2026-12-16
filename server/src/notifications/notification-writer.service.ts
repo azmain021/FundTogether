@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Model, mongo, Types } from 'mongoose';
 import type { NotificationsService } from './notifications-service.contract';
 import { Notification } from './schemas/notification.schema';
 
@@ -12,11 +12,17 @@ export class NotificationWriter implements NotificationsService {
     const { recipientIds, ...fields } = notification;
     if (notificationId) {
       if (recipientIds.length !== 1) throw new Error('A notification ID requires exactly one recipient');
-      await this.notifications.updateOne(
-        { _id: notificationId },
-        { $setOnInsert: { ...fields, recipientId: recipientIds[0], readAt: null } },
-        { upsert: true, runValidators: true, timestamps: { updatedAt: false } },
-      ).exec();
+      const identity = { _id: notificationId, recipientId: recipientIds[0] };
+      try {
+        await this.notifications.updateOne(
+          identity,
+          { $setOnInsert: { ...fields, readAt: null } },
+          { upsert: true, runValidators: true, timestamps: { updatedAt: false } },
+        ).exec();
+      } catch (error) {
+        if (!(error instanceof mongo.MongoServerError && error.code === 11000) ||
+            !await this.notifications.exists(identity)) throw error;
+      }
       return;
     }
     await this.notifications.insertMany(recipientIds.map(recipientId => ({ ...fields, recipientId })));

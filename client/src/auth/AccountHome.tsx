@@ -53,6 +53,8 @@ export default function AccountHome({ role }: { role: 'admin' | 'investor' }) {
           {role === 'admin' && <>
             <a href="/admin/applications" className="rounded-xl bg-[#047857] px-5 py-3 text-sm font-bold text-white hover:bg-[#065F46]">Business applications</a>
             <a href="/admin/campaigns" className="rounded-xl border border-[#CBD5E1] bg-white px-5 py-3 text-sm font-bold text-[#047857]">Campaign review</a>
+            <a href="/admin/audit-events" className="rounded-xl border border-[#CBD5E1] bg-white px-5 py-3 text-sm font-bold text-[#047857]">Audit trail</a>
+            <a href="/admin/reports" className="rounded-xl border border-[#CBD5E1] bg-white px-5 py-3 text-sm font-bold text-[#047857]">Platform reports</a>
           </>}
           <a href="/marketplace" className="rounded-xl border border-[#CBD5E1] bg-white px-5 py-3 text-sm font-bold text-[#047857]">Browse campaigns</a>
         </div>

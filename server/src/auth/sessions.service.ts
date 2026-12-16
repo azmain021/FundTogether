@@ -1,7 +1,9 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
+import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { createHash, randomBytes } from 'node:crypto';
-import { Model, Types } from 'mongoose';
+import { Connection, Model, Types, type ClientSession } from 'mongoose';
+import { AuditWriter } from '../audit/audit-writer.service';
+import { AuditAction, UserRole } from '../common/enums';
 import { User } from '../users/schemas/user.schema';
 import { publicUser } from './public-user';
 import { Session } from './schemas/session.schema';
@@ -20,18 +22,37 @@ export class SessionsService {
   constructor(
     @InjectModel(Session.name) private readonly sessionModel: Model<Session>,
     @InjectModel(User.name) private readonly userModel: Model<User>,
+    @InjectConnection() private readonly connection: Connection,
+    private readonly audit: AuditWriter,
   ) {}
 
   // # Session creation
-  async create(userId: string, credentialVersion = 0): Promise<string> {
+  async create(userId: string, credentialVersion = 0, session?: ClientSession): Promise<string> {
     const token = randomBytes(32).toString('hex');
-    await this.sessionModel.create({
+    const fields = {
       userId: new Types.ObjectId(userId),
       tokenHash: this.hash(token),
       expiresAt: new Date(Date.now() + SESSION_DURATION_MS),
       credentialVersion,
-    });
+    };
+    if (session) await this.sessionModel.create([fields], { session });
+    else await this.sessionModel.create(fields);
     return token;
+  }
+
+  async startAdminLogin(userId: string, credentialVersion: number, previousToken: string | undefined): Promise<string> {
+    return this.connection.transaction(async session => {
+      const id = new Types.ObjectId(userId);
+      const admin = await this.userModel.exists({
+        _id: id, isActive: true, role: UserRole.Admin,
+        credentialVersion: credentialVersion === 0 ? { $in: [0, null] } : credentialVersion,
+      }).session(session).exec();
+      if (!admin) throw new UnauthorizedException('Please log in to continue');
+      const token = await this.create(userId, credentialVersion, session);
+      await this.revoke(previousToken, session);
+      await this.audit.record({ actor: { id, role: UserRole.Admin }, action: AuditAction.AdminLogin, entityType: 'user', entityId: id }, session);
+      return token;
+    });
   }
 
   // # Session validation
@@ -49,8 +70,11 @@ export class SessionsService {
     return publicUser(user);
   }
 
-  async revoke(token: string | undefined): Promise<void> {
-    if (token) await this.sessionModel.deleteOne({ tokenHash: this.hash(token) }).exec();
+  async revoke(token: string | undefined, session?: ClientSession): Promise<void> {
+    if (!token) return;
+    const query = this.sessionModel.deleteOne({ tokenHash: this.hash(token) });
+    if (session) query.session(session);
+    await query.exec();
   }
 
   private hash(token: string): string {

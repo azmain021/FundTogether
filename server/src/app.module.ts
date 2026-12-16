@@ -13,6 +13,9 @@ import { FeatureModelsModule } from './database/feature-models.module';
 import { WalletsModule } from './wallets/wallets.module';
 import { InvestmentsModule } from './investments/investments.module';
 import { WatchlistsModule } from './watchlists/watchlists.module';
+import { NotificationsModule } from './notifications/notifications.module';
+import { AuditModule } from './audit/audit.module';
+import { ReportsModule } from './reports/reports.module';
 
 
 @Module({
@@ -38,6 +41,9 @@ import { WatchlistsModule } from './watchlists/watchlists.module';
     InvestmentsModule,
        
     WatchlistsModule,
+    NotificationsModule,
+    AuditModule,
+    ReportsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -122,7 +122,7 @@ function setup() {
   })) };
   const connection = { transaction: async (operation: (session: ClientSession) => Promise<unknown>) => operation({} as ClientSession) };
   const audit = { record: jest.fn().mockResolvedValue(undefined) };
-  const notifications = { notify: jest.fn().mockResolvedValue(undefined) };
+  const notifications = { enqueue: jest.fn().mockResolvedValue([new Types.ObjectId()]), deliver: jest.fn().mockResolvedValue(undefined) };
   const storage = {
     save: jest.fn().mockImplementation(async (file: UploadedDocument) => {
       const storageKey = `${new Types.ObjectId()}.pdf`;
@@ -255,10 +255,10 @@ describe('Business onboarding workflow', () => {
     const updated = await service.requestChanges(application._id, admin);
     expect(updated.status).toBe(ApplicationStatus.ChangesRequested);
     expect(business.verificationStatus).toBe(VerificationStatus.ChangesRequested);
-    expect(notifications.notify).toHaveBeenCalledWith(expect.objectContaining({
+    expect(notifications.enqueue).toHaveBeenCalledWith(expect.objectContaining({
       recipientIds: [new Types.ObjectId(actor.id)],
       entityId: application._id,
-    }));
+    }), expect.anything());
     await expect(service.upload(businessId, { type: DocumentType.OwnerIdentity }, fixture, actor)).resolves.toMatchObject({
       replacesDocumentId: target._id.toString(),
     });

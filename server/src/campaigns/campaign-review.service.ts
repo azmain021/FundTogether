@@ -123,7 +123,7 @@ export class CampaignReviewService {
       await this.audit.record({
         actor: { id: reviewerId, role: admin.role },
         action: approved ? AuditAction.CampaignApproved : AuditAction.CampaignRejected,
-        entityType: 'campaign', entityId: id, reason: feedback,
+        entityType: 'campaign', entityId: id,
         changes: { status: { before: campaign.status, after: updated.status } },
       }, session);
       return { updated, reviewId: review._id };
