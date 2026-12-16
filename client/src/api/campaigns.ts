@@ -4,6 +4,9 @@ import type {
   CampaignInput,
   CampaignQueueItem,
   CampaignReview,
+  CampaignRevision,
+  CampaignRevisionDiff,
+  CampaignRevisionSummary,
   CampaignStatus,
   MarketplaceCampaignQuery,
   MarketplaceCampaignResponse,
@@ -21,6 +24,12 @@ export const listMyCampaigns = (status?: CampaignStatus, signal?: AbortSignal) =
 
 export const getCampaign = (id: string, signal?: AbortSignal) =>
   apiRequest<Campaign>(`/campaigns/${encodeURIComponent(id)}`, { signal });
+
+export const getCampaignRevisions = (id: string, signal?: AbortSignal) =>
+  apiRequest<CampaignRevisionSummary[]>(`/campaigns/${encodeURIComponent(id)}/revisions`, { signal });
+
+export const getCampaignRevision = (id: string, version: number, signal?: AbortSignal) =>
+  apiRequest<CampaignRevision>(`/campaigns/${encodeURIComponent(id)}/revisions/${version}`, { signal });
 
 export const updateCampaign = (
   id: string,
@@ -45,6 +54,9 @@ export const getCampaignReviewQueue = (signal?: AbortSignal) =>
   apiRequest<CampaignQueueItem[]>("/admin/campaigns?status=pending_review", {
     signal,
   });
+
+export const getCampaignRevisionDiff = (id: string, signal?: AbortSignal) =>
+  apiRequest<CampaignRevisionDiff>(`/admin/campaigns/${encodeURIComponent(id)}/diff`, { signal });
 
 export const decideCampaign = (
   id: string,
