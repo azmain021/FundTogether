@@ -7,7 +7,8 @@ import { Business } from '../businesses/schemas/business.schema';
 import { CampaignLifecycleDelivery } from '../campaigns/campaign-lifecycle-delivery.service';
 import { CampaignLifecycleService } from '../campaigns/campaign-lifecycle.service';
 import { Campaign } from '../campaigns/schemas/campaign.schema';
-import { AuditAction, TransactionType, UserRole } from '../common/enums';
+import { AuditAction, InvestmentStatus, TransactionType, UserRole } from '../common/enums';
+import { campaignStatusAt } from '../campaigns/campaign-status';
 import { Transaction } from '../wallets/schemas/transaction.schema';
 import { WalletsService } from '../wallets/wallets.service';
 import type { CreateInvestmentDto } from './dto/create-investment.dto';
@@ -28,6 +29,92 @@ export class InvestmentsService {
     private readonly delivery: InvestmentDelivery,
     private readonly lifecycleDelivery: CampaignLifecycleDelivery,
   ) {}
+
+  async getPortfolio(investorId: Types.ObjectId) {
+    const [wallet, records] = await Promise.all([
+      this.wallets.getOrCreateWallet(investorId),
+      this.investments.aggregate<Record<string, any>>([
+        { $match: { investorId, status: InvestmentStatus.Confirmed } },
+        { $group: {
+          _id: '$campaignId',
+          units: { $sum: '$units' },
+          totalCost: { $sum: '$totalCost' },
+          firstPurchase: { $min: '$createdAt' },
+          lastPurchase: { $max: '$createdAt' },
+        } },
+        { $lookup: { from: 'campaigns', localField: '_id', foreignField: '_id', as: 'campaign' } },
+        { $unwind: '$campaign' },
+        { $lookup: {
+          from: 'businesses',
+          localField: 'campaign.businessId',
+          foreignField: '_id',
+          pipeline: [{ $project: { officialName: 1, sector: 1 } }],
+          as: 'business',
+        } },
+        { $unwind: { path: '$business', preserveNullAndEmptyArrays: true } },
+        { $project: {
+          campaignId: '$campaign._id',
+          title: '$campaign.title',
+          status: '$campaign.status',
+          endsAt: '$campaign.endsAt',
+          totalUnits: '$campaign.totalUnits',
+          remainingUnits: '$campaign.remainingUnits',
+          units: 1,
+          totalCost: 1,
+          firstPurchase: 1,
+          lastPurchase: 1,
+          sector: { $ifNull: ['$business.sector', 'other'] },
+        } },
+        { $sort: { lastPurchase: -1, campaignId: 1 } },
+      ]).exec(),
+    ]);
+
+    const now = new Date();
+    const holdings = records.map(record => {
+      const percentFunded = record.totalUnits > 0
+        ? Math.round(((record.totalUnits - record.remainingUnits) / record.totalUnits) * 100)
+        : 0;
+      return {
+        campaignId: record.campaignId,
+        title: record.title,
+        sector: record.sector,
+        units: record.units,
+        totalCost: record.totalCost,
+        averageUnitPrice: record.units > 0 ? record.totalCost / record.units : 0,
+        firstPurchase: record.firstPurchase,
+        lastPurchase: record.lastPurchase,
+        status: campaignStatusAt(
+          record as Pick<Campaign, 'remainingUnits' | 'endsAt' | 'status'>,
+          now,
+        ),
+        percentFunded,
+      };
+    });
+
+    const totalInvested = holdings.reduce((sum, holding) => sum + holding.totalCost, 0);
+    const totalUnits = holdings.reduce((sum, holding) => sum + holding.units, 0);
+    const sectors = new Map<string, number>();
+    for (const holding of holdings) {
+      sectors.set(holding.sector, (sectors.get(holding.sector) ?? 0) + holding.totalCost);
+    }
+
+    return {
+      summary: {
+        totalInvested,
+        campaignCount: holdings.length,
+        totalUnits,
+        walletBalance: wallet.balance,
+      },
+      holdings,
+      bySector: [...sectors.entries()]
+        .map(([sector, amount]) => ({
+          sector,
+          amount,
+          percent: totalInvested > 0 ? Math.round((amount / totalInvested) * 100) : 0,
+        }))
+        .sort((a, b) => b.amount - a.amount),
+    };
+  }
 
   async purchase(investorId: Types.ObjectId, dto: CreateInvestmentDto) {
     await Promise.all([this.investments.init(), this.wallets.prepareWalletWrites()]);
