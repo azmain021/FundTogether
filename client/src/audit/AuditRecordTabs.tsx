@@ -14,7 +14,11 @@ function Timeline({ target }: { target: Target }) {
 
 export default function AuditRecordTabs({ target, documents = [], children }: { target: Target; documents?: Target[]; children: ReactNode }) {
   const location = useLocation();
-  const history = new URLSearchParams(location.search).get('tab') === 'history';
+  const reviewParams = new URLSearchParams(location.search);
+  const history = reviewParams.get('tab') === 'history';
+  reviewParams.delete('tab');
+  const historyParams = new URLSearchParams(reviewParams);
+  historyParams.set('tab', 'history');
   const [selectedId, setSelectedId] = useState(target.id);
   const selected = documents.find(document => document.id === selectedId) ?? target;
   const tab = 'border-b-2 px-2 py-3 text-sm font-bold';
@@ -23,8 +27,8 @@ export default function AuditRecordTabs({ target, documents = [], children }: { 
 
   return <>
     <nav aria-label="Record sections" className="my-4 flex gap-4 border-b border-[#DCE5EB]">
-      <Link to={location.pathname} preventScrollReset aria-current={!history ? 'page' : undefined} className={`${tab} ${history ? idle : active}`}>Review</Link>
-      <Link to={`${location.pathname}?tab=history`} preventScrollReset aria-current={history ? 'page' : undefined} className={`${tab} ${history ? active : idle}`}>History</Link>
+      <Link to={{ pathname: location.pathname, search: reviewParams.toString() }} preventScrollReset aria-current={!history ? 'page' : undefined} className={`${tab} ${history ? idle : active}`}>Review</Link>
+      <Link to={{ pathname: location.pathname, search: historyParams.toString() }} preventScrollReset aria-current={history ? 'page' : undefined} className={`${tab} ${history ? active : idle}`}>History</Link>
     </nav>
     <div hidden={history}>{children}</div>
     {history && <section aria-label="Record history">

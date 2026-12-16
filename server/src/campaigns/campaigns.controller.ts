@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, HttpCode, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { CurrentUser } from '../auth/current-user.decorator';
 import type { CurrentAccount } from '../auth/current-user.decorator';
 import { Roles } from '../auth/roles.guard';
@@ -42,20 +42,47 @@ export class CampaignsController {
     return this.reviews.detail(id, user);
   }
 
+  @Post(':id/close')
+  @HttpCode(200)
+  @Roles(UserRole.BusinessOwner, UserRole.Admin)
+  @UseGuards(SessionOriginGuard)
+  async close(@Param('id', ParseObjectIdPipe) id: Types.ObjectId, @CurrentUser() user: CurrentAccount) {
+    await this.campaignsService.findForUser(id, user);
+    return this.lifecycle.close(id, { id: new Types.ObjectId(user.id), role: user.role });
+  }
+
+  @Get(':id/timeline')
+  @Roles(UserRole.BusinessOwner, UserRole.Admin)
+  @Header('Cache-Control', 'no-store')
+  async timeline(@Param('id', ParseObjectIdPipe) id: Types.ObjectId, @CurrentUser() user: CurrentAccount) {
+    await this.campaignsService.findForUser(id, user);
+    return this.lifecycle.timeline(id);
+  }
+
+  @Get(':id/revisions')
+  @Roles(UserRole.BusinessOwner, UserRole.Admin)
+  @Header('Cache-Control', 'no-store')
+  listRevisions(@Param('id', ParseObjectIdPipe) id: Types.ObjectId, @CurrentUser() user: CurrentAccount) {
+    return this.reviews.listRevisions(id, user);
+  }
+
+  @Get(':id/revisions/:version')
+  @Roles(UserRole.BusinessOwner, UserRole.Admin)
+  @Header('Cache-Control', 'no-store')
+  revision(
+    @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
+    @Param('version', ParseIntPipe) version: number,
+    @CurrentUser() user: CurrentAccount,
+  ) {
+    return this.reviews.revision(id, version, user);
+  }
+
   @Post(':id/submit')
   @HttpCode(200)
   @Roles(UserRole.BusinessOwner)
   @UseGuards(SessionOriginGuard)
   submit(@Param('id', ParseObjectIdPipe) id: Types.ObjectId, @CurrentUser() user: CurrentAccount) {
     return this.reviews.submit(id, user);
-  }
-
-  @Post(':id/close')
-  @HttpCode(200)
-  @Roles(UserRole.BusinessOwner, UserRole.Admin)
-  @UseGuards(SessionOriginGuard)
-  close(@Param('id', ParseObjectIdPipe) id: Types.ObjectId, @CurrentUser() user: CurrentAccount) {
-    return this.lifecycle.close(id, user);
   }
 
   @Patch(':id')

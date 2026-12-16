@@ -18,8 +18,15 @@ export class AdminCampaignsController {
   @Get()
   @Roles(UserRole.Admin)
   @Header('Cache-Control', 'no-store')
-  queue(@Query() _query: CampaignReviewQueueDto) {
-    return this.reviews.queue();
+  queue(@Query() query: CampaignReviewQueueDto) {
+    return this.reviews.queue(query.status);
+  }
+
+  @Get(':id/diff')
+  @Roles(UserRole.Admin)
+  @Header('Cache-Control', 'no-store')
+  revisionDiff(@Param('id', ParseObjectIdPipe) id: Types.ObjectId, @CurrentUser() user: CurrentAccount) {
+    return this.reviews.revisionDiff(id, user);
   }
 
   @Patch(':id/review')

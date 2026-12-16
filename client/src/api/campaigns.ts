@@ -1,9 +1,14 @@
 import { apiRequest } from "./client";
 import type {
+  AdminCampaignStatus,
   Campaign,
   CampaignInput,
+  CampaignLifecycleEvent,
   CampaignQueueItem,
   CampaignReview,
+  CampaignRevision,
+  CampaignRevisionDiff,
+  CampaignRevisionSummary,
   CampaignStatus,
   MarketplaceCampaignQuery,
   MarketplaceCampaignResponse,
@@ -21,6 +26,12 @@ export const listMyCampaigns = (status?: CampaignStatus, signal?: AbortSignal) =
 
 export const getCampaign = (id: string, signal?: AbortSignal) =>
   apiRequest<Campaign>(`/campaigns/${encodeURIComponent(id)}`, { signal });
+
+export const getCampaignRevisions = (id: string, signal?: AbortSignal) =>
+  apiRequest<CampaignRevisionSummary[]>(`/campaigns/${encodeURIComponent(id)}/revisions`, { signal });
+
+export const getCampaignRevision = (id: string, version: number, signal?: AbortSignal) =>
+  apiRequest<CampaignRevision>(`/campaigns/${encodeURIComponent(id)}/revisions/${version}`, { signal });
 
 export const updateCampaign = (
   id: string,
@@ -41,10 +52,19 @@ export const submitCampaign = (id: string) =>
     method: "POST",
   });
 
-export const getCampaignReviewQueue = (signal?: AbortSignal) =>
-  apiRequest<CampaignQueueItem[]>("/admin/campaigns?status=pending_review", {
+export const getCampaignTimeline = (id: string, signal?: AbortSignal) =>
+  apiRequest<CampaignLifecycleEvent[]>(`/campaigns/${encodeURIComponent(id)}/timeline`, { signal });
+
+export const closeCampaign = (id: string) =>
+  apiRequest<Campaign>(`/campaigns/${encodeURIComponent(id)}/close`, { method: 'POST' });
+
+export const getCampaignReviewQueue = (status: AdminCampaignStatus, signal?: AbortSignal) =>
+  apiRequest<CampaignQueueItem[]>(`/admin/campaigns?status=${status}`, {
     signal,
   });
+
+export const getCampaignRevisionDiff = (id: string, signal?: AbortSignal) =>
+  apiRequest<CampaignRevisionDiff>(`/admin/campaigns/${encodeURIComponent(id)}/diff`, { signal });
 
 export const decideCampaign = (
   id: string,

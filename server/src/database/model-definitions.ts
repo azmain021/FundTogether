@@ -1,6 +1,7 @@
 import { AnalyticsReport, AnalyticsReportSchema } from '../analytics/schemas/analytics-report.schema';
 import { AuditEvent, AuditEventSchema } from '../audit/schemas/audit-event.schema';
 import { CampaignReview, CampaignReviewSchema } from '../campaigns/schemas/campaign-review.schema';
+import { CampaignLifecycleNotification, CampaignLifecycleNotificationSchema } from '../campaigns/schemas/campaign-lifecycle-notification.schema';
 import { CampaignRevision, CampaignRevisionSchema } from '../campaigns/schemas/campaign-revision.schema';
 import { Investment, InvestmentSchema } from '../investments/schemas/investment.schema';
 import { Notification, NotificationSchema } from '../notifications/schemas/notification.schema';
@@ -32,6 +33,7 @@ export const userModels = [{ name: User.name, schema: UserSchema }];
 export const featureModels = [
   { name: AnalyticsReport.name, schema: AnalyticsReportSchema },
   { name: AuditEvent.name, schema: AuditEventSchema },
+  { name: CampaignLifecycleNotification.name, schema: CampaignLifecycleNotificationSchema },
   { name: CampaignReview.name, schema: CampaignReviewSchema },
   { name: CampaignRevision.name, schema: CampaignRevisionSchema },
   { name: DocumentReview.name, schema: DocumentReviewSchema },

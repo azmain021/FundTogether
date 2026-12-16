@@ -3,6 +3,7 @@ import { getModelToken } from '@nestjs/mongoose';
 import { Test } from '@nestjs/testing';
 import { CampaignStatus } from '../common/enums';
 import { BusinessesService } from '../businesses/businesses.service';
+import { Investment } from '../investments/schemas/investment.schema';
 import { CampaignsService } from './campaigns.service';
 import { Campaign } from './schemas/campaign.schema';
 
@@ -17,6 +18,7 @@ describe('Marketplace campaign search', () => {
     const module = await Test.createTestingModule({
       providers: [
         CampaignsService,
+        { provide: getModelToken(Investment.name), useValue: {} },
         {
           provide: getModelToken(Campaign.name),
           useValue: {
@@ -59,9 +61,9 @@ describe('Marketplace campaign search', () => {
     const pipeline = aggregate.mock.calls[0][0] as Array<Record<string, unknown>>;
     expect(pipeline[0]).toMatchObject({
       $match: {
-        status: { $in: [CampaignStatus.Active] },
+        $and: [{ status: CampaignStatus.Active, endsAt: { $gt: expect.any(Date) }, remainingUnits: { $gt: 0 } }],
         deletedAt: null,
-        $text: { $search: 'Tea Garden' },
+        $or: [{ title: /Tea Garden/i }, { description: /Tea Garden/i }, { 'businessSnapshot.name': /Tea Garden/i }],
         'businessSnapshot.sector': 'agriculture',
       },
     });

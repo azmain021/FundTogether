@@ -94,7 +94,7 @@ export default function InvestmentCheckout({ campaign, investorId, onRefresh }: 
 
   async function confirm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!review || saving) return;
+    if (!review || saving || (!pending && !canBuy)) return;
     setSaving(true);
     setError('');
     persistAttempt(storageKey, review);
@@ -126,8 +126,8 @@ export default function InvestmentCheckout({ campaign, investorId, onRefresh }: 
 
   return (
     <aside className="rounded-2xl border border-[#DCE5EB] bg-white p-6">
-      <h2 className="text-xl font-bold">Buy virtual units</h2>
-      <p className="mt-1 text-sm text-[#526B82]">Simulated purchase using your virtual wallet.</p>
+      <h2 className="text-xl font-bold">{canBuy ? 'Buy virtual units' : 'Campaign purchases'}</h2>
+      {canBuy && <p className="mt-1 text-sm text-[#526B82]">Simulated purchase using your virtual wallet.</p>}
       {walletBalance !== undefined && (
         <p className="mt-4 text-sm font-semibold" data-testid="checkout-wallet-balance">Available balance {formatTaka(walletBalance)}</p>
       )}
@@ -181,9 +181,10 @@ export default function InvestmentCheckout({ campaign, investorId, onRefresh }: 
               )}
             </dl>
             {error && <p role="alert" className="mb-4 text-sm text-red-700">{error}</p>}
+            {!pending && !canBuy && <p role="status" className="mb-4 text-sm text-[#485751]">This campaign has stopped accepting purchases.</p>}
             <div className="flex justify-end gap-3">
               <button type="button" disabled={saving} onClick={closeReview} className="rounded-xl border border-[#CBD5E1] px-4 py-2.5 text-sm font-semibold disabled:opacity-50">Close</button>
-              <button className={primary} disabled={saving}>{saving ? 'Submitting…' : pending ? 'Retry purchase' : 'Confirm purchase'}</button>
+              <button className={primary} disabled={saving || (!pending && !canBuy)}>{saving ? 'Submitting…' : pending ? 'Retry purchase' : 'Confirm purchase'}</button>
             </div>
           </form>
         )}

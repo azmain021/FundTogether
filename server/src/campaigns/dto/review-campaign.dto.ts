@@ -1,6 +1,7 @@
-import { Equals, IsEnum, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min, ValidateIf } from 'class-validator';
+import { IsEnum, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min, ValidateIf } from 'class-validator';
 import { CampaignStatus, ReviewDecision } from '../../common/enums';
 import { Trim } from '../../common/transforms';
+import { lifecycleStatuses } from '../campaign-status';
 
 export class ReviewCampaignDto {
   @IsEnum(ReviewDecision)
@@ -21,6 +22,6 @@ export class ReviewCampaignDto {
 
 export class CampaignReviewQueueDto {
   @IsOptional()
-  @Equals(CampaignStatus.PendingReview)
-  status?: CampaignStatus.PendingReview;
+  @IsIn([CampaignStatus.PendingReview, ...lifecycleStatuses])
+  status?: CampaignStatus;
 }

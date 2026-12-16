@@ -8,12 +8,16 @@ import WatchlistButton from "../watchlists/WatchlistButton";
 import { useWatchlist } from "../watchlists/use-watchlist";
 import { formatTaka } from "../wallet/format-taka";
 import InvestmentCheckout from "./InvestmentCheckout";
+import CampaignDeadline from "./CampaignDeadline";
+import { campaignStatusLabels, fundingPercent, useSecondsUntil } from "./campaign-display";
 
 function CampaignPage({ id }: { id: string }) {
   const { user, loading: sessionLoading } = useSession();
   const watchlist = useWatchlist();
   const [campaign, setCampaign] = useState<PublishedCampaignDetail>();
   const [error, setError] = useState("");
+  const seconds = useSecondsUntil(campaign?.status === 'active' ? campaign.endsAt : undefined);
+  const reachedDeadline = campaign?.status === 'active' && seconds === 0;
 
   useEffect(() => {
     const request = new AbortController();
@@ -37,12 +41,19 @@ function CampaignPage({ id }: { id: string }) {
     setCampaign(await getPublishedCampaign(id));
   }
 
-  const status =
-    campaign?.status === "funded"
-      ? "Funded"
-      : campaign?.acceptingInvestments
-        ? "Active"
-        : "Closed";
+  useEffect(() => {
+    if (!reachedDeadline) return;
+    const request = new AbortController();
+    getPublishedCampaign(id, request.signal).then(current => {
+      if (!request.signal.aborted) setCampaign(current);
+    }).catch(() => {
+      if (!request.signal.aborted) setError('Could not refresh the funding outcome. Reload the page to try again.');
+    });
+    return () => request.abort();
+  }, [id, reachedDeadline]);
+
+  const status = reachedDeadline ? 'expired' : campaign?.status;
+  const acceptingInvestments = !reachedDeadline && !!campaign?.acceptingInvestments;
 
   return (
     <div className="min-h-screen bg-[#F6F9FB] text-[#102A43]">
@@ -85,7 +96,7 @@ function CampaignPage({ id }: { id: string }) {
           <div className="mt-5 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]">
             <article className="min-w-0 rounded-2xl border border-[#DCE5EB] bg-white p-6 sm:p-8">
               <p className="text-sm font-semibold text-[#047857]">
-                {status}
+                {status && campaignStatusLabels[status]}
               </p>
 
               <div className="mt-2 flex items-start justify-between gap-4">
@@ -102,7 +113,7 @@ function CampaignPage({ id }: { id: string }) {
                   )}
                 </div>
 
-                {watchlist.enabled && (
+                {watchlist.enabled && (acceptingInvestments || status === 'funded' || watchlist.isSaved(campaign._id)) && (
                   <WatchlistButton
                     campaignId={campaign._id}
                     saved={watchlist.isSaved(campaign._id)}
@@ -112,6 +123,14 @@ function CampaignPage({ id }: { id: string }) {
                   />
                 )}
               </div>
+
+              {status === 'active' && campaign.endsAt && <p className="mt-3 text-sm text-[#485751]">
+                <CampaignDeadline deadline={campaign.endsAt} seconds={seconds} />
+              </p>}
+              <p className="mt-3 text-sm font-semibold text-[#216246]">
+                {fundingPercent(campaign.totalUnits, campaign.remainingUnits)}% funded{status !== 'active' && ' · Final outcome'}
+              </p>
+              {status === 'expired' && <p className="mt-2 text-sm text-[#485751]">The funding deadline has passed. Investors keep their purchased units and receipts.</p>}
 
               <p className="mt-5 whitespace-pre-wrap break-words leading-7 text-[#334E68]">
                 {campaign.description}
@@ -157,13 +176,13 @@ function CampaignPage({ id }: { id: string }) {
             {user?.role === "investor" && (
               <InvestmentCheckout
                 key={user.id}
-                campaign={campaign}
+                campaign={{ ...campaign, acceptingInvestments }}
                 investorId={user.id}
                 onRefresh={refreshCampaign}
               />
             )}
 
-            {!sessionLoading && !user && status === "Active" && (
+            {!sessionLoading && !user && acceptingInvestments && (
               <aside className="rounded-2xl border border-[#DCE5EB] bg-white p-6">
                 <h2 className="text-xl font-bold">Buy virtual units</h2>
                 <Link

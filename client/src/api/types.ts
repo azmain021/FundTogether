@@ -80,6 +80,7 @@ export type Campaign = CampaignInput & {
   version: number;
   startsAt?: string;
   endsAt?: string;
+  firstInvestmentAt?: string;
   submittedAt?: string;
   latestReview?: CampaignReview | null;
   submittedSnapshot?: (CampaignInput & { totalUnits: number; remainingUnits: number }) | null;
@@ -95,7 +96,44 @@ export type CampaignReview = {
   reviewedAt?: string;
 };
 
-export type CampaignQueueItem = Pick<Campaign, '_id' | 'title' | 'version' | 'submittedAt' | 'fundingTarget' | 'unitPrice' | 'totalUnits'> & {
+export type AdminCampaignStatus = 'pending_review' | 'active' | 'funded' | 'expired' | 'closed';
+
+export type CampaignLifecycleEvent = {
+  id: string;
+  from: CampaignStatus;
+  to: CampaignStatus;
+  at: string;
+  actorRole: 'system' | 'business_owner' | 'admin';
+};
+
+export type CampaignRevisionField = keyof Omit<CampaignInput, 'businessId'>;
+
+type RevisionReview = Pick<CampaignReview, 'decision'> & {
+  feedback: string | null;
+  reviewedAt: string | null;
+};
+
+export type CampaignRevisionSummary = {
+  version: number;
+  submittedAt: string | null;
+  snapshotAvailable: boolean;
+  review: RevisionReview | null;
+};
+
+export type CampaignRevision = Omit<CampaignRevisionSummary, 'snapshotAvailable' | 'submittedAt'> & {
+  submittedAt: string;
+  snapshot: Record<CampaignRevisionField | 'totalUnits' | 'remainingUnits', string | number | null>;
+  changedFields: CampaignRevisionField[];
+};
+
+export type CampaignRevisionDiff = {
+  currentVersion: number;
+  previousReview: (RevisionReview & { version: number }) | null;
+  comparisonStatus: 'compared' | 'first_submission' | 'baseline_unavailable';
+  changes: { field: CampaignRevisionField; before: string | number | null; after: string | number | null }[];
+};
+
+export type CampaignQueueItem = Pick<Campaign, '_id' | 'title' | 'version' | 'submittedAt' | 'endsAt' | 'fundingTarget' | 'unitPrice' | 'totalUnits' | 'status'> & {
   businessId: { officialName: string } | null;
 };
 
@@ -104,7 +142,10 @@ export type PublishedCampaign = Pick<Campaign, '_id' | 'title' | 'fundingTarget'
   businessSnapshot?: { name: string; sector: BusinessSector; division: string; district: string };
 };
 
-export type PublishedCampaignDetail = PublishedCampaign & Pick<Campaign, 'description' | 'purpose' | 'useOfFunds'> & { acceptingInvestments: boolean };
+export type PublishedCampaignDetail = Omit<PublishedCampaign, 'status'> & Pick<Campaign, 'description' | 'purpose' | 'useOfFunds'> & {
+  status: PublishedCampaign['status'] | 'expired' | 'closed';
+  acceptingInvestments: boolean;
+};
 export type MarketplaceStatus = 'active' | 'funded';
 
 export type MarketplaceSort =

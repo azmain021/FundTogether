@@ -9,6 +9,8 @@ import type {
   PublishedCampaign,
 } from "./api/types";
 import AccountLinks from "./auth/AccountLinks";
+import CampaignDeadline from "./campaigns/CampaignDeadline";
+import { campaignStatusLabels, fundingPercent, useSecondsUntil } from "./campaigns/campaign-display";
 import WatchlistButton from "./watchlists/WatchlistButton";
 import { useWatchlist } from "./watchlists/use-watchlist";
 
@@ -100,10 +102,9 @@ function CampaignCard({
     campaign.totalUnits - campaign.remainingUnits,
   );
 
-  const progress =
-    campaign.totalUnits > 0
-      ? Math.round((fundedUnits / campaign.totalUnits) * 100)
-      : 0;
+  const progress = fundingPercent(campaign.totalUnits, campaign.remainingUnits);
+  const seconds = useSecondsUntil(campaign.status === 'active' ? campaign.endsAt : undefined);
+  const status = seconds === 0 ? 'expired' : campaign.status;
 
   const location = [business?.district, business?.division]
     .filter(Boolean)
@@ -118,10 +119,10 @@ function CampaignCard({
 
         <div className="flex items-center gap-2">
           <span className="rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#047857]">
-            {campaign.status === "funded" ? "Funded" : "Active"}
+            {campaignStatusLabels[status]}
           </span>
 
-          {watchlistEnabled && (
+          {watchlistEnabled && (status !== 'expired' || saved) && (
             <WatchlistButton
               campaignId={campaign._id}
               saved={saved}
@@ -146,6 +147,9 @@ function CampaignCard({
           {location}, Bangladesh
         </p>
       )}
+      {campaign.status === 'active' && campaign.endsAt && <p className="mt-2 text-sm text-[#485751]">
+        <CampaignDeadline deadline={campaign.endsAt} seconds={seconds} />
+      </p>}
 
       <div className="mt-6 grid grid-cols-2 gap-4 border-y border-[#E8EEF2] py-4">
         <div>
@@ -205,10 +209,11 @@ export default function Marketplace() {
     [queryKey],
   );
   const [searchText, setSearchText] = useState(query.q ?? "");
-
-  useEffect(() => {
+  const [previousSearch, setPreviousSearch] = useState(query.q);
+  if (previousSearch !== query.q) {
+    setPreviousSearch(query.q);
     setSearchText(query.q ?? "");
-  }, [query.q]);
+  }
 
   useEffect(() => {
     const timer = window.setTimeout(() => {

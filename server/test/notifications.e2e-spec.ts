@@ -7,7 +7,8 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
 import { SESSION_COOKIE, SessionsService } from '../src/auth/sessions.service';
-import { CampaignExpiration } from '../src/campaigns/campaign-expiration.service';
+import { CampaignLifecycleDelivery } from '../src/campaigns/campaign-lifecycle-delivery.service';
+import { CampaignLifecycleService } from '../src/campaigns/campaign-lifecycle.service';
 import { Campaign } from '../src/campaigns/schemas/campaign.schema';
 import { CampaignStatus, NotificationType, UserRole } from '../src/common/enums';
 import { ApiExceptionFilter } from '../src/common/api-exception.filter';
@@ -212,8 +213,9 @@ liveSuite('F18 with MongoDB and real session cookies', () => {
     expect((await inbox(first.cookie)).unreadCount).toBe(before.unreadCount);
 
     await campaigns.updateOne({ _id: expired._id }, { $set: { endsAt: new Date(Date.now() - 1000) } }).exec();
-    const expiration = app.get(CampaignExpiration);
-    await Promise.all([expiration.expireDue(), expiration.expireDue()]);
+    const lifecycle = app.get(CampaignLifecycleService);
+    await Promise.all([lifecycle.reconcile(), lifecycle.reconcile()]);
+    await app.get(CampaignLifecycleDelivery).deliverPending();
     expect((await campaigns.findById(expired._id).exec())?.status).toBe(CampaignStatus.Expired);
     await buy(first.cookie, expired._id).expect(409);
     const ownerItems = (await inbox(owner.cookie)).items;
