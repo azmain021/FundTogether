@@ -9,7 +9,7 @@ import { useWatchlist } from "../watchlists/use-watchlist";
 import { formatTaka } from "../wallet/format-taka";
 import InvestmentCheckout from "./InvestmentCheckout";
 import CampaignDeadline from "./CampaignDeadline";
-import { campaignStatusLabels, fundingPercent, useSecondsUntil } from "./campaign-display";
+import { campaignStatusLabels, useSecondsUntil } from "./campaign-display";
 
 function CampaignPage({ id }: { id: string }) {
   const { user, loading: sessionLoading } = useSession();
@@ -127,9 +127,18 @@ function CampaignPage({ id }: { id: string }) {
               {status === 'active' && campaign.endsAt && <p className="mt-3 text-sm text-[#485751]">
                 <CampaignDeadline deadline={campaign.endsAt} seconds={seconds} />
               </p>}
-              <p className="mt-3 text-sm font-semibold text-[#216246]">
-                {fundingPercent(campaign.totalUnits, campaign.remainingUnits)}% funded{status !== 'active' && ' · Final outcome'}
-              </p>
+              <div className="mt-3">
+                <div className="flex justify-between text-sm font-semibold text-[#216246]">
+                  <span>{campaign.fundingStats.percentFunded}% funded{status !== 'active' && ' · Final outcome'}</span>
+                  <span>{campaign.fundingStats.purchasedUnits.toLocaleString('en-BD')} units purchased</span>
+                </div>
+                <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#E7EDF2]">
+                  <div className="h-full rounded-full bg-[#059669]" style={{ width: `${campaign.fundingStats.percentFunded}%` }} />
+                </div>
+                <p className="mt-2 text-xs text-[#627D98]">
+                  {campaign.fundingStats.uniqueInvestorCount} investors · {campaign.fundingStats.daysLeft} days left
+                </p>
+              </div>
               {status === 'expired' && <p className="mt-2 text-sm text-[#485751]">The funding deadline has passed. Investors keep their purchased units and receipts.</p>}
 
               <p className="mt-5 whitespace-pre-wrap break-words leading-7 text-[#334E68]">
@@ -171,6 +180,48 @@ function CampaignPage({ id }: { id: string }) {
               <p className="mt-1 whitespace-pre-wrap break-words text-[#334E68]">
                 {campaign.useOfFunds}
               </p>
+
+              {campaign.businessProfile && (
+                <section className="mt-8 border-t border-[#DCE5EB] pt-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="text-xl font-bold">About the business</h2>
+                    <span className="rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#047857]">
+                      {campaign.verification.verifiedAt ? 'Verified business' : 'Verification pending'}
+                    </span>
+                  </div>
+                  <p className="mt-3 text-lg font-semibold">{campaign.businessProfile.officialName}</p>
+                  <p className="mt-1 text-sm capitalize text-[#526B82]">
+                    {campaign.businessProfile.businessType.replaceAll('_', ' ')} · {campaign.businessProfile.sector.replaceAll('_', ' ')} · {campaign.businessProfile.size}
+                  </p>
+                  <p className="mt-1 text-sm text-[#526B82]">
+                    {campaign.businessProfile.address}, {campaign.businessProfile.district}, {campaign.businessProfile.division}
+                  </p>
+                  <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-[#334E68]">
+                    {campaign.businessProfile.description}
+                  </p>
+                  <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <div><dt className="text-xs text-[#627D98]">Established</dt><dd className="font-semibold">{campaign.businessProfile.establishedYear}</dd></div>
+                    <div><dt className="text-xs text-[#627D98]">Business size</dt><dd className="font-semibold capitalize">{campaign.businessProfile.size}</dd></div>
+                  </dl>
+                  {campaign.businessProfile.operatingHistory && (
+                    <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-[#334E68]">{campaign.businessProfile.operatingHistory}</p>
+                  )}
+                  {campaign.businessProfile.website && (
+                    <a className="mt-4 inline-block text-sm font-semibold text-[#047857] underline" href={campaign.businessProfile.website} target="_blank" rel="noreferrer">Visit business website</a>
+                  )}
+                  <div className="mt-5 rounded-xl bg-[#F8FAFC] p-4">
+                    <p className="text-sm font-semibold">Verified document types</p>
+                    {campaign.verification.verifiedDocumentTypes.length > 0 ? (
+                      <ul className="mt-2 flex flex-wrap gap-2">
+                        {campaign.verification.verifiedDocumentTypes.map((type) => (
+                          <li key={type} className="rounded-full border border-[#DCE5EB] bg-white px-3 py-1 text-xs capitalize text-[#526B82]">{type.replaceAll('_', ' ')}</li>
+                        ))}
+                      </ul>
+                    ) : <p className="mt-1 text-xs text-[#627D98]">No accepted document types are available.</p>}
+                    {campaign.verification.verifiedAt && <p className="mt-2 text-xs text-[#627D98]">Verified {new Date(campaign.verification.verifiedAt).toLocaleDateString('en-BD')}</p>}
+                  </div>
+                </section>
+              )}
             </article>
 
             {user?.role === "investor" && (
