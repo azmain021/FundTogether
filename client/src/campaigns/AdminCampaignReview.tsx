@@ -1,15 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
-import { decideCampaign, getCampaign, getCampaignReviewQueue } from '../api/campaigns';
-import type { Campaign, CampaignQueueItem } from '../api/types';
+import { decideCampaign, getCampaign, getCampaignReviewQueue, getCampaignRevisionDiff } from '../api/campaigns';
+import { ApiError } from '../api/client';
+import type { Campaign, CampaignQueueItem, CampaignRevisionDiff } from '../api/types';
 import AccountLinks from '../auth/AccountLinks';
-import { campaignErrorMessage, campaignStatusLabels } from './campaign-display';
+import { formatTaka } from '../wallet/format-taka';
+import { campaignErrorMessage, campaignStatusLabels, formatCampaignDate } from './campaign-display';
+import CampaignRevisionComparison from './CampaignRevisionComparison';
 
 const queuePath = '/admin/campaigns';
-const money = new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', maximumFractionDigits: 0 });
-const dateTime = new Intl.DateTimeFormat('en-BD', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka' });
-
-function DecisionForm({ campaign }: { campaign: Campaign }) {
+function DecisionForm({ campaign, onConflict }: { campaign: Campaign; onConflict: () => void }) {
   const navigate = useNavigate();
   const [decision, setDecision] = useState<'approved' | 'rejected'>('approved');
   const [feedback, setFeedback] = useState('');
@@ -31,7 +31,8 @@ function DecisionForm({ campaign }: { campaign: Campaign }) {
       await decideCampaign(campaign._id, { decision, version: campaign.version, feedback: message || undefined });
       void navigate(queuePath, { replace: true, state: { decisionMessage: decision === 'approved' ? 'Campaign published.' : 'Campaign rejected.' } });
     } catch (cause) {
-      setError(campaignErrorMessage(cause));
+      if (cause instanceof ApiError && cause.status === 409) onConflict();
+      else setError(campaignErrorMessage(cause));
     } finally {
       setWorking(false);
     }
@@ -40,13 +41,13 @@ function DecisionForm({ campaign }: { campaign: Campaign }) {
   return (
     <form onSubmit={submit} className="mt-6 space-y-4 border-t border-[#E3EAF0] pt-6" aria-busy={working}>
       {!canApprove && <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">Publication requires the linked business to be approved.</p>}
-      <label className="block text-sm font-semibold">
-        Decision
-        <select value={decision} onChange={event => { setDecision(event.target.value === 'rejected' ? 'rejected' : 'approved'); setError(''); }} disabled={working} className="mt-2 block rounded-xl border border-[#CBD5E1] bg-white px-3 py-2.5">
+      <div>
+        <label htmlFor="campaign-review-decision" className="block text-sm font-semibold">Decision</label>
+        <select id="campaign-review-decision" value={decision} onChange={event => { setDecision(event.target.value === 'rejected' ? 'rejected' : 'approved'); setError(''); }} disabled={working} className="mt-2 block rounded-xl border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm font-semibold">
           <option value="approved">Approve and publish</option>
           <option value="rejected">Reject</option>
         </select>
-      </label>
+      </div>
       <label className="block text-sm font-semibold">
         {decision === 'rejected' ? 'Feedback (required)' : 'Feedback (optional)'}
         <textarea rows={4} maxLength={2000} required={decision === 'rejected'} value={feedback} onChange={event => setFeedback(event.target.value)} disabled={working} className="mt-2 block w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5" />
@@ -59,22 +60,42 @@ function DecisionForm({ campaign }: { campaign: Campaign }) {
   );
 }
 
-function ReviewDetails({ campaign }: { campaign: Campaign }) {
+function ReviewDetails({ campaign, onConflict }: { campaign: Campaign; onConflict: () => void }) {
   const snapshot = campaign.submittedSnapshot;
   const source = snapshot ?? campaign;
+  const { _id: id, version } = campaign;
+  const pending = campaign.status === 'pending_review';
+  const canCompare = pending && !!snapshot;
+  const [retry, setRetry] = useState(0);
+  const [result, setResult] = useState<{ retry: number; diff?: CampaignRevisionDiff; error?: string; stale?: boolean }>();
+
+  useEffect(() => {
+    if (!canCompare) return;
+    const controller = new AbortController();
+    getCampaignRevisionDiff(id, controller.signal).then(diff => {
+      if (!controller.signal.aborted) setResult(diff.currentVersion === version ? { retry, diff } : { retry, stale: true });
+    }).catch((cause: unknown) => {
+      if (controller.signal.aborted) return;
+      if (cause instanceof ApiError && cause.status === 409) setResult({ retry, stale: true });
+      else setResult({ retry, error: campaignErrorMessage(cause) });
+    });
+    return () => controller.abort();
+  }, [canCompare, id, version, retry]);
+
+  const comparison = canCompare && result?.retry === retry ? result : undefined;
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <Link to={queuePath} className="text-sm font-bold text-[#047857]">Back to review queue</Link>
           <h2 className="mt-3 break-words text-2xl font-bold">{source.title}</h2>
-          <p className="mt-2 text-sm text-[#526B82]">Version {campaign.version}{campaign.submittedAt && ` · Submitted ${dateTime.format(new Date(campaign.submittedAt))}`}</p>
+          <p className="mt-2 text-sm text-[#526B82]">Version {version}{campaign.submittedAt && ` · Submitted ${formatCampaignDate(campaign.submittedAt)}`}</p>
         </div>
         <span className="rounded-full bg-[#EDF2F7] px-3 py-1 text-xs font-bold">{campaignStatusLabels[campaign.status]}</span>
       </div>
       <dl className="mt-6 grid gap-4 rounded-xl bg-[#F1F5F9] p-4 sm:grid-cols-4">
-        <div><dt className="text-xs text-[#526B82]">Funding target</dt><dd className="mt-1 font-bold">{money.format(source.fundingTarget)}</dd></div>
-        <div><dt className="text-xs text-[#526B82]">Price per unit</dt><dd className="mt-1 font-bold">{money.format(source.unitPrice)}</dd></div>
+        <div><dt className="text-xs text-[#526B82]">Virtual funding target</dt><dd className="mt-1 font-bold">{formatTaka(source.fundingTarget)}</dd></div>
+        <div><dt className="text-xs text-[#526B82]">Virtual unit price</dt><dd className="mt-1 font-bold">{formatTaka(source.unitPrice)}</dd></div>
         <div><dt className="text-xs text-[#526B82]">Total units</dt><dd className="mt-1 font-bold">{source.totalUnits.toLocaleString('en-BD')}</dd></div>
         <div><dt className="text-xs text-[#526B82]">Duration</dt><dd className="mt-1 font-bold">{source.durationDays} days</dd></div>
       </dl>
@@ -83,14 +104,23 @@ function ReviewDetails({ campaign }: { campaign: Campaign }) {
         <div><dt className="font-bold">Funding purpose</dt><dd className="whitespace-pre-wrap text-[#526B82]">{source.purpose}</dd></div>
         <div><dt className="font-bold">Use of funds</dt><dd className="whitespace-pre-wrap text-[#526B82]">{source.useOfFunds}</dd></div>
         {campaign.businessVerificationStatus && <div><dt className="font-bold">Business verification</dt><dd className="capitalize text-[#526B82]">{campaign.businessVerificationStatus.replaceAll('_', ' ')}</dd></div>}
-        {campaign.latestReview && <div>
+        {campaign.latestReview && !comparison?.diff?.previousReview && <div>
           <dt className="font-bold">Latest decision · Version {campaign.latestReview.version}</dt>
           <dd className="whitespace-pre-wrap break-words text-[#526B82]">{campaign.latestReview.feedback || campaign.latestReview.decision}</dd>
         </div>}
       </dl>
-      {campaign.status === 'pending_review' && (snapshot
-        ? <DecisionForm campaign={campaign} />
-        : <p role="alert" className="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-800">This campaign has no saved submission for review.</p>)}
+      {pending && !snapshot && <p role="alert" className="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-800">This campaign has no saved submission for review.</p>}
+      {canCompare && !comparison && <p role="status" className="mt-5 text-sm text-muted">Loading submission comparison…</p>}
+      {comparison?.diff && <CampaignRevisionComparison diff={comparison.diff} />}
+      {comparison?.error && <div className="mt-5 border-t border-divider pt-4 text-sm">
+        <p role="alert" className="text-error-text">Could not load the comparison. {comparison.error}</p>
+        <button type="button" className="min-h-11 font-semibold text-primary underline focus-visible:outline-2 focus-visible:outline-focus" onClick={() => setRetry(value => value + 1)}>Retry comparison</button>
+      </div>}
+      {comparison?.stale && <div className="mt-5 border-t border-divider pt-4 text-sm">
+        <p role="alert" className="text-error-text">The campaign changed during review.</p>
+        <button type="button" className="min-h-11 font-semibold text-primary underline focus-visible:outline-2 focus-visible:outline-focus" onClick={onConflict}>Load latest campaign</button>
+      </div>}
+      {comparison && !comparison.stale && <DecisionForm campaign={campaign} onConflict={onConflict} />}
     </>
   );
 }
@@ -103,6 +133,12 @@ export default function AdminCampaignReview() {
   const [retry, setRetry] = useState(0);
   const key = `${id ?? 'queue'}:${retry}`;
   const [result, setResult] = useState<Result>();
+  const [changedId, setChangedId] = useState<string>();
+
+  function reloadAfterConflict() {
+    setChangedId(id);
+    setRetry(value => value + 1);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -134,7 +170,10 @@ export default function AdminCampaignReview() {
           {current?.error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">
             {current.error}{' '}<button type="button" onClick={() => setRetry(value => value + 1)} className="font-bold underline">Try again</button>
           </p>}
-          {current?.campaign && <ReviewDetails key={key} campaign={current.campaign} />}
+          {current?.campaign && <>
+            {changedId === id && <p role="status" className="mb-4 rounded-md bg-canvas p-3 text-sm text-ink">The campaign changed. The latest record is shown below.</p>}
+            <ReviewDetails key={key} campaign={current.campaign} onConflict={reloadAfterConflict} />
+          </>}
           {current?.queue && (current.queue.length > 0 ? (
             <ul className="divide-y divide-[#E3EAF0]">
               {current.queue.map(campaign => (
@@ -143,7 +182,7 @@ export default function AdminCampaignReview() {
                     <h2 className="break-words font-bold">{campaign.title}</h2>
                     <p className="mt-1 text-sm text-[#526B82]">
                       {campaign.businessId?.officialName ?? 'Business unavailable'} · Version {campaign.version}
-                      {campaign.submittedAt && ` · ${dateTime.format(new Date(campaign.submittedAt))}`}
+                      {campaign.submittedAt && ` · ${formatCampaignDate(campaign.submittedAt)}`}
                     </p>
                   </div>
                   <Link to={`${queuePath}/${campaign._id}`} aria-label={`Review ${campaign.title}`} className="rounded-xl border border-[#CBD5E1] px-4 py-2 text-sm font-bold text-[#047857]">Review</Link>
