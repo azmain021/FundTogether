@@ -4,6 +4,7 @@ import { decideCampaign, getCampaign, getCampaignReviewQueue, getCampaignRevisio
 import { ApiError } from '../api/client';
 import type { AdminCampaignStatus, Campaign, CampaignQueueItem, CampaignRevisionDiff } from '../api/types';
 import AccountLinks from '../auth/AccountLinks';
+import AuditRecordTabs from '../audit/AuditRecordTabs';
 import { formatTaka } from '../wallet/format-taka';
 import { campaignErrorMessage, campaignStatusLabels, formatCampaignDate, useSecondsUntil } from './campaign-display';
 import CampaignLifecyclePanel from './CampaignLifecyclePanel';
@@ -63,7 +64,7 @@ function DecisionForm({ campaign, onConflict }: { campaign: Campaign; onConflict
   );
 }
 
-function ReviewDetails({ campaign, backLink, onConflict }: { campaign: Campaign; backLink: string; onConflict: () => void }) {
+function ReviewDetails({ campaign, onConflict }: { campaign: Campaign; onConflict: () => void }) {
   const [closed, setClosed] = useState<Campaign>();
   const current = closed ?? campaign;
   const seconds = useSecondsUntil(current.status === 'active' ? current.endsAt : undefined);
@@ -94,7 +95,6 @@ function ReviewDetails({ campaign, backLink, onConflict }: { campaign: Campaign;
     <>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Link to={backLink} className="text-sm font-bold text-[#047857]">Back to campaigns</Link>
           <h2 className="mt-3 break-words text-2xl font-bold">{source.title}</h2>
           <p className="mt-2 text-sm text-[#526B82]">Version {version}{campaign.submittedAt && ` · Submitted ${formatCampaignDate(campaign.submittedAt)}`}</p>
         </div>
@@ -188,9 +188,12 @@ export default function AdminCampaignReview() {
           {current?.error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">
             {current.error}{' '}<button type="button" onClick={() => setRetry(value => value + 1)} className="font-bold underline">Try again</button>
           </p>}
-          {current?.campaign && <>
+          {current?.campaign && id && <>
+            <Link to={`${queuePath}?status=${selected}`} className="text-sm font-bold text-[#047857]">Back to campaigns</Link>
             {changedId === id && <p role="status" className="mb-4 rounded-md bg-canvas p-3 text-sm text-ink">The campaign changed. The latest record is shown below.</p>}
-            <ReviewDetails key={key} campaign={current.campaign} backLink={`${queuePath}?status=${selected}`} onConflict={reloadAfterConflict} />
+            <AuditRecordTabs key={id} target={{ type: 'campaign', id, label: 'Campaign' }}>
+              <ReviewDetails key={key} campaign={current.campaign} onConflict={reloadAfterConflict} />
+            </AuditRecordTabs>
           </>}
           {current?.queue && (current.queue.length > 0 ? (
             <ul className="divide-y divide-[#E3EAF0]">

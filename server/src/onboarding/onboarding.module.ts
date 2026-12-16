@@ -4,7 +4,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { onboardingModels, userModels } from '../database/model-definitions';
 import { FeatureModelsModule } from '../database/feature-models.module';
 import { AuditWriter } from '../audit/audit-writer.service';
-import { NotificationWriter } from '../notifications/notification-writer.service';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { AuthModule } from '../auth/auth.module';
 import { BusinessesModule } from '../businesses/businesses.module';
 import { OnboardingController } from './onboarding.controller';
@@ -18,9 +18,10 @@ import { StorageService } from './storage.service';
     AuthModule,
     BusinessesModule,
     FeatureModelsModule,
+    NotificationsModule,
     MongooseModule.forFeature([...onboardingModels, ...userModels]),
   ],
   controllers: [OnboardingController],
-  providers: [OnboardingService, StorageService, AuditWriter, NotificationWriter],
+  providers: [OnboardingService, StorageService, AuditWriter],
 })
 export class OnboardingModule {}

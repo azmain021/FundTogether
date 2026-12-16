@@ -26,6 +26,9 @@ export class AuditEvent {
   @Prop({ type: Types.ObjectId, required: true })
   entityId: Types.ObjectId;
 
+  @Prop({ type: Types.ObjectId, ref: 'BusinessApplication' })
+  applicationId?: Types.ObjectId;
+
   @Prop({ trim: true })
   reason?: string;
 
@@ -39,3 +42,7 @@ export const AuditEventSchema = SchemaFactory.createForClass(AuditEvent);
 AuditEventSchema.index({ entityType: 1, entityId: 1, createdAt: -1 });
 AuditEventSchema.index({ actorId: 1, createdAt: -1 });
 AuditEventSchema.index({ action: 1, createdAt: -1 });
+AuditEventSchema.index({ createdAt: -1, _id: -1 });
+AuditEventSchema.index({ applicationId: 1, createdAt: -1 }, {
+  partialFilterExpression: { applicationId: { $type: 'objectId' } },
+});

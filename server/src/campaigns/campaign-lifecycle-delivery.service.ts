@@ -3,6 +3,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { Model, Types } from 'mongoose';
+import type { QueryFilter } from 'mongoose';
 import { Business } from '../businesses/schemas/business.schema';
 import { CampaignStatus, InvestmentStatus, NotificationType } from '../common/enums';
 import { Investment } from '../investments/schemas/investment.schema';
@@ -30,7 +31,19 @@ export class CampaignLifecycleDelivery {
 
   @Cron(CronExpression.EVERY_30_SECONDS, { name: 'campaign-lifecycle-notifications', waitForCompletion: true })
   async deliverPending() {
-    const pending = await this.outbox.find().sort({ updatedAt: 1, _id: 1 }).limit(25).lean().exec();
+    await this.deliver({});
+  }
+
+  async deliverFunded(campaignId: Types.ObjectId): Promise<void> {
+    try {
+      await this.deliver({ campaignId, status: CampaignStatus.Funded });
+    } catch (error) {
+      this.logger.warn(`Funded notification for ${campaignId.toHexString()} is pending retry`, error);
+    }
+  }
+
+  private async deliver(filter: QueryFilter<CampaignLifecycleNotification>) {
+    const pending = await this.outbox.find(filter).sort({ updatedAt: 1, _id: 1 }).limit(25).lean().exec();
     for (const event of pending) {
       try {
         const campaign = await this.campaigns.findById(event.campaignId).select('title ownerId businessId').lean().exec();
@@ -42,12 +55,13 @@ export class CampaignLifecycleDelivery {
         if (ownerId && !recipients.some(recipient => recipient.equals(ownerId))) recipients.push(ownerId);
         const { title, type, outcome } = messages[event.status];
         const campaignId = event.campaignId.toHexString();
+        const investorLink = event.status === CampaignStatus.Closed ? `/campaigns/${campaignId}` : '/investor/wallet';
         for (const recipient of recipients) {
           const notificationId = new Types.ObjectId(createHash('sha256')
             .update(event._id.toHexString()).update(recipient.toHexString()).digest().subarray(0, 12));
           await this.notifications.notify({
             recipientIds: [recipient], title, type, message: `${campaign.title} ${outcome}.`,
-            link: ownerId?.equals(recipient) ? `/business/campaigns/${campaignId}` : `/campaigns/${campaignId}`,
+            link: ownerId?.equals(recipient) ? `/business/campaigns/${campaignId}` : investorLink,
             entityType: 'campaign', entityId: event.campaignId,
           }, notificationId);
         }

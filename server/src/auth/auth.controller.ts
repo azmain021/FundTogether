@@ -2,6 +2,7 @@ import { Body, Controller, Get, Header, HttpCode, Post, Req, Res, UseGuards } fr
 import { ConfigService } from '@nestjs/config';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { CookieOptions, Request, Response } from 'express';
+import { UserRole } from '../common/enums';
 import { AuthService } from './auth.service';
 import { RegisterBusinessOwnerDto } from './dto/register-business-owner.dto';
 import { LoginDto } from './dto/login.dto';
@@ -39,8 +40,14 @@ export class AuthController {
   async login(@Body() dto: LoginDto, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
     const { user, credentialVersion } = await this.authService.login(dto);
     // Issue a new random session on every login and revoke the browser's old one.
-    const token = await this.sessions.create(user.id, credentialVersion);
-    await this.sessions.revoke(sessionToken(request.headers.cookie));
+    const previousToken = sessionToken(request.headers.cookie);
+    let token: string;
+    if (user.role === UserRole.Admin) {
+      token = await this.sessions.startAdminLogin(user.id, credentialVersion, previousToken);
+    } else {
+      token = await this.sessions.create(user.id, credentialVersion);
+      await this.sessions.revoke(previousToken);
+    }
     response.cookie(SESSION_COOKIE, token, { ...this.cookieOptions(), maxAge: SESSION_DURATION_MS });
     return user;
   }

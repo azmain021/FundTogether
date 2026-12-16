@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { AuditWriterModule } from '../audit/audit-writer.module';
 import { authModels } from '../database/model-definitions';
 import { UsersModule } from '../users/users.module';
 import { AuthController } from './auth.controller';
@@ -16,6 +17,7 @@ import { SessionGuard } from './session.guard';
   imports: [
     ConfigModule,
     UsersModule,
+    AuditWriterModule,
     MongooseModule.forFeature(authModels),
     ThrottlerModule.forRoot([{ limit: 30, ttl: 900_000 }]),
   ],

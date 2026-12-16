@@ -13,7 +13,8 @@ describe('SessionsService', () => {
       deleteOne: jest.fn().mockReturnValue({ exec: async () => ({ deletedCount: 1 }) }),
     };
     const users = { findById: jest.fn().mockReturnValue({ exec: async () => null }) };
-    return { sessions, users, service: new SessionsService(sessions as unknown as Model<Session>, users as unknown as Model<User>) };
+    const service = new SessionsService(sessions as unknown as Model<Session>, users as unknown as Model<User>, {} as never, {} as never);
+    return { sessions, users, service };
   }
 
   it('stores only a hash of a random session token and sets an expiry', async () => {

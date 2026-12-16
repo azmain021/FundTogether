@@ -37,7 +37,7 @@ describe('Phase 0 database models', () => {
     expect(names).toEqual([
       'analytics_reports', 'audit_events', 'business_applications', 'businesses',
       'campaign_lifecycle_notifications', 'campaign_reviews', 'campaign_revisions', 'campaigns', 'document_reviews', 'documents',
-      'investments', 'notifications', 'password_resets', 'sessions', 'transactions',
+      'investments', 'notification_deliveries', 'notifications', 'password_resets', 'sessions', 'transactions',
       'users', 'wallets', 'watchlists',
     ]);
   });

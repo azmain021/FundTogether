@@ -8,6 +8,7 @@ export interface AuditService {
     action: AuditAction;
     entityType: string;
     entityId: Types.ObjectId;
+    applicationId?: Types.ObjectId;
     reason?: string;
     changes?: AuditEvent['changes'];
   }, session?: ClientSession): Promise<void>;

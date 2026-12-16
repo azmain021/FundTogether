@@ -5,6 +5,7 @@ import { CampaignLifecycleNotification, CampaignLifecycleNotificationSchema } fr
 import { CampaignRevision, CampaignRevisionSchema } from '../campaigns/schemas/campaign-revision.schema';
 import { Investment, InvestmentSchema } from '../investments/schemas/investment.schema';
 import { Notification, NotificationSchema } from '../notifications/schemas/notification.schema';
+import { PendingNotification, PendingNotificationSchema } from '../notifications/schemas/notification-delivery.schema';
 import { DocumentReview, DocumentReviewSchema } from '../onboarding/schemas/document-review.schema';
 import { Transaction, TransactionSchema } from '../wallets/schemas/transaction.schema';
 import { Wallet, WalletSchema } from '../wallets/schemas/wallet.schema';
@@ -38,6 +39,7 @@ export const featureModels = [
   { name: DocumentReview.name, schema: DocumentReviewSchema },
   { name: Investment.name, schema: InvestmentSchema },
   { name: Notification.name, schema: NotificationSchema },
+  { name: PendingNotification.name, schema: PendingNotificationSchema },
   { name: Transaction.name, schema: TransactionSchema },
   { name: Wallet.name, schema: WalletSchema },
   { name: Watchlist.name, schema: WatchlistSchema },

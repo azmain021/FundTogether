@@ -4,6 +4,7 @@ import { Connection, Model, mongo, Types } from 'mongoose';
 import type { ClientSession } from 'mongoose';
 import { AuditWriter } from '../audit/audit-writer.service';
 import { Business } from '../businesses/schemas/business.schema';
+import { CampaignLifecycleDelivery } from '../campaigns/campaign-lifecycle-delivery.service';
 import { CampaignLifecycleService } from '../campaigns/campaign-lifecycle.service';
 import { Campaign } from '../campaigns/schemas/campaign.schema';
 import { AuditAction, TransactionType, UserRole } from '../common/enums';
@@ -25,6 +26,7 @@ export class InvestmentsService {
     private readonly wallets: WalletsService,
     private readonly audit: AuditWriter,
     private readonly delivery: InvestmentDelivery,
+    private readonly lifecycleDelivery: CampaignLifecycleDelivery,
   ) {}
 
   async purchase(investorId: Types.ObjectId, dto: CreateInvestmentDto) {
@@ -67,14 +69,14 @@ export class InvestmentsService {
           { session },
         ).exec();
       }
-      if (campaign.remainingUnits === 0) await this.lifecycle.markFundedIfSoldOut(campaignId, session);
+      const funded = campaign.remainingUnits === 0 && !!await this.lifecycle.markFundedIfSoldOut(campaignId, session);
       await this.audit.record({
         actor: { role: UserRole.Investor, id: investorId },
         action: AuditAction.InvestmentCreated,
         entityType: 'investment',
         entityId: investmentId,
       }, session);
-      return { replayed: false, receipt: this.receipt(investment, wallet.balance, campaign.remainingUnits) };
+      return { replayed: false, receipt: this.receipt(investment, wallet.balance, campaign.remainingUnits), funded };
     });
 
     let result;
@@ -95,6 +97,7 @@ export class InvestmentsService {
     }
 
     await this.delivery.deliver(result.receipt.investment._id);
+    if (result.funded) await this.lifecycleDelivery.deliverFunded(campaignId);
     return result;
   }
 
@@ -117,7 +120,7 @@ export class InvestmentsService {
     if (!debit || remaining === undefined) {
       throw new ConflictException({ code: 'RECEIPT_UNAVAILABLE', message: 'The existing purchase receipt is incomplete.' });
     }
-    return { replayed: true, receipt: this.receipt(investment, debit.balanceAfter, remaining) };
+    return { replayed: true, receipt: this.receipt(investment, debit.balanceAfter, remaining), funded: false };
   }
 
   private receipt(

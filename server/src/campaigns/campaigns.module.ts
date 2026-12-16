@@ -3,7 +3,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { businessModels, campaignModels } from '../database/model-definitions';
 import { FeatureModelsModule } from '../database/feature-models.module';
 import { AuditWriter } from '../audit/audit-writer.service';
-import { NotificationWriter } from '../notifications/notification-writer.service';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { AuthModule } from '../auth/auth.module';
 import { BusinessesModule } from '../businesses/businesses.module';
 import { CampaignsController } from './campaigns.controller';
@@ -21,9 +21,10 @@ import { MarketplaceCampaignsController } from './marketplace-campaigns.controll
     MongooseModule.forFeature([...campaignModels, ...businessModels]),
     BusinessesModule,
     FeatureModelsModule,
+    NotificationsModule,
   ],
   controllers: [CampaignsController, AdminCampaignsController, MarketplaceCampaignsController],
-  providers: [CampaignsService, CampaignLifecycleService, CampaignLifecycleDelivery, CampaignReviewService, CampaignReviewDelivery, AuditWriter, NotificationWriter],
-  exports: [CampaignLifecycleService],
+  providers: [CampaignsService, CampaignLifecycleService, CampaignLifecycleDelivery, CampaignReviewService, CampaignReviewDelivery, AuditWriter],
+  exports: [CampaignLifecycleService, CampaignLifecycleDelivery],
 })
 export class CampaignsModule {}

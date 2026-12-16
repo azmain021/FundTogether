@@ -10,7 +10,8 @@ import {
   ReviewDecision, UserRole, VerificationStatus,
 } from '../common/enums';
 import { User } from '../users/schemas/user.schema';
-import { NotificationWriter } from '../notifications/notification-writer.service';
+import { NotificationDelivery } from '../notifications/notification-delivery.service';
+import { businessRejectionMessage } from '../notifications/notifications.service';
 import { ApplicationQueueDto } from './dto/application-queue.dto';
 import { DecideApplicationDto } from './dto/decide-application.dto';
 import { ReviewDocumentDto } from './dto/review-document.dto';
@@ -57,7 +58,7 @@ export class OnboardingService {
     private readonly businessService: BusinessesService,
     private readonly storage: StorageService,
     private readonly audit: AuditWriter,
-    private readonly notifications: NotificationWriter,
+    private readonly notifications: NotificationDelivery,
   ) {}
 
   async list(businessId: Types.ObjectId, actor: Actor) {
@@ -130,7 +131,7 @@ export class OnboardingService {
   async submit(businessId: Types.ObjectId, actor: Actor) {
     const owned = await this.businessService.findForUser(businessId, actor);
     this.assertEditable(owned);
-    const application = await this.connection.transaction(async session => {
+    const { application, notificationIds } = await this.connection.transaction(async session => {
       const business = await this.lockBusiness(businessId, actor, session);
       const records = await this.documents.find({ businessId, isCurrent: true, deletedAt: null }).session(session).exec();
       const eligibility = calculateEligibility(business, records);
@@ -153,11 +154,8 @@ export class OnboardingService {
         entityId: application._id,
         changes: { status: { before: previous?.status, after: ApplicationStatus.Submitted } },
       }, session);
-      return application;
-    });
-    const admins = await this.users.find({ role: UserRole.Admin, isActive: true }).select('_id').lean().exec();
-    if (admins.length) {
-      await this.notifications.notify({
+      const admins = await this.users.find({ role: UserRole.Admin, isActive: true }).select('_id').session(session).lean().exec();
+      const notificationIds = await this.notifications.enqueue({
         recipientIds: admins.map(admin => admin._id),
         type: NotificationType.ApplicationSubmitted,
         title: 'Business application submitted',
@@ -165,8 +163,10 @@ export class OnboardingService {
         link: `/admin/applications/${application._id.toString()}`,
         entityType: 'business_application',
         entityId: application._id,
-      });
-    }
+      }, session);
+      return { application, notificationIds };
+    });
+    await this.notifications.deliver(notificationIds);
     return application;
   }
 
@@ -205,12 +205,22 @@ export class OnboardingService {
     let application = await this.applications.findById(id).exec();
     if (!application) throw new NotFoundException('Business application not found');
     if (application.status === ApplicationStatus.Submitted) {
-      application = await this.applications.findOneAndUpdate(
-        { _id: id, status: ApplicationStatus.Submitted },
-        { $set: { status: ApplicationStatus.UnderReview } },
-        { new: true },
-      ).exec() ?? application;
+      application = await this.connection.transaction(async session => {
+        const updated = await this.applications.findOneAndUpdate(
+          { _id: id, status: ApplicationStatus.Submitted },
+          { $set: { status: ApplicationStatus.UnderReview } },
+          { returnDocument: 'after', session },
+        ).exec();
+        if (!updated) return this.applications.findById(id).session(session).exec();
+        await this.audit.record({
+          actor: { id: new Types.ObjectId(admin.id), role: admin.role },
+          action: AuditAction.ApplicationReviewStarted, entityType: 'business_application', entityId: id,
+          changes: { status: { before: ApplicationStatus.Submitted, after: ApplicationStatus.UnderReview } },
+        }, session);
+        return updated;
+      });
     }
+    if (!application) throw new NotFoundException('Business application not found');
     const documents = await this.documents.find({
       _id: { $in: application.checklist },
       deletedAt: null,
@@ -235,7 +245,7 @@ export class OnboardingService {
     if (dto.decision !== DocumentReviewDecision.Accepted && !note) {
       throw new BadRequestException('A note is required when requesting a replacement or rejecting a document');
     }
-    const review = await this.connection.transaction(async session => {
+    const { review, notificationIds } = await this.connection.transaction(async session => {
       const document = await this.documents.findOne({
         _id: documentId, isCurrent: true, deletedAt: null,
       }).session(session).exec();
@@ -247,6 +257,7 @@ export class OnboardingService {
       }).sort({ round: -1 }).session(session).exec();
       if (!application) throw new ConflictException('This document is not part of an application awaiting review');
 
+      const previousStatus = document.status;
       const fields: Record<string, unknown> = {
         status: dto.decision,
       };
@@ -270,18 +281,30 @@ export class OnboardingService {
         action: AuditAction.DocumentReviewed,
         entityType: 'document',
         entityId: documentId,
-        reason: note,
-        changes: { status: { before: document.status, after: dto.decision } },
+        applicationId: application._id,
+        changes: { status: { before: previousStatus, after: dto.decision } },
       }, session);
-      return created;
+      const notificationIds = dto.decision === DocumentReviewDecision.Accepted || previousStatus === dto.decision
+        ? []
+        : await this.notifications.enqueue({
+          recipientIds: [application.ownerId],
+          type: NotificationType.DocumentReplacementRequested,
+          title: dto.decision === DocumentReviewDecision.Rejected ? 'Document rejected' : 'Document replacement requested',
+          message: 'Review the document decision on your application status page.',
+          link: '/business/review-status',
+          entityType: 'document',
+          entityId: documentId,
+        }, session);
+      return { review: created, notificationIds };
     });
+    await this.notifications.deliver(notificationIds);
     return review;
   }
 
   // # Request document corrections
   async requestChanges(id: Types.ObjectId, admin: Actor) {
     this.assertAdmin(admin);
-    const application = await this.connection.transaction(async session => {
+    const { application, notificationIds } = await this.connection.transaction(async session => {
       const current = await this.applications.findOne({
         _id: id,
         status: { $in: [ApplicationStatus.Submitted, ApplicationStatus.UnderReview] },
@@ -318,17 +341,18 @@ export class OnboardingService {
           businessVerificationStatus: { before: VerificationStatus.Pending, after: VerificationStatus.ChangesRequested },
         },
       }, session);
-      return updated;
+      const notificationIds = await this.notifications.enqueue({
+        recipientIds: [updated.ownerId],
+        type: NotificationType.DocumentReplacementRequested,
+        title: 'Business application needs changes',
+        message: 'Review the document feedback, upload replacements, and resubmit your application.',
+        link: '/business/review-status',
+        entityType: 'business_application',
+        entityId: updated._id,
+      }, session);
+      return { application: updated, notificationIds };
     });
-    await this.notifications.notify({
-      recipientIds: [application.ownerId],
-      type: NotificationType.DocumentReplacementRequested,
-      title: 'Business application needs changes',
-      message: 'Review the document feedback, upload replacements, and resubmit your application.',
-      link: '/business/review-status',
-      entityType: 'business_application',
-      entityId: application._id,
-    });
+    await this.notifications.deliver(notificationIds);
     return application;
   }
 
@@ -338,7 +362,7 @@ export class OnboardingService {
     const reason = dto.reason?.trim();
     const approved = dto.decision === ReviewDecision.Approved;
     if (!approved && !reason) throw new BadRequestException('A reason is required when rejecting a business');
-    const result = await this.connection.transaction(async session => {
+    const { application, notificationIds } = await this.connection.transaction(async session => {
       const application = await this.applications.findOne({
         _id: id,
         status: { $in: [ApplicationStatus.Submitted, ApplicationStatus.UnderReview] },
@@ -393,7 +417,6 @@ export class OnboardingService {
         action: approved ? AuditAction.BusinessApproved : AuditAction.BusinessRejected,
         entityType: 'business_application',
         entityId: id,
-        reason,
         changes: {
           status: { before: application.status, after: nextStatus },
           businessVerificationStatus: {
@@ -402,18 +425,19 @@ export class OnboardingService {
           },
         },
       }, session);
-      return { application: updated, approved };
+      const notificationIds = await this.notifications.enqueue({
+        recipientIds: [updated.ownerId],
+        type: approved ? NotificationType.BusinessApproved : NotificationType.BusinessRejected,
+        title: approved ? 'Business approved' : 'Business application rejected',
+        message: approved ? 'Your business is approved and may create campaigns.' : businessRejectionMessage,
+        link: '/business/review-status',
+        entityType: 'business_application',
+        entityId: updated._id,
+      }, session);
+      return { application: updated, notificationIds };
     });
-    await this.notifications.notify({
-      recipientIds: [result.application.ownerId],
-      type: result.approved ? NotificationType.BusinessApproved : NotificationType.BusinessRejected,
-      title: result.approved ? 'Business approved' : 'Business application rejected',
-      message: result.approved ? 'Your business is approved and may create campaigns.' : `Review the administrator's reason: ${reason}`,
-      link: '/business/review-status',
-      entityType: 'business_application',
-      entityId: result.application._id,
-    });
-    return result.application;
+    await this.notifications.deliver(notificationIds);
+    return application;
   }
 
   private assertEditable(business: Business) {
