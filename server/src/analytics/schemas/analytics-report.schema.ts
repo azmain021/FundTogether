@@ -6,7 +6,7 @@ import { AnalyticsReportStatus } from '../../common/enums';
 import { User } from '../../users/schemas/user.schema';
 
 @Schema({ _id: false })
-class AnalyticsInsights {
+export class AnalyticsInsights {
   @Prop({ required: true, trim: true })
   summary: string;
 
@@ -33,6 +33,9 @@ export class AnalyticsReport {
   @Prop({ type: Types.ObjectId, ref: Campaign.name })
   campaignId?: Types.ObjectId;
 
+  @Prop()
+  campaignTitle?: string;
+
   @Prop({ required: true })
   periodFrom: Date;
 
@@ -49,6 +52,18 @@ export class AnalyticsReport {
 
   @Prop({ required: true })
   metricsHash: string;
+
+  @Prop()
+  generationKey?: string;
+
+  @Prop()
+  quotaDay?: string;
+
+  @Prop()
+  quotaSlot?: number;
+
+  @Prop()
+  leaseExpiresAt?: Date;
 
   @Prop({
     type: AnalyticsInsightsSchema,
@@ -74,3 +89,15 @@ export class AnalyticsReport {
 export const AnalyticsReportSchema = SchemaFactory.createForClass(AnalyticsReport);
 AnalyticsReportSchema.index({ businessId: 1, generatedAt: -1 });
 AnalyticsReportSchema.index({ businessId: 1, metricsHash: 1, status: 1 });
+AnalyticsReportSchema.index({ businessId: 1, _id: -1 });
+AnalyticsReportSchema.index({ businessId: 1, generationKey: 1 }, {
+  unique: true,
+  partialFilterExpression: {
+    generationKey: { $type: 'string' },
+    status: { $in: [AnalyticsReportStatus.Generating, AnalyticsReportStatus.Generated] },
+  },
+});
+AnalyticsReportSchema.index({ businessId: 1, quotaDay: 1, quotaSlot: 1 }, {
+  unique: true,
+  partialFilterExpression: { quotaDay: { $type: 'string' }, quotaSlot: { $type: 'number' } },
+});

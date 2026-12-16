@@ -27,6 +27,7 @@ const AccountSecurity = React.lazy(() => import("./auth/AccountSecurity"));
 const NotificationsPage = React.lazy(() => import("./notifications/NotificationsPage"));
 const AdminAuditTrail = React.lazy(() => import("./audit/AdminAuditTrail"));
 const AdminReports = React.lazy(() => import("./reports/AdminReports"));
+const BusinessAnalytics = React.lazy(() => import("./analytics/BusinessAnalytics"));
 const BusinessRegistration = React.lazy(
   () => import("./BusinessRegistration"),
 );
@@ -64,6 +65,7 @@ const appPaths = new Set([
   "/business/documents",
   "/business/review-status",
   "/business/campaigns",
+  "/business/analytics",
   "/investor",
   "/investor/wallet",
   "/investor/portfolio",
@@ -80,6 +82,8 @@ const appPaths = new Set([
 
 export default function AppRouter() {
   const location = useLocation();
+  const { pathname, hash } = location;
+  const scrollQuery = pathname === "/business/analytics" ? "" : location.search;
   const navigate = useNavigate();
 
   React.useEffect(() => {
@@ -127,12 +131,12 @@ export default function AppRouter() {
 
   React.useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
-      if (!location.hash) {
+      if (!hash) {
         window.scrollTo({ top: 0 });
         return;
       }
 
-      let id = location.hash.slice(1);
+      let id = hash.slice(1);
 
       try {
         id = decodeURIComponent(id);
@@ -144,7 +148,7 @@ export default function AppRouter() {
     });
 
     return () => window.cancelAnimationFrame(frame);
-  }, [location]);
+  }, [pathname, hash, scrollQuery]);
 
   const next = new URLSearchParams(location.search).get("next") ?? "";
 
@@ -221,6 +225,15 @@ export default function AppRouter() {
         element={
           <SessionGate roles={["business_owner"]}>
             <CampaignList />
+          </SessionGate>
+        }
+      />
+
+      <Route
+        path="/business/analytics"
+        element={
+          <SessionGate roles={["business_owner"]}>
+            <BusinessAnalytics />
           </SessionGate>
         }
       />

@@ -91,6 +91,7 @@ export enum InvestmentStatus {
 }
 
 export enum AnalyticsReportStatus {
+  Generating = 'generating',
   Generated = 'generated',
   Failed = 'failed',
 }

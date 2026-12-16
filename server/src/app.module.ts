@@ -17,6 +17,7 @@ import { WatchlistsModule } from './watchlists/watchlists.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { AuditModule } from './audit/audit.module';
 import { ReportsModule } from './reports/reports.module';
+import { AnalyticsModule } from './analytics/analytics.module';
 
 
 @Module({
@@ -46,6 +47,7 @@ import { ReportsModule } from './reports/reports.module';
     NotificationsModule,
     AuditModule,
     ReportsModule,
+    AnalyticsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

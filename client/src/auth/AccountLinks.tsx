@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { NavLink } from "react-router";
 import { accountHome, logout } from "../api/auth";
 import NotificationBell from "../notifications/NotificationBell";
 import { signalNotificationSessionChanged } from "../notifications/notification-session";
@@ -58,6 +59,15 @@ export default function AccountLinks({ mobile = false }: { mobile?: boolean }) {
             >
               My Campaigns
             </a>
+          )}
+
+          {user.role === "business_owner" && (
+            <NavLink
+              to="/business/analytics"
+              className="text-sm font-semibold text-ink aria-[current=page]:text-primary aria-[current=page]:underline"
+            >
+              Analytics
+            </NavLink>
           )}
 
           {user.role === "investor" && (
