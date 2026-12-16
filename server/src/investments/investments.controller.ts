@@ -1,4 +1,4 @@
-import { Body, Controller, Header, Post, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Post, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { Types } from 'mongoose';
 import { CurrentUser } from '../auth/current-user.decorator';
@@ -27,5 +27,18 @@ export class InvestmentsController {
     const { replayed, receipt } = await this.investments.purchase(new Types.ObjectId(user.id), dto);
     response.status(replayed ? 200 : 201);
     return receipt;
+  }
+}
+
+@Controller('portfolio')
+@UseGuards(SessionGuard)
+export class PortfolioController {
+  constructor(private readonly investments: InvestmentsService) {}
+
+  @Get('me')
+  @Roles(UserRole.Investor)
+  @Header('Cache-Control', 'no-store')
+  getMine(@CurrentUser() user: CurrentAccount) {
+    return this.investments.getPortfolio(new Types.ObjectId(user.id));
   }
 }

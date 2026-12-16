@@ -14,6 +14,7 @@ const AccountHome = React.lazy(() => import("./auth/AccountHome"));
 const WalletLedgerPage = React.lazy(
   () => import("./wallet/WalletLedgerPage"),
 );
+const PortfolioPage = React.lazy(() => import("./portfolio/PortfolioPage"));
 const WatchlistPage = React.lazy(
   () => import("./watchlists/WatchlistPage"),
 );
@@ -63,6 +64,7 @@ const appPaths = new Set([
   "/business/campaigns",
   "/investor",
   "/investor/wallet",
+  "/investor/portfolio",
   "/investor/watchlist",
   "/admin",
   "/admin/audit-events",
@@ -252,6 +254,15 @@ export default function AppRouter() {
         element={
           <SessionGate roles={["investor"]}>
             <WalletLedgerPage />
+          </SessionGate>
+        }
+      />
+
+      <Route
+        path="/investor/portfolio"
+        element={
+          <SessionGate roles={["investor"]}>
+            <PortfolioPage />
           </SessionGate>
         }
       />

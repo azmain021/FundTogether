@@ -8,7 +8,7 @@ import { businessModels, campaignModels } from '../database/model-definitions';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { WalletsModule } from '../wallets/wallets.module';
 import { InvestmentDelivery } from './investment-delivery.service';
-import { InvestmentsController } from './investments.controller';
+import { InvestmentsController, PortfolioController } from './investments.controller';
 import { InvestmentsService } from './investments.service';
 
 @Module({
@@ -16,7 +16,7 @@ import { InvestmentsService } from './investments.service';
     AuthModule, CampaignsModule, FeatureModelsModule, WalletsModule, NotificationsModule,
     MongooseModule.forFeature([...businessModels, ...campaignModels]),
   ],
-  controllers: [InvestmentsController],
+  controllers: [InvestmentsController, PortfolioController],
   providers: [InvestmentsService, InvestmentDelivery, AuditWriter],
 })
 export class InvestmentsModule {}
