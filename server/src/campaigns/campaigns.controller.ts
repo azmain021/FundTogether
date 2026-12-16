@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Header, HttpCode, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, HttpCode, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { CurrentUser } from '../auth/current-user.decorator';
 import type { CurrentAccount } from '../auth/current-user.decorator';
 import { Roles } from '../auth/roles.guard';
@@ -57,6 +57,24 @@ export class CampaignsController {
   async timeline(@Param('id', ParseObjectIdPipe) id: Types.ObjectId, @CurrentUser() user: CurrentAccount) {
     await this.campaignsService.findForUser(id, user);
     return this.lifecycle.timeline(id);
+  }
+
+  @Get(':id/revisions')
+  @Roles(UserRole.BusinessOwner, UserRole.Admin)
+  @Header('Cache-Control', 'no-store')
+  listRevisions(@Param('id', ParseObjectIdPipe) id: Types.ObjectId, @CurrentUser() user: CurrentAccount) {
+    return this.reviews.listRevisions(id, user);
+  }
+
+  @Get(':id/revisions/:version')
+  @Roles(UserRole.BusinessOwner, UserRole.Admin)
+  @Header('Cache-Control', 'no-store')
+  revision(
+    @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
+    @Param('version', ParseIntPipe) version: number,
+    @CurrentUser() user: CurrentAccount,
+  ) {
+    return this.reviews.revision(id, version, user);
   }
 
   @Post(':id/submit')

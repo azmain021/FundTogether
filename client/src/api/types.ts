@@ -106,6 +106,33 @@ export type CampaignLifecycleEvent = {
   actorRole: 'system' | 'business_owner' | 'admin';
 };
 
+export type CampaignRevisionField = keyof Omit<CampaignInput, 'businessId'>;
+
+type RevisionReview = Pick<CampaignReview, 'decision'> & {
+  feedback: string | null;
+  reviewedAt: string | null;
+};
+
+export type CampaignRevisionSummary = {
+  version: number;
+  submittedAt: string | null;
+  snapshotAvailable: boolean;
+  review: RevisionReview | null;
+};
+
+export type CampaignRevision = Omit<CampaignRevisionSummary, 'snapshotAvailable' | 'submittedAt'> & {
+  submittedAt: string;
+  snapshot: Record<CampaignRevisionField | 'totalUnits' | 'remainingUnits', string | number | null>;
+  changedFields: CampaignRevisionField[];
+};
+
+export type CampaignRevisionDiff = {
+  currentVersion: number;
+  previousReview: (RevisionReview & { version: number }) | null;
+  comparisonStatus: 'compared' | 'first_submission' | 'baseline_unavailable';
+  changes: { field: CampaignRevisionField; before: string | number | null; after: string | number | null }[];
+};
+
 export type CampaignQueueItem = Pick<Campaign, '_id' | 'title' | 'version' | 'submittedAt' | 'endsAt' | 'fundingTarget' | 'unitPrice' | 'totalUnits' | 'status'> & {
   businessId: { officialName: string } | null;
 };

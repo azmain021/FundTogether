@@ -2,10 +2,12 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { getMyBusiness } from '../api/businesses';
 import { createCampaign, deleteCampaign, getCampaign, submitCampaign, updateCampaign } from '../api/campaigns';
+import { ApiError } from '../api/client';
 import type { Business, Campaign, CampaignInput } from '../api/types';
 import OnboardingLayout from '../onboarding/OnboardingLayout';
 import { campaignErrorMessage, campaignStatusLabels, isApprovedEditWindow, isDraftEditable, useSecondsUntil } from './campaign-display';
 import CampaignLifecyclePanel from './CampaignLifecyclePanel';
+import CampaignRevisionHistory from './CampaignRevisionHistory';
 
 const listPath = '/business/campaigns';
 const inputClass = 'mt-2 w-full rounded-xl border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm text-[#102A43] outline-none focus:border-[#047857] focus:ring-2 focus:ring-[#059669]/20 read-only:bg-[#F8FAFC]';
@@ -136,9 +138,21 @@ function CampaignForm({ business, initialCampaign }: { business: Business | null
     try {
       const submitted = await submitCampaign(campaign._id);
       setCampaign({ ...submitted, latestReview: campaign.latestReview });
-      setSuccess('Campaign submitted for review.');
+      setValues(draftValues(submitted));
+      setSuccess(`Version ${submitted.version} submitted for review.`);
     } catch (cause) {
-      setError(campaignErrorMessage(cause));
+      if (!(cause instanceof ApiError) || cause.status !== 409) {
+        setError(campaignErrorMessage(cause));
+        return;
+      }
+      try {
+        const current = await getCampaign(campaign._id);
+        setCampaign(current);
+        setValues(draftValues(current));
+        setError(`The campaign changed. Version ${current.version} is now ${campaignStatusLabels[current.status].toLowerCase()}.`);
+      } catch (refreshError) {
+        setError(campaignErrorMessage(refreshError));
+      }
     } finally {
       setBusy(false);
     }
@@ -198,7 +212,7 @@ function CampaignForm({ business, initialCampaign }: { business: Business | null
             Archive campaign
           </button>}
           {canSubmit && !confirmArchive && <button type="button" disabled={busy || hasChanges} onClick={() => void submit()} className="rounded-xl bg-[#102A43] px-5 py-3 text-sm font-bold text-white disabled:opacity-60">
-            Submit for review
+            {campaign.submittedAt || campaign.latestReview ? 'Resubmit for review' : 'Submit for review'}
           </button>}
         </div>}
         {canSubmit && hasChanges && <p className="mt-3 text-sm text-[#526B82]">Save your changes before submitting.</p>}
@@ -212,6 +226,7 @@ function CampaignForm({ business, initialCampaign }: { business: Business | null
       </form>}
       {campaign && (status === 'active' || status === 'funded' || status === 'expired' || status === 'closed') &&
         <CampaignLifecyclePanel campaign={campaign} onClosed={closed => setCampaign({ ...closed, latestReview: campaign.latestReview })} />}
+      {campaign && <CampaignRevisionHistory campaign={campaign} />}
     </div>
   );
 }

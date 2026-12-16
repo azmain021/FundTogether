@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
@@ -8,6 +8,7 @@ import type { CurrentAccount } from '../auth/current-user.decorator';
 import { BusinessesService } from '../businesses/businesses.service';
 import { AuditAction, CampaignStatus, ReviewDecision, UserRole } from '../common/enums';
 import { CampaignReviewDelivery } from './campaign-review-delivery.service';
+import { compareRevisions, revisionFields, submittedFields } from './campaign-revision-fields';
 import { CampaignsService } from './campaigns.service';
 import { CreateCampaignDto } from './dto/create-campaign.dto';
 import { ReviewCampaignDto } from './dto/review-campaign.dto';
@@ -17,6 +18,10 @@ import { Campaign, CampaignDocument } from './schemas/campaign.schema';
 import { campaignStatusAt, campaignStatusFilter } from './campaign-status';
 
 const reviewConflict = () => new ConflictException('The campaign changed or has already been reviewed. Reload and try again.');
+
+function reviewSummary(review: CampaignReview) {
+  return { decision: review.decision, feedback: review.feedback ?? null, reviewedAt: review.createdAt ?? null };
+}
 
 @Injectable()
 export class CampaignReviewService {
@@ -49,6 +54,63 @@ export class CampaignReviewService {
     });
   }
 
+  async listRevisions(id: Types.ObjectId, user: CurrentAccount) {
+    await this.campaignService.findForUser(id, user);
+    const reviews = await this.reviews.find({ campaignId: id })
+      .select('version decision feedback createdAt').sort({ createdAt: 1, _id: 1 }).lean().exec();
+    const revisions = await this.revisions.find({ campaignId: id })
+      .select('version submittedAt').lean().exec();
+    const reviewsByVersion = new Map(reviews.map(review => [review.version, reviewSummary(review)]));
+    const revisionsByVersion = new Map(revisions.map(revision => [revision.version, revision.submittedAt]));
+    const versions = new Set([...revisionsByVersion.keys(), ...reviewsByVersion.keys()]);
+
+    return [...versions].sort((a, b) => b - a).map(version => ({
+      version,
+      submittedAt: revisionsByVersion.get(version) ?? null,
+      snapshotAvailable: revisionsByVersion.has(version),
+      review: reviewsByVersion.get(version) ?? null,
+    }));
+  }
+
+  async revision(id: Types.ObjectId, version: number, user: CurrentAccount) {
+    if (!Number.isSafeInteger(version) || version < 1) {
+      throw new BadRequestException('Version must be a positive whole number');
+    }
+    await this.campaignService.findForUser(id, user);
+    const revision = await this.revisions.findOne({ campaignId: id, version }).lean().exec();
+    if (!revision) throw new NotFoundException('This campaign version has no saved submission');
+    const review = await this.reviews.findOne({ campaignId: id, version })
+      .sort({ createdAt: -1, _id: -1 }).lean().exec();
+
+    return {
+      version,
+      submittedAt: revision.submittedAt,
+      snapshot: submittedFields(revision.snapshot),
+      changedFields: revisionFields.filter(field => revision.changedFields?.includes(field)),
+      review: review ? reviewSummary(review) : null,
+    };
+  }
+
+  async revisionDiff(id: Types.ObjectId, admin: CurrentAccount) {
+    if (admin.role !== UserRole.Admin) throw new ForbiddenException('An administrator account is required');
+    const campaign = await this.campaignService.findForUser(id, admin);
+    if (campaign.status !== CampaignStatus.PendingReview) throw reviewConflict();
+    const current = await this.revisions.findOne({ campaignId: id, version: campaign.version }).lean().exec();
+    if (!current) throw new ConflictException('This campaign has no saved submission for this version');
+    const review = await this.reviews.findOne({ campaignId: id, version: { $lt: current.version } })
+      .sort({ version: -1, createdAt: -1, _id: -1 }).lean().exec();
+    const previous = review
+      ? await this.revisions.findOne({ campaignId: id, version: review.version }).lean().exec()
+      : null;
+
+    return {
+      currentVersion: current.version,
+      previousReview: review ? { version: review.version, ...reviewSummary(review) } : null,
+      comparisonStatus: previous ? 'compared' : current.version === 1 ? 'first_submission' : 'baseline_unavailable',
+      changes: previous ? compareRevisions(previous.snapshot, current.snapshot) : [],
+    };
+  }
+
   async queue(status = CampaignStatus.PendingReview) {
     const campaigns = await this.campaigns.find({ ...campaignStatusFilter(status, new Date()), deletedAt: null })
       .select('title businessId version submittedAt fundingTarget unitPrice totalUnits remainingUnits status endsAt')
@@ -71,7 +133,7 @@ export class CampaignReviewService {
       const version = Math.max(campaign.version, (lastRevision?.version ?? 0) + 1, (lastReview?.version ?? 0) + 1);
       const submittedAt = new Date();
       const changedFields = lastRevision
-        ? Object.entries(input).filter(([field, value]) => lastRevision.snapshot[field] !== value).map(([field]) => field)
+        ? compareRevisions(lastRevision.snapshot, input).map(change => change.field)
         : [];
       const updated = await this.campaigns.findOneAndUpdate(
         { _id: id, deletedAt: null, status: CampaignStatus.Draft, updatedAt: campaign.updatedAt ?? null },
