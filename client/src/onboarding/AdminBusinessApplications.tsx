@@ -50,7 +50,7 @@ function Queue({ items, total }: { items: ApplicationQueueItem[]; total: number 
             <h2 className="font-bold">{businessName || 'Business application'}</h2>
             <p className="mt-1 text-sm text-muted">Round {item.round} · {statusLabel(item.status)} · {dateTime.format(new Date(item.submittedAt))}</p>
           </div>
-          <Link to={`${queuePath}/${item._id}`} className="rounded-xl border border-[#CBD5E1] px-4 py-2 text-sm font-bold text-primary">Review</Link>
+          <Link to={`${queuePath}/${item._id}`} className="rounded-xl border border-[#CBD5E1] px-4 py-2 text-sm font-bold text-primary">{['submitted', 'under_review'].includes(item.status) ? 'Review' : 'View'}</Link>
         </li>;
       })}
       <li className="pt-4 text-xs text-[#829AB1]">{total} matching application{total === 1 ? '' : 's'}</li>
@@ -268,7 +268,7 @@ export default function AdminBusinessApplications() {
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   const [page, setPage] = useState(1);
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState(() => new URLSearchParams(location.search).get('status') ?? '');
   const [limit, setLimit] = useState(20);
 
   useEffect(() => {
@@ -300,8 +300,9 @@ export default function AdminBusinessApplications() {
       {!id && <section className="mt-6 rounded-3xl border border-divider bg-white p-5 sm:p-7">
         {/* # Application queue filters */}
         <label className="mb-6 block text-sm font-semibold">Application status
-          <select value={status} onChange={event => { setStatus(event.target.value); setPage(1); setLoading(true); setError(''); }} className="mt-2 block rounded-xl border border-[#CBD5E1] bg-white px-3 py-2">
+          <select value={status} onChange={event => { setStatus(event.target.value); setPage(1); setLoading(true); setError(''); }} className="capital-field capital-select mt-2 max-w-xs text-sm">
             <option value="">Awaiting review</option>
+            <option value="all">All statuses</option>
             {['submitted', 'under_review', 'changes_requested', 'approved', 'rejected'].map(value => <option key={value} value={value}>{statusLabel(value)}</option>)}
           </select>
         </label>

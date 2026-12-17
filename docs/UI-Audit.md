@@ -28,6 +28,16 @@ The investor account page is now an overview dashboard. It shows the wallet bala
 
 Client build, lint, and Impeccable's detector passed. Chromium fixtures with synthetic data rendered an active investor with 26 purchases across two history pages and a new investor with no activity at 390 and 1440px, with no horizontal overflow or page errors. The admin, owner, and document review checks were rerun after the formatter change and passed. Live data and other browser engines remain release checks.
 
+## Admin queue filters
+
+The business application and campaign review filters offer All statuses. Application review keeps Awaiting review as its default. Campaign review keeps Pending review as its default, adds a Rejected filter, and lists every non-draft campaign under All, newest first. Each row offers Review only while a decision is pending and View otherwise. Client build and lint, the server build, and 40 campaign and onboarding unit tests passed. A signed-in admin check against the live API returned 20 campaigns under All and showed both filters at 1440px.
+
+## Compact dashboards
+
+The admin, business, and investor overviews use a compact title, an eight-figure statistic strip with changes from the previous 30 days, and a three-column panel grid. The daily chart switches between amount and purchase count. New panels show business verification by status for admins, each campaign's funding over the last 30 days for owners, and investment by campaign status for investors. Recent activity omits admin sign-ins. Report amounts with decimals, such as average purchase, are now rounded. Previously they crashed the business overview.
+
+Client build, lint, and Impeccable's detector passed. Signed-in Chromium checks against the live API and seeded data covered all three dashboards at 390, 1024, and 1440px with no horizontal overflow or page errors, including the measure switch.
+
 ## Marketplace pickers and route motion
 
 Sector and Sort by use styled native selects, with a browser-native menu fallback. More filters retains its disclosure state as values change. The route reveal applies to new paths and initial loads, while marketplace filter updates retain focus and avoid restarting the page animation.
@@ -46,7 +56,7 @@ Newsreader Display gives the public headlines an editorial tone, with an italic 
 
 Client build and lint passed, and Impeccable's typography scan returned no findings for the changed surfaces. Chromium fixtures checked the homepage, marketplace, sample, published campaign, investor account, and admin audit trail at 320, 390, 768, 960, and 1440px. All six routes also fit at 200% root text size on a 768px viewport. The pass checked keyboard focus on the header and menu, marketplace loading, empty and error states, and the fallback when the display font failed to load. Other browsers remain release checks.
 
-The shared public navigation puts How it works first, followed by Marketplace and Start a campaign. Chromium verified this order at 1440px and in the 390px menu, including desktop tab order and the mobile link to the homepage workflow.
+The header no longer includes How it works or the role links that duplicate the workspace tabs. Marketplace sits beside the wordmark. Signed-in users see notifications, their name, and Log out. Chromium fixtures verified guest, investor, owner, and admin headers at 390, 1024, and 1440px, including the mobile menu, with no horizontal overflow. Client build and lint passed.
 
 ## Earlier homepage campaign preview pass
 

@@ -54,7 +54,6 @@ export default function SiteHeader() {
           FundTogether
         </Link>
         <nav className="public-nav" aria-label="Main navigation">
-          <Link to={pathname === '/' ? '#how-it-works' : '/#how-it-works'} className="public-nav-link">How it works</Link>
           <NavLink to="/marketplace" className="public-nav-link">Marketplace</NavLink>
           {!loading && !user && <NavLink to="/business/register" className="public-nav-link">Start a campaign</NavLink>}
         </nav>
@@ -69,7 +68,6 @@ export default function SiteHeader() {
       </div>
       <div id="public-menu" className="compact-menu" hidden={!open}>
         <nav className="page-container" aria-label="Mobile navigation">
-          <Link to={pathname === '/' ? '#how-it-works' : '/#how-it-works'} className="public-nav-link">How it works</Link>
           <NavLink to="/marketplace" className="public-nav-link">Marketplace</NavLink>
           {!loading && !user && <NavLink to="/business/register" className="public-nav-link">Start a campaign</NavLink>}
           <AccountLinks mobile showNotifications={false} />

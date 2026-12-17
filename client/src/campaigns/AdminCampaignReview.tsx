@@ -11,7 +11,8 @@ import CampaignLifecyclePanel from './CampaignLifecyclePanel';
 import CampaignRevisionComparison from './CampaignRevisionComparison';
 
 const queuePath = '/admin/campaigns';
-const adminStatuses: AdminCampaignStatus[] = ['pending_review', 'active', 'funded', 'expired', 'closed'];
+const adminStatuses: AdminCampaignStatus[] = ['all', 'pending_review', 'rejected', 'active', 'funded', 'expired', 'closed'];
+const adminStatusLabel = (status: AdminCampaignStatus) => status === 'all' ? 'All statuses' : campaignStatusLabels[status];
 
 function DecisionForm({ campaign, onConflict }: { campaign: Campaign; onConflict: () => void }) {
   const navigate = useNavigate();
@@ -177,8 +178,8 @@ export default function AdminCampaignReview() {
           {!id && <div className="mb-4">
             <label htmlFor="admin-campaign-status" className="text-sm font-semibold">Status</label>
             <select id="admin-campaign-status" value={selected} onChange={event => setSearch({ status: event.target.value })}
-              className="mt-2 block min-h-11 rounded-md border border-[#768278] bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-[#166F52]">
-              {adminStatuses.map(status => <option key={status} value={status}>{campaignStatusLabels[status]}</option>)}
+              className="capital-field capital-select mt-2 max-w-xs text-sm">
+              {adminStatuses.map(status => <option key={status} value={status}>{adminStatusLabel(status)}</option>)}
             </select>
           </div>}
           {!id && location.state?.decisionMessage && <p role="status" className="mb-5 rounded-xl bg-[#ECFDF5] p-4 text-sm text-[#065F46]">{location.state.decisionMessage}</p>}
@@ -200,16 +201,16 @@ export default function AdminCampaignReview() {
                     <h2 className="break-words font-bold">{campaign.title}</h2>
                     <p className="mt-1 text-sm text-muted">
                       {campaign.businessId?.officialName ?? 'Business unavailable'} · {campaignStatusLabels[campaign.status]}
-                      {selected === 'pending_review' && ` · Version ${campaign.version}`}
+                      {campaign.status === 'pending_review' && ` · Version ${campaign.version}`}
                       {campaign.submittedAt && ` · ${formatCampaignDate(campaign.submittedAt)}`}
-                      {selected === 'active' && campaign.endsAt && ` · Deadline ${formatCampaignDate(campaign.endsAt)} Dhaka`}
+                      {campaign.status === 'active' && campaign.endsAt && ` · Deadline ${formatCampaignDate(campaign.endsAt)} Dhaka`}
                     </p>
                   </div>
-                  <Link to={`${queuePath}/${campaign._id}?status=${selected}`} aria-label={`${selected === 'pending_review' ? 'Review' : 'View'} ${campaign.title}`} className="rounded-xl border border-[#CBD5E1] px-4 py-2 text-sm font-bold text-primary">{selected === 'pending_review' ? 'Review' : 'View'}</Link>
+                  <Link to={`${queuePath}/${campaign._id}?status=${selected}`} aria-label={`${campaign.status === 'pending_review' ? 'Review' : 'View'} ${campaign.title}`} className="rounded-xl border border-[#CBD5E1] px-4 py-2 text-sm font-bold text-primary">{campaign.status === 'pending_review' ? 'Review' : 'View'}</Link>
                 </li>
               ))}
             </ul>
-          ) : <p className="text-sm text-muted">{selected === 'pending_review' ? 'No campaigns are waiting for review.' : 'No campaigns have this status.'}</p>)}
+          ) : <p className="text-sm text-muted">{selected === 'pending_review' ? 'No campaigns are waiting for review.' : selected === 'all' ? 'No campaigns have been submitted yet.' : 'No campaigns have this status.'}</p>)}
         </section>
       </main>
     </div>

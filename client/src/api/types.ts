@@ -96,7 +96,7 @@ export type CampaignReview = {
   reviewedAt?: string;
 };
 
-export type AdminCampaignStatus = 'pending_review' | 'active' | 'funded' | 'expired' | 'closed';
+export type AdminCampaignStatus = 'all' | 'pending_review' | 'rejected' | 'active' | 'funded' | 'expired' | 'closed';
 
 export type CampaignLifecycleEvent = {
   id: string;
