@@ -9,6 +9,8 @@ import { AuthModule } from '../auth/auth.module';
 import { BusinessesModule } from '../businesses/businesses.module';
 import { OnboardingController } from './onboarding.controller';
 import { OnboardingService } from './onboarding.service';
+import { ProfileChangesController } from './profile-changes.controller';
+import { ProfileChangesService } from './profile-changes.service';
 
 import { StorageService } from './storage.service';
 
@@ -21,7 +23,7 @@ import { StorageService } from './storage.service';
     NotificationsModule,
     MongooseModule.forFeature([...onboardingModels, ...userModels]),
   ],
-  controllers: [OnboardingController],
-  providers: [OnboardingService, StorageService, AuditWriter],
+  controllers: [OnboardingController, ProfileChangesController],
+  providers: [OnboardingService, ProfileChangesService, StorageService, AuditWriter],
 })
 export class OnboardingModule {}

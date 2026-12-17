@@ -41,7 +41,7 @@ export default function CampaignList() {
   const approved = result?.business?.verificationStatus === 'approved';
 
   return (
-    <OnboardingLayout title="My Campaigns" description="Manage your drafts and track campaign outcomes." step={4}>
+    <OnboardingLayout title="My Campaigns" description="Create and manage campaigns and track their outcomes.">
       <div className="rounded-3xl border border-[#DCE5EB] bg-white p-5 sm:p-7">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <label className="text-sm font-semibold">

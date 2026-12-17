@@ -59,9 +59,14 @@ function CampaignPage({ id }: { id: string }) {
     <div className="min-h-screen bg-[#F6F9FB] text-[#102A43]">
       <header className="border-b border-[#DCE5EB] bg-white">
         <div className="page-container flex min-h-16 flex-wrap items-center justify-between gap-4 py-3">
-          <Link to="/" className="text-xl font-bold">
-            Fund<span className="text-[#059669]">Together</span>
-          </Link>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <Link to="/" className="text-xl font-bold">
+              Fund<span className="text-[#059669]">Together</span>
+            </Link>
+            <Link to="/marketplace" className="text-sm font-semibold text-[#047857] hover:underline">
+              Explore
+            </Link>
+          </div>
           <AccountLinks />
         </div>
       </header>
@@ -69,9 +74,9 @@ function CampaignPage({ id }: { id: string }) {
       <main className="page-container py-10">
         <Link
           to="/marketplace"
-          className="text-sm font-semibold text-[#047857]"
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-4 text-sm font-bold text-[#047857] hover:bg-[#ECFDF5]"
         >
-          Back to marketplace
+          <span aria-hidden="true">←</span> Back to Marketplace
         </Link>
 
         {error && (

@@ -14,7 +14,8 @@ import { UpdateBusinessDto } from './dto/update-business.dto';
 import { Business, BusinessDocument } from './schemas/business.schema';
 
 // Fields that cannot change once a business is submitted or approved (D-11).
-const LOCKED_AFTER_SUBMISSION = ['officialName', 'businessType', 'sector'] as const;
+export const LOCKED_AFTER_SUBMISSION = ['officialName', 'businessType', 'sector'] as const;
+export const PROFILE_REVIEW_FIELDS = ['division', 'district', 'address', 'contactPhone'] as const;
 
 @Injectable()
 export class BusinessesService {
@@ -63,8 +64,8 @@ export class BusinessesService {
   }
 
   // # Update business profile
-  async update(id: Types.ObjectId, dto: UpdateBusinessDto, user: AuthenticatedRequest['user']): Promise<BusinessDocument> {
-    const business = await this.findForUser(id, user);
+  async update(id: Types.ObjectId, dto: UpdateBusinessDto, user: AuthenticatedRequest['user'], session?: ClientSession): Promise<BusinessDocument> {
+    const business = await this.findForUser(id, user, session);
 
     const isLocked =
       business.verificationStatus === VerificationStatus.Pending ||
@@ -77,6 +78,17 @@ export class BusinessesService {
         `${lockedFields.join(', ')} cannot be changed while the business is ${business.verificationStatus}`,
       );
     }
+    const changes = { ...dto };
+    if (isLocked) {
+      const reviewFields = PROFILE_REVIEW_FIELDS.filter(field => changes[field] !== undefined && changes[field] !== business[field]);
+      if (reviewFields.length) {
+        throw new ConflictException(`${reviewFields.join(', ')} requires administrator approval`);
+      }
+      // Omit locked values so a full form cannot overwrite a concurrent approval.
+      for (const field of [...LOCKED_AFTER_SUBMISSION, ...PROFILE_REVIEW_FIELDS]) {
+        delete changes[field];
+      }
+    }
     if (dto.establishedYear !== undefined) {
       this.assertEstablishedYear(dto.establishedYear);
     }
@@ -86,7 +98,7 @@ export class BusinessesService {
     const updated = await this.businessModel.findOneAndUpdate({
       _id: id, ownerId: new Types.ObjectId(user.id), deletedAt: null,
       verificationStatus: business.verificationStatus,
-    }, { $set: dto, $inc: { onboardingVersion: 1 } }, { new: true, runValidators: true }).exec();
+    }, { $set: changes, $inc: { onboardingVersion: 1 } }, { new: true, runValidators: true, session }).exec();
     if (!updated) throw new ConflictException('The business status changed. Reload the profile and try again');
     return updated;
   }

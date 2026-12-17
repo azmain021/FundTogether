@@ -28,7 +28,7 @@ export type SessionUser = Omit<OwnerAccount, 'role'> & {
 };
 
 export const accountHome = {
-  business_owner: '/business/profile',
+  business_owner: '/business',
   investor: '/investor',
   admin: '/admin',
 } satisfies Record<SessionUser['role'], string>;

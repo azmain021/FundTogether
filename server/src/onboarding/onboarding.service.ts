@@ -19,7 +19,7 @@ import { DocumentType, EDITABLE_BUSINESS_STATUSES, REQUIRED_DOCUMENT_TYPES, Uplo
 import { UploadDocumentDto } from './dto/upload-document.dto';
 import { DocumentReview } from './schemas/document-review.schema';
 import { BusinessApplication, VerificationDocument, VerificationDocumentRecord } from './schemas/onboarding.schema';
-import { StorageService, validateDocument } from './storage.service';
+import { documentFileName, StorageService, validateDocument } from './storage.service';
 
 type Actor = AuthenticatedRequest['user'];
 
@@ -92,7 +92,7 @@ export class OnboardingService {
         const [created] = await this.documents.create([{
           businessId, ownerId: new Types.ObjectId(actor.id), type: dto.type,
           ...stored,
-          originalName: file.originalname.split(/[\\/]/).pop()?.replace(/[\x00-\x1f\x7f]/g, '').slice(0, 180) || `document.${stored.mimeType === 'application/pdf' ? 'pdf' : 'image'}`,
+          originalName: documentFileName(file.originalname, stored.mimeType),
           sizeBytes: file.buffer.length, slot, replacesDocumentId: previous?._id,
         }], { session });
         return documentMetadata(created);

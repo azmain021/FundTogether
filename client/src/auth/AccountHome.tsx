@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { getWallet } from '../api/wallet';
 import { formatTaka } from '../wallet/format-taka';
 import AccountLinks from './AccountLinks';
@@ -34,6 +35,7 @@ export default function AccountHome({ role }: { role: 'admin' | 'investor' }) {
         </div>
       </header>
       <main className="page-container py-12">
+        {role === 'admin' && <Link to="/" className="mb-4 inline-flex text-sm font-bold text-[#047857] hover:underline">← Back to homepage</Link>}
         <h1 className="text-3xl font-bold">{role === 'admin' ? 'Administrator account' : 'Investor account'}</h1>
         <p className="mt-3 text-sm text-[#526B82]">Signed in as {user?.displayName} ({user?.email}).</p>
         {role === 'investor' && (
@@ -54,6 +56,7 @@ export default function AccountHome({ role }: { role: 'admin' | 'investor' }) {
           {role === 'investor' && <a href="/investor/history" className="rounded-xl border border-[#CBD5E1] bg-white px-5 py-3 text-sm font-bold text-[#047857]">Investment history</a>}
           {role === 'admin' && <>
             <a href="/admin/applications" className="rounded-xl bg-[#047857] px-5 py-3 text-sm font-bold text-white hover:bg-[#065F46]">Business applications</a>
+            <a href="/admin/profile-changes" className="rounded-xl border border-[#CBD5E1] bg-white px-5 py-3 text-sm font-bold text-[#047857]">Profile change requests</a>
             <a href="/admin/campaigns" className="rounded-xl border border-[#CBD5E1] bg-white px-5 py-3 text-sm font-bold text-[#047857]">Campaign review</a>
             <a href="/admin/audit-events" className="rounded-xl border border-[#CBD5E1] bg-white px-5 py-3 text-sm font-bold text-[#047857]">Audit trail</a>
             <a href="/admin/reports" className="rounded-xl border border-[#CBD5E1] bg-white px-5 py-3 text-sm font-bold text-[#047857]">Platform reports</a>

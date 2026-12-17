@@ -42,6 +42,8 @@ export const submitBusinessApplication = (id: string) =>
   apiRequest<BusinessApplication>(`/businesses/${encodeURIComponent(id)}/applications`, { method: 'POST' });
 export const removeDocument = (id: string) =>
   apiRequest<void>(`/documents/${encodeURIComponent(id)}`, { method: 'DELETE' });
+export const listBusinessDocuments = (id: string, signal?: AbortSignal) =>
+  apiRequest<StoredDocument[]>(`/businesses/${encodeURIComponent(id)}/documents`, { signal });
 export const documentDownloadUrl = (id: string) => `${API_BASE_URL}/documents/${encodeURIComponent(id)}/download`;
 export const documentPreviewUrl = (id: string) => `${API_BASE_URL}/admin/documents/${encodeURIComponent(id)}/preview`;
 export const getApplicationQueue = (signal?: AbortSignal, page = 1, status = '') =>

@@ -11,6 +11,7 @@ const AccountTypeSelection = React.lazy(
 );
 const PasswordRecovery = React.lazy(() => import("./PasswordRecovery"));
 const AccountHome = React.lazy(() => import("./auth/AccountHome"));
+const AdminProfileChanges = React.lazy(() => import("./onboarding/AdminProfileChanges"));
 const WalletLedgerPage = React.lazy(
   () => import("./wallet/WalletLedgerPage"),
 );
@@ -31,6 +32,7 @@ const BusinessAnalytics = React.lazy(() => import("./analytics/BusinessAnalytics
 const BusinessRegistration = React.lazy(
   () => import("./BusinessRegistration"),
 );
+const BusinessOwnerHome = React.lazy(() => import("./auth/BusinessOwnerHome"));
 const BusinessProfileSetup = React.lazy(
   () => import("./BusinessProfileSetup"),
 );
@@ -59,6 +61,7 @@ const appPaths = new Set([
   "/forgot-password",
   "/reset-password",
   "/campaigns/shobuj-bazar",
+  "/business",
   "/business/register",
   "/investor/register",
   "/business/profile",
@@ -76,6 +79,7 @@ const appPaths = new Set([
   "/admin/reports",
   "/admin/campaigns",
   "/admin/applications",
+  "/admin/profile-changes",
   "/account/security",
   "/notifications",
 ]);
@@ -191,6 +195,15 @@ export default function AppRouter() {
       <Route
         path="/investor/register"
         element={<BusinessRegistration key="investor" investor />}
+      />
+
+      <Route
+        path="/business"
+        element={
+          <SessionGate roles={["business_owner"]}>
+            <BusinessOwnerHome />
+          </SessionGate>
+        }
       />
 
       <Route
@@ -352,6 +365,15 @@ export default function AppRouter() {
         element={
           <SessionGate roles={["admin"]}>
             <AdminBusinessApplications />
+          </SessionGate>
+        }
+      />
+
+      <Route
+        path="/admin/profile-changes"
+        element={
+          <SessionGate roles={["admin"]}>
+            <AdminProfileChanges />
           </SessionGate>
         }
       />

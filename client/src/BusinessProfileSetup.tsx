@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { ApiError } from "./api/client";
 import { createBusiness, deleteBusiness, getMyBusiness, updateBusiness } from "./api/businesses";
+import { getProfileChange, requestProfileChange, type ProfileChange, type ProfileContact } from "./api/profile-changes";
 import { useSession } from "./auth/session";
 import AccountLinks from "./auth/AccountLinks";
+import ProfileChangeRequest from "./onboarding/ProfileChangeRequest";
 import type {
   Business,
   BusinessInput,
@@ -125,6 +127,7 @@ const emptyForm = {
 };
 
 type ProfileForm = typeof emptyForm;
+const reviewedFields = ["division", "district", "address", "contactPhone"] as const satisfies readonly (keyof ProfileContact)[];
 
 const toForm = (business: Business): ProfileForm => ({
   officialName: business.officialName,
@@ -142,6 +145,36 @@ const toForm = (business: Business): ProfileForm => ({
   businessEmail: business.businessEmail,
   contactPhone: business.contactPhone,
 });
+
+function BusinessDetails({ form, change }: { form: ProfileForm; change: ProfileChange | null }) {
+  const proposed = change?.status === 'pending' ? change.proposed : undefined;
+  const pendingAddress = proposed && (proposed.address || proposed.district || proposed.division)
+    ? [proposed.address ?? form.address, proposed.district ?? form.district, proposed.division ?? form.division].filter(Boolean).join(', ')
+    : undefined;
+  const details = [
+    ['Registered name', form.officialName],
+    ['Business type', businessTypes.find(option => option.value === form.businessType)?.label],
+    ['Sector', sectors.find(option => option.value === form.sector)?.label],
+    ['Business size', businessSizes.find(option => option.value === form.size)?.label],
+    ['Year established', form.establishedYear],
+    ['Employees', form.employeeCount],
+    ['Business email', form.businessEmail],
+    ['Business phone', form.contactPhone, proposed?.contactPhone],
+    ['Business address', [form.address, form.district, form.division].filter(Boolean).join(', '), pendingAddress],
+    ['Website', form.website],
+    ['Description', form.description],
+    ['Operating history', form.operatingHistory],
+  ];
+  return <dl className="mt-6 grid gap-x-8 gap-y-5 sm:grid-cols-2">
+    {details.filter(([, value, pending]) => value || pending).map(([label, value, pending]) => <div key={label} className="min-w-0">
+      <dt className="text-sm font-semibold text-[#526B82]">{label}</dt>
+      <dd className="mt-1 whitespace-pre-wrap break-words text-[#102A43]">
+        {value}
+        {pending && <span className="ml-2 text-sm font-medium text-amber-800">({pending} · awaiting review)</span>}
+      </dd>
+    </div>)}
+  </dl>;
+}
 
 const toInput = (form: ProfileForm): BusinessInput => ({
   officialName: form.officialName,
@@ -324,12 +357,19 @@ export default function BusinessProfileSetup() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [form, setForm] = useState<ProfileForm>(emptyForm);
+  const [savedForm, setSavedForm] = useState<ProfileForm>(emptyForm);
+  const [profileChange, setProfileChange] = useState<ProfileChange | null>(null);
+  const [reviewStatusError, setReviewStatusError] = useState("");
   const [businessId, setBusinessId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [verificationStatus, setVerificationStatus] = useState<Business['verificationStatus']>('draft');
-  const identityLocked = verificationStatus === 'pending' || verificationStatus === 'approved';
+  const approved = verificationStatus === 'approved';
+  const showOnboarding = !loading && !approved;
+  const identityLocked = verificationStatus === 'pending' || approved;
+  const contactLocked = verificationStatus === 'pending' || profileChange?.status === 'pending';
   const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
@@ -339,7 +379,9 @@ export default function BusinessProfileSetup() {
         if (controller.signal.aborted) return;
         setBusinessId(business?._id ?? null);
         setVerificationStatus(business?.verificationStatus ?? 'draft');
-        setForm(business ? toForm(business) : { ...emptyForm, businessEmail: user?.email ?? '', contactPhone: user?.phone ?? '' });
+        const loaded = business ? toForm(business) : { ...emptyForm, businessEmail: user?.email ?? '', contactPhone: user?.phone ?? '' };
+        setForm(loaded);
+        setSavedForm(loaded);
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
@@ -355,6 +397,17 @@ export default function BusinessProfileSetup() {
     return () => controller.abort();
   }, [user?.id, user?.email, user?.phone]);
 
+  useEffect(() => {
+    if (!businessId || !approved) return;
+    const controller = new AbortController();
+    getProfileChange(businessId, controller.signal).then(change => {
+      if (!controller.signal.aborted) setProfileChange(current => current ?? change);
+    }).catch(() => {
+      if (!controller.signal.aborted) setReviewStatusError("Could not load the status of your latest change.");
+    });
+    return () => controller.abort();
+  }, [businessId, approved]);
+
   const updateField = (field: keyof ProfileForm, value: string) => {
     setForm((current) => ({ ...current, [field]: value }));
     setFeedback(null);
@@ -368,12 +421,51 @@ export default function BusinessProfileSetup() {
     setFeedback(null);
     try {
       const input = toInput(form);
+      const changes: Partial<BusinessInput> = { ...input };
+      if (identityLocked) {
+        for (const field of ['officialName', 'businessType', 'sector', ...reviewedFields] as const) {
+          delete changes[field];
+        }
+      }
+      if (businessId && approved) {
+        const previous = toInput(savedForm);
+        for (const field of Object.keys(changes) as (keyof BusinessInput)[]) {
+          if (input[field] === previous[field]) delete changes[field];
+        }
+        const proposed: Partial<ProfileContact> = {};
+        for (const field of reviewedFields) {
+          const value = input[field].trim();
+          const oldValue = previous[field].trim();
+          const changed = field === 'contactPhone'
+            ? value.replace(/[\s-]/g, '') !== oldValue.replace(/[\s-]/g, '')
+            : value !== oldValue;
+          if (changed) proposed[field] = value;
+        }
+        if (Object.keys(proposed).length) {
+          const change = await requestProfileChange(businessId, { ...proposed, profileUpdates: changes });
+          const current = change.business ? toForm(change.business) : savedForm;
+          setProfileChange(change);
+          setReviewStatusError("");
+          setSavedForm(current);
+          setForm(current);
+          setEditing(false);
+          setFeedback({ tone: "success", text: "Your address or phone changes are awaiting administrator approval." });
+          return;
+        }
+        if (!Object.keys(changes).length) {
+          setForm(savedForm);
+          setEditing(false);
+          return;
+        }
+      }
       const saved = businessId
-        ? await updateBusiness(businessId, input)
+        ? await updateBusiness(businessId, changes)
         : await createBusiness(input);
       setBusinessId(saved._id);
       setVerificationStatus(saved.verificationStatus);
       setForm(toForm(saved));
+      setSavedForm(toForm(saved));
+      setEditing(false);
       setFeedback({
         tone: "success",
         text: `Business profile for ${saved.officialName} has been saved.`,
@@ -466,22 +558,22 @@ export default function BusinessProfileSetup() {
       <main>
         <section className="border-b border-[#E3EAF0] bg-white">
           <div className="page-container py-10 text-center sm:py-12">
-            <p className="text-[11px] font-bold uppercase tracking-[.14em] text-[#059669]">
+            {showOnboarding && <p className="text-[11px] font-bold uppercase tracking-[.14em] text-[#059669]">
               Business owner onboarding
-            </p>
+            </p>}
             <h1 className="mt-3 text-[36px] font-bold leading-tight tracking-[-0.045em] text-[#102A43] sm:text-[44px]">
-              Tell Us About Your Business
+              {showOnboarding ? 'Tell Us About Your Business' : 'Profile'}
             </h1>
-            <p className="mx-auto mt-4 max-w-[700px] text-[15px] leading-7 text-[#526B82]">
+            {showOnboarding && <p className="mx-auto mt-4 max-w-[700px] text-[15px] leading-7 text-[#526B82]">
               Provide some details about your business so we can understand its background and
               operations.
-            </p>
+            </p>}
           </div>
         </section>
 
         <section className="py-10 sm:py-14">
           <div className="page-container">
-            <div className="mb-8 grid grid-cols-4 overflow-hidden rounded-2xl border border-[#DCE5EB] bg-white shadow-[0_6px_22px_rgba(16,42,67,.05)] lg:hidden">
+            {showOnboarding && <div className="mb-8 grid grid-cols-4 overflow-hidden rounded-2xl border border-[#DCE5EB] bg-white shadow-[0_6px_22px_rgba(16,42,67,.05)] lg:hidden">
               {steps.map((step) => (
                 <div
                   key={step.number}
@@ -511,14 +603,18 @@ export default function BusinessProfileSetup() {
                   </p>
                 </div>
               ))}
-            </div>
+            </div>}
 
-            {verificationStatus === 'approved' && <section className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#BDE8D9] bg-[#ECFDF5] p-5">
-              <p className="text-sm font-semibold text-[#047857]">Your business is approved. You can now create a campaign.</p>
-              <a href="/business/campaigns/new" className="rounded-xl bg-[#059669] px-5 py-3 text-sm font-bold text-white hover:bg-[#047857]">Create campaign</a>
+            {businessId && user && <section className="mb-6 rounded-[24px] border border-[#DCE5EB] bg-white p-6 sm:p-9" aria-labelledby="account-details">
+              <h2 id="account-details" className="text-2xl font-bold">Account details</h2>
+              <dl className="mt-4 grid gap-4 break-words sm:grid-cols-3">
+                <div className="min-w-0"><dt className="text-sm font-semibold text-[#526B82]">Name</dt><dd className="mt-1">{user.displayName}</dd></div>
+                <div className="min-w-0"><dt className="text-sm font-semibold text-[#526B82]">Sign-in email</dt><dd className="mt-1">{user.email}</dd></div>
+                {user.phone && <div className="min-w-0"><dt className="text-sm font-semibold text-[#526B82]">Account phone</dt><dd className="mt-1">{user.phone}</dd></div>}
+              </dl>
             </section>}
-            <div className="grid overflow-hidden rounded-[24px] border border-[#DCE5EB] bg-white shadow-[0_18px_50px_rgba(16,42,67,.09)] lg:grid-cols-[360px_1fr]">
-              <aside className="hidden bg-[#102A43] p-10 text-white lg:block">
+            <div className={`grid overflow-hidden rounded-[24px] border border-[#DCE5EB] bg-white shadow-[0_18px_50px_rgba(16,42,67,.09)] ${showOnboarding ? 'lg:grid-cols-[360px_1fr]' : ''}`}>
+              {showOnboarding && <aside className="hidden bg-[#102A43] p-10 text-white lg:block">
                 <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#5EE0B5]">
                   Application steps
                 </p>
@@ -555,25 +651,32 @@ export default function BusinessProfileSetup() {
                     </div>
                   ))}
                 </div>
-              </aside>
+              </aside>}
 
               <div className="p-6 sm:p-9 lg:p-12">
                 <div className="flex flex-col justify-between gap-3 border-b border-[#E3EAF0] pb-6 sm:flex-row sm:items-end">
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-[.12em] text-[#059669]">
+                    {showOnboarding && <p className="text-[10px] font-bold uppercase tracking-[.12em] text-[#059669]">
                       Step 2 of 4
-                    </p>
+                    </p>}
                     <h2 className="mt-2 text-2xl font-bold tracking-[-0.03em] text-[#102A43]">
-                      Business Profile
+                      {approved ? 'Business Details' : 'Business Profile'}
                     </h2>
                   </div>
-                  <p className="text-[11px] text-[#829AB1]">
+                  {approved && !editing ? <button type="button" onClick={() => { setEditing(true); setFeedback(null); }} className="rounded-xl bg-[#047857] px-4 py-2 text-sm font-bold text-white">Edit business details</button> : <p className="text-[11px] text-[#829AB1]">
                     Fields marked optional may be skipped
-                  </p>
+                  </p>}
                 </div>
 
-                <form onSubmit={saveProfile} className="mt-7" aria-busy={loading || saving}>
+                {approved && !editing ? <>
+                  {feedback && <p role="status" className="mt-4 text-sm font-semibold text-[#047857]">{feedback.text}</p>}
+                  <BusinessDetails form={savedForm} change={profileChange} />
+                </> : <form onSubmit={saveProfile} className="mt-7" aria-busy={loading || saving}>
                   {identityLocked && <p className="mb-5 rounded-xl bg-amber-50 p-4 text-xs leading-6 text-amber-800">Business name, type and sector are locked while your business is pending review or approved.</p>}
+                  {approved && <p className="mb-5 text-sm text-[#526B82]">{contactLocked
+                    ? 'A change is awaiting administrator review.'
+                    : 'Address and phone edits take effect after administrator approval.'}</p>}
+                  {verificationStatus === 'pending' && <p className="mb-5 text-sm text-[#526B82]">Your address and phone are locked while your application is under review.</p>}
                   {loadFailed && <p role="alert" className="mb-5 text-sm text-red-700">Your profile could not be loaded. <button type="button" onClick={() => window.location.reload()} className="font-bold underline">Reload to try again</button></p>}
                   {loading && (
                     <p className="mb-5 text-xs font-semibold text-[#526B82]" role="status">
@@ -634,6 +737,7 @@ export default function BusinessProfileSetup() {
                       <div className="grid gap-x-5 gap-y-5 sm:grid-cols-2">
                         <TextField
                           id="division"
+                          disabled={contactLocked}
                           label="Division"
                           placeholder="For example, Dhaka"
                           value={form.division}
@@ -641,6 +745,7 @@ export default function BusinessProfileSetup() {
                         />
                         <TextField
                           id="district"
+                          disabled={contactLocked}
                           label="District"
                           placeholder="Enter the district"
                           value={form.district}
@@ -649,6 +754,7 @@ export default function BusinessProfileSetup() {
                         <div className="sm:col-span-2">
                           <TextField
                             id="detailed-address"
+                            disabled={contactLocked}
                             label="Detailed Address"
                             placeholder="Street, area, postal code"
                             value={form.address}
@@ -722,6 +828,7 @@ export default function BusinessProfileSetup() {
                     />
                     <TextField
                       id="business-contact-phone"
+                      disabled={contactLocked}
                       label="Business Contact Phone Number"
                       type="tel"
                       placeholder="+880 1XXX-XXXXXX"
@@ -731,12 +838,12 @@ export default function BusinessProfileSetup() {
                     />
                   </fieldset>
 
-                  <div className="mt-7 rounded-xl border border-[#DCE7ED] bg-[#F8FAFC] px-4 py-3.5">
+                  {showOnboarding && <div className="mt-7 rounded-xl border border-[#DCE7ED] bg-[#F8FAFC] px-4 py-3.5">
                     <p className="text-xs leading-5 text-[#526B82]">
                       Your business information will be reviewed before you can publish an
                       investment campaign. FundTogether is a simulated investment platform.
                     </p>
-                  </div>
+                  </div>}
 
                   {feedback && (
                     <div
@@ -760,12 +867,12 @@ export default function BusinessProfileSetup() {
                   )}
 
                   <div className="mt-7 flex flex-col-reverse justify-between gap-3 border-t border-[#E3EAF0] pt-6 sm:flex-row">
-                    <a
+                    {approved ? <button type="button" disabled={saving} onClick={() => { setForm(savedForm); setFeedback(null); setEditing(false); }} className="rounded-xl border border-[#CBD5E1] px-6 py-3 text-sm font-bold">Cancel</button> : <a
                       href="/business/review-status"
                       className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-6 text-sm font-bold text-[#102A43] transition hover:bg-[#F8FAFC]"
                     >
                       <ArrowLeft /> Back
-                    </a>
+                    </a>}
                     <button
                       type="submit"
                       disabled={loading || saving || loadFailed}
@@ -775,7 +882,7 @@ export default function BusinessProfileSetup() {
                       <ArrowRight />
                     </button>
                   </div>
-                  {businessId && <a href={verificationStatus === 'approved' ? '/business/campaigns/new' : '/business/documents'} className="mt-5 inline-flex text-sm font-bold text-[#047857]">{verificationStatus === 'approved' ? 'Create campaign →' : 'Continue to Documents →'}</a>}
+                  {businessId && !approved && <a href="/business/documents" className="mt-5 inline-flex text-sm font-bold text-[#047857]">Continue to Documents →</a>}
                   {businessId && verificationStatus === 'draft' && <div className="mt-6 border-t border-[#E3EAF0] pt-5 text-sm">
                     {confirmDelete ? <>
                       <p>Delete this draft business profile? You will need to create a new profile to apply again.</p>
@@ -785,9 +892,11 @@ export default function BusinessProfileSetup() {
                       </div>
                     </> : <button type="button" disabled={saving || loading || loadFailed} onClick={() => setConfirmDelete(true)} className="font-semibold text-red-700 disabled:opacity-50">Delete draft profile</button>}
                   </div>}
-                </form>
+                </form>}
               </div>
             </div>
+            {approved && businessId && <ProfileChangeRequest key={businessId} businessId={businessId} change={profileChange}
+              reviewStatusError={reviewStatusError} onChange={change => { setProfileChange(change); setReviewStatusError(""); }} />}
           </div>
         </section>
       </main>

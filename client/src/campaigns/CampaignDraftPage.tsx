@@ -257,7 +257,7 @@ export default function CampaignDraftPage() {
 
   const result = state?.requestKey === requestKey ? state : undefined;
   return (
-    <OnboardingLayout title={id ? 'Campaign details' : 'Create campaign'} description="Set the funding target and unit price for your virtual campaign." step={4}>
+    <OnboardingLayout title={id ? 'Campaign details' : 'Create campaign'} description="Set the funding target and unit price for your virtual campaign.">
       {!result && <p role="status" className="rounded-3xl border border-[#DCE5EB] bg-white p-6 text-sm">Loading campaign…</p>}
       {result?.error && <div role="alert" className="rounded-3xl border border-[#F3C7C7] bg-white p-6 text-sm text-red-800">
         <p>{result.error}</p>

@@ -73,7 +73,7 @@ export default function DocumentUpload() {
   }
 
   return (
-    <OnboardingLayout title="Verify Your Business" description="Upload your business documents, then submit your application for review. Use sample documents for course demonstrations." step={3} campaignReady={approved}>
+    <OnboardingLayout title={approved ? 'Verification documents' : 'Verify Your Business'} description={approved ? 'View the documents on file for your business.' : 'Upload your business documents, then submit your application for review. Use sample documents for course demonstrations.'} step={3} campaignReady={approved}>
       {loading && !data && <p role="status" className="rounded-2xl bg-white p-8">Loading your saved documents…</p>}
       {error && <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">{error}<button onClick={() => void reload()} className="ml-3 underline">Try again</button></div>}
       {!loading && !error && !data && <div className="rounded-2xl bg-white p-8"><h2 className="text-xl font-bold">Save your business profile first</h2><a href="/business/profile" className="mt-5 inline-block rounded-xl bg-[#059669] px-5 py-3 text-sm font-bold text-white">Set up Business Profile →</a></div>}
@@ -84,6 +84,7 @@ export default function DocumentUpload() {
           {approved ? <div className="mt-4">
             <p className="text-sm text-[#047857]">Your documents and business are approved.</p>
             <Link to="/business/campaigns/new" className="mt-4 inline-block rounded-xl bg-[#059669] px-5 py-3 text-sm font-bold text-white hover:bg-[#047857]">Create campaign</Link>
+            <Link to="/business/profile#verification-details" className="ml-4 mt-4 inline-block text-sm font-bold text-[#047857] underline">Request a document replacement</Link>
           </div> : locked && <p className="mt-3 text-sm text-[#9A6700]">Your application is under review. <a href="/business/review-status" className="font-bold underline">View application status</a></p>}
         </div>
         <fieldset disabled={!!busy || locked || loading} className="grid gap-5 sm:grid-cols-2">

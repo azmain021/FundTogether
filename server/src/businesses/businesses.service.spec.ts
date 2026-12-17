@@ -58,12 +58,23 @@ describe('BusinessesService', () => {
     ).rejects.toThrow(ConflictException);
   });
 
-  it('still allows contact details to change after approval', async () => {
-    stored = makeBusiness({ verificationStatus: VerificationStatus.Approved });
+  it('still allows business email to change after approval', async () => {
+    stored = makeBusiness({ verificationStatus: VerificationStatus.Approved, contactPhone: '01712345678' });
     const updated = await service.update(stored._id as Types.ObjectId, {
-      contactPhone: '01712345678',
+      contactPhone: '01712345678', businessEmail: 'new@example.com',
     }, owner);
     expect(updated.contactPhone).toBe('01712345678');
+    expect(updated.businessEmail).toBe('new@example.com');
+  });
+
+  it.each([
+    { division: 'Chattogram' },
+    { district: 'Cumilla' },
+    { address: '10 New Street' },
+    { contactPhone: '01812345678' },
+  ])('requires approval for a direct edit to %o', async (changes) => {
+    stored = makeBusiness({ verificationStatus: VerificationStatus.Approved });
+    await expect(service.update(stored._id as Types.ObjectId, changes, owner)).rejects.toThrow(ConflictException);
   });
 
   it('only deletes draft businesses', async () => {

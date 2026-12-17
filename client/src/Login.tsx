@@ -21,7 +21,7 @@ export default function Login({ next = '' }: { next?: string }) {
       const user = await login({ email, password });
       signalNotificationSessionChanged();
       // Only known application paths are accepted as return destinations.
-      const allowed = ['/marketplace', '/campaigns/shobuj-bazar', '/business/profile', '/business/documents', '/business/review-status', '/investor', '/admin', '/account/security', '/notifications'];
+      const allowed = ['/marketplace', '/campaigns/shobuj-bazar', '/business', '/business/profile', '/business/documents', '/business/review-status', '/investor', '/admin', '/account/security', '/notifications'];
       const nextPath = next.split('?')[0];
       const campaignPath = user.role === 'business_owner' && (
         nextPath === '/business/analytics' || nextPath === '/business/campaigns' ||
@@ -50,7 +50,7 @@ export default function Login({ next = '' }: { next?: string }) {
           <h1 className="mt-3 text-3xl font-bold">Log in to your account</h1>
           <p className="mt-3 text-sm leading-6 text-[#526B82]">{next ? 'Log in to continue to this page.' : 'Use the email and password you registered with.'}</p>
           {new URLSearchParams(window.location.search).get('registered') === '1' && <p role="status" className="mt-5 rounded-xl bg-[#ECFDF5] p-4 text-sm text-[#047857]">Account created. You can now log in.</p>}
-          {new URLSearchParams(window.location.search).get('reset') === '1' && <p role="status" className="mt-5 rounded-xl bg-[#ECFDF5] p-4 text-sm text-[#047857]">Password updated. Log in with your new password, then generate a new recovery code in Security.</p>}
+          {new URLSearchParams(window.location.search).get('reset') === '1' && <p role="status" className="mt-5 rounded-xl bg-[#ECFDF5] p-4 text-sm text-[#047857]">Password updated. Log in with your new password, then <a href="/account/security" className="font-semibold underline">generate a new recovery code</a>.</p>}
           <form onSubmit={submit} className="mt-7 space-y-5" aria-busy={saving}>
             <fieldset disabled={saving} className="space-y-5">
               <label className="block text-sm font-semibold" htmlFor="login-email">Email address

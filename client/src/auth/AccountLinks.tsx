@@ -44,11 +44,11 @@ export default function AccountLinks({ mobile = false }: { mobile?: boolean }) {
         <>
           <NotificationBell mobile={mobile} />
           <a
-            href={accountHome[user.role]}
+            href={user.role === "business_owner" ? "/business/profile" : accountHome[user.role]}
             className="text-sm font-semibold text-[#047857]"
           >
             {user.role === "business_owner"
-              ? "Business Profile"
+              ? "Profile"
               : user.displayName}
           </a>
 
@@ -78,13 +78,6 @@ export default function AccountLinks({ mobile = false }: { mobile?: boolean }) {
               My Watchlist
             </a>
           )}
-
-          <a
-            href="/account/security"
-            className="text-sm font-semibold text-[#334E68]"
-          >
-            Security
-          </a>
 
           <button
             type="button"

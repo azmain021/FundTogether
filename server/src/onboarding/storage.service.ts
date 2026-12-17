@@ -5,6 +5,11 @@ import { mkdir, open, unlink, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { MAX_DOCUMENT_BYTES, UploadedDocument } from './document-types';
 
+export function documentFileName(name: string, mimeType: string) {
+  return name.split(/[\\/]/).pop()?.replace(/[\x00-\x1f\x7f]/g, '').slice(0, 180)
+    || `document.${mimeType === 'application/pdf' ? 'pdf' : 'image'}`;
+}
+
 // # File validation
 export function validateDocument(file: UploadedDocument | undefined): { extension: string; mimeType: string } {
   if (!file?.buffer?.length) throw new BadRequestException('Choose a non-empty document');

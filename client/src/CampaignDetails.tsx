@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useSession } from "./auth/session";
 
 type IconProps = { className?: string };
 
@@ -172,6 +173,8 @@ function SectionCard({
 }
 
 export default function CampaignDetails() {
+  const { user, loading, error } = useSession();
+  const showFunding = !loading && !error && (!user || user.role === "business_owner");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [contribution, setContribution] = useState("5000");
   const [confirmation, setConfirmation] = useState("");
@@ -591,7 +594,7 @@ export default function CampaignDetails() {
               </p>
             </div>
             {[
-              ["Platform", ["Explore", "How It Works", "Raise Funding"]],
+              ["Platform", ["Explore", "How It Works", ...(showFunding ? ["Raise Funding"] : [])]],
               ["Company", ["About Us", "Our Approach", "Contact"]],
               ["Legal", ["Privacy", "Terms", "Risk Information"]],
             ].map(([heading, links]) => (
@@ -601,7 +604,7 @@ export default function CampaignDetails() {
                   {(links as string[]).map((link) => (
                     <li key={link}>
                       <a
-                        href="#simulation-notice"
+                        href={link === "Explore" ? "/marketplace" : link === "Raise Funding" ? "/#raise-funding" : "#simulation-notice"}
                         className="text-sm transition-colors hover:text-white"
                       >
                         {link}

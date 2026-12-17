@@ -193,7 +193,6 @@ function ApplicationDetail({ id }: { id: string }) {
   const awaitingDecision = data && ['submitted', 'under_review'].includes(data.application.status);
 
   return <section className="mt-6 rounded-3xl border border-[#DCE5EB] bg-white p-5 sm:p-7">
-    <Link to={queuePath} className="text-sm font-bold text-[#047857]">← Back to application queue</Link>
     {loading && <p role="status" className="mt-5 text-sm text-[#526B82]">Loading application…</p>}
     {error && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}<button onClick={() => void load()} className="ml-3 font-bold underline">Try again</button></p>}
     {notice && <p role="status" className="mt-5 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</p>}
@@ -272,7 +271,11 @@ export default function AdminBusinessApplications() {
       <Link to="/admin" className="text-xl font-bold">Fund<span className="text-[#059669]">Together</span></Link><AccountLinks />
     </div></header>
     <main className="page-container py-10 sm:py-14">
+      <Link to={id ? queuePath : '/admin'} className="mb-4 inline-flex text-sm font-bold text-[#047857] hover:underline">
+        {id ? '← Back to application queue' : '← Back to administrator account'}
+      </Link>
       <h1 className="text-3xl font-bold tracking-tight">{id ? 'Review business application' : 'Business application review queue'}</h1>
+      {!id && <a href="/admin/profile-changes" className="mt-3 inline-flex text-sm font-semibold text-[#047857] underline">Review profile change requests</a>}
       {!id && <section className="mt-6 rounded-3xl border border-[#DCE5EB] bg-white p-5 sm:p-7">
         {/* # Application queue filters */}
         <label className="mb-6 block text-sm font-semibold">Application status

@@ -1,5 +1,6 @@
+import { useEffect, useRef } from 'react';
 import { documentDownloadUrl } from '../api/onboarding';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { DOCUMENT_OPTIONS, statusLabel } from './document-options';
 import OnboardingLayout from './OnboardingLayout';
 import { useRegistration } from './use-registration';
@@ -7,11 +8,21 @@ import { useRegistration } from './use-registration';
 // # Application status
 export default function RegistrationStatus() {
   const { data, loading, error, reload } = useRegistration();
+  const navigate = useNavigate();
+  const wasPending = useRef(false);
+  const verificationStatus = data?.business.verificationStatus;
   const application = data?.application;
-  const status = application?.status ?? 'not_submitted';
+  const approved = verificationStatus === 'approved';
+  const status = approved ? 'approved' : application?.status ?? 'not_submitted';
   const current = data?.documents.filter(document => document.isCurrent) ?? [];
   const canEdit = !!data && ['draft', 'rejected', 'changes_requested'].includes(data.business.verificationStatus);
-  const approved = data?.business.verificationStatus === 'approved';
+
+  useEffect(() => {
+    const justApproved = wasPending.current && verificationStatus === 'approved';
+    wasPending.current = verificationStatus === 'pending';
+    if (justApproved) void navigate('/business/campaigns', { replace: true });
+  }, [navigate, verificationStatus]);
+
   return (
     <OnboardingLayout title="Your Business Application" description="View your saved registration, supporting documents and current application status." step={3} campaignReady={approved}>
       {loading && <p role="status" className="mb-5 rounded-xl bg-white p-5">Refreshing application status…</p>}

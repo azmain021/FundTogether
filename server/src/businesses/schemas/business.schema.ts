@@ -7,6 +7,7 @@ import {
   VerificationStatus,
 } from '../../common/enums';
 import { User } from '../../users/schemas/user.schema';
+import { ProfileChange, ProfileChangeSchema } from './profile-change.schema';
 
 // # Business database model
 @Schema({ collection: 'businesses', timestamps: true, versionKey: false })
@@ -76,6 +77,9 @@ export class Business {
 
   @Prop({ type: Date, default: null })
   deletedAt?: Date | null;
+
+  @Prop({ type: ProfileChangeSchema, select: false })
+  profileChange?: ProfileChange;
 }
 
 export type BusinessDocument = HydratedDocument<Business>;

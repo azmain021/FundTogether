@@ -174,6 +174,9 @@ export default function AdminCampaignReview() {
         </div>
       </header>
       <main className="page-container py-10 sm:py-14">
+        <Link to={id ? `${queuePath}?status=${selected}` : '/admin'} className="mb-4 inline-flex text-sm font-bold text-[#047857] hover:underline">
+          {id ? '← Back to campaigns' : '← Back to administrator account'}
+        </Link>
         <h1 className="text-3xl font-bold tracking-tight">{id ? 'Campaign details' : 'Campaigns'}</h1>
         <section className="mt-6 rounded-3xl border border-[#DCE5EB] bg-white p-5 sm:p-7">
           {!id && <div className="mb-4">
@@ -189,7 +192,6 @@ export default function AdminCampaignReview() {
             {current.error}{' '}<button type="button" onClick={() => setRetry(value => value + 1)} className="font-bold underline">Try again</button>
           </p>}
           {current?.campaign && id && <>
-            <Link to={`${queuePath}?status=${selected}`} className="text-sm font-bold text-[#047857]">Back to campaigns</Link>
             {changedId === id && <p role="status" className="mb-4 rounded-md bg-canvas p-3 text-sm text-ink">The campaign changed. The latest record is shown below.</p>}
             <AuditRecordTabs key={id} target={{ type: 'campaign', id, label: 'Campaign' }}>
               <ReviewDetails key={key} campaign={current.campaign} onConflict={reloadAfterConflict} />
