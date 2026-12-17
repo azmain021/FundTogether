@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { listWatchlist, removeFromWatchlist } from "../api/watchlists";
 import type { WatchlistItem } from "../api/types";
-import AccountLinks from "../auth/AccountLinks";
+import SiteHeader from '../layout/SiteHeader';
 import { campaignStatusLabels, fundingPercent } from "../campaigns/campaign-display";
 import { formatTaka } from "../wallet/format-taka";
 
@@ -90,27 +90,20 @@ export default function WatchlistPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F6F9FB] text-[#102A43]">
-      <header className="border-b border-[#DCE5EB] bg-white">
-        <div className="page-container flex min-h-16 flex-wrap items-center justify-between gap-4 py-3">
-          <Link to="/" className="text-xl font-bold">
-            Fund<span className="text-[#059669]">Together</span>
-          </Link>
-          <AccountLinks />
-        </div>
-      </header>
+    <div className="min-h-screen bg-canvas text-ink">
+      <SiteHeader />
 
-      <main className="page-container py-10">
+      <main id="main-content" tabIndex={-1} className="page-container py-10">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <Link
               to="/marketplace"
-              className="text-sm font-semibold text-[#047857]"
+              className="text-sm font-semibold text-primary"
             >
               Back to marketplace
             </Link>
-            <h1 className="mt-3 text-3xl font-bold">My Watchlist</h1>
-            <p className="mt-2 text-sm text-[#526B82]">
+            <h1 className="mt-3 capital-heading">My Watchlist</h1>
+            <p className="mt-2 text-sm text-muted">
               Saved campaigns always show their current status and funding progress.
             </p>
           </div>
@@ -125,7 +118,7 @@ export default function WatchlistPage() {
         </div>
 
         {loading && (
-          <p role="status" className="mt-8 text-sm text-[#526B82]">
+          <p role="status" className="mt-8 text-sm text-muted">
             Loading your watchlist…
           </p>
         )}
@@ -166,16 +159,16 @@ export default function WatchlistPage() {
               return (
                 <article
                   key={item._id}
-                  className="rounded-2xl border border-[#DCE5EB] bg-white p-6"
+                  className="rounded-2xl border border-divider bg-white p-6"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                      <p className="text-xs font-bold uppercase tracking-wide text-[#047857]">
+                      <p className="text-xs font-bold uppercase tracking-wide text-primary">
                         {campaignStatusLabels[campaign.status]}
                       </p>
                       <h2 className="mt-2 text-xl font-bold">{campaign.title}</h2>
                       {campaign.businessSnapshot && (
-                        <p className="mt-1 text-sm text-[#526B82]">
+                        <p className="mt-1 text-sm text-muted">
                           {campaign.businessSnapshot.name} ·{" "}
                           {campaign.businessSnapshot.district}
                         </p>
@@ -207,7 +200,7 @@ export default function WatchlistPage() {
                     </div>
                     <div>
                       <p className="text-xs text-[#627D98]">Funding progress</p>
-                      <p className="mt-1 font-bold text-[#047857]">
+                      <p className="mt-1 font-bold text-primary">
                         {progress}%
                       </p>
                     </div>
@@ -222,7 +215,7 @@ export default function WatchlistPage() {
                     {publicCampaign && (
                       <Link
                         to={`/campaigns/${campaign._id}`}
-                        className="text-sm font-bold text-[#047857]"
+                        className="text-sm font-bold text-primary"
                       >
                         View campaign
                       </Link>

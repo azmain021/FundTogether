@@ -148,7 +148,7 @@ export default function AnalyticsInsightsView({ businessId, filters, aiAvailable
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 id="ai-insights" className="text-xl font-semibold">AI insights</h2>
-          <p className="mt-2 text-sm text-muted">AI-generated explanation of simulated data.</p>
+          <p className="mt-2 text-sm text-muted">AI-generated explanation of campaign data.</p>
           <p className="mt-1 text-sm text-muted">New reports use the selected dates and campaign. Up to five attempts each day for your business.</p>
         </div>
         <button type="button" className={analyticsButton} onClick={() => void generate()} disabled={generation.pending || !hasCampaigns || !aiAvailable}>

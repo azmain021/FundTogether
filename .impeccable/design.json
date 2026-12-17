@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-17T18:24:04.741Z",
+  "title": "Design System: FundTogether",
+  "extensions": {
+    "motion": [
+      {
+        "name": "opening-reveal",
+        "value": "760ms cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "Reveal the illustrated storefront once on entry."
+      },
+      {
+        "name": "funding-change",
+        "value": "360ms cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "Move a funding or unit fill to its new proportion."
+      },
+      {
+        "name": "confirmation-entry",
+        "value": "280ms cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "Settle the open purchase dialog."
+      },
+      {
+        "name": "budget-allocation-change",
+        "value": "340ms cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "Move all budget segments together as the virtual total changes. Apply the selected value immediately in reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "comparison rows",
+        "value": "760px"
+      },
+      {
+        "name": "compact header",
+        "value": "53em of container width"
+      },
+      {
+        "name": "overlapping hero stage",
+        "value": "960px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary action",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Equal primary entry paths on the homepage.",
+      "html": "<button class=\"ds-capital-button ds-capital-action\">Explore campaigns</button>",
+      "css": ".ds-capital-button {\n    display: inline-flex;\n    min-height: 44px;\n    align-items: center;\n    justify-content: center;\n    gap: .5rem;\n    border: 1px solid var(--color-capital-control);\n    border-radius: 7px;\n    padding: .6rem .85rem;\n    background: var(--color-capital-paper);\n    color: var(--color-ink);\n    font-size: .875rem;\n    font-weight: 700;\n    line-height: 1.18;\n    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;\n  }\n.ds-capital-action {\n    min-height: 50px;\n    justify-content: space-between;\n    border-color: var(--color-primary);\n    background: var(--color-primary);\n    color: white;\n  }\n.ds-capital-action:hover {\n    border-color: var(--color-ink);\n    background: var(--color-ink);\n    color: white;\n  }\n.ds-capital-action::after {\n    width: .5rem;\n    height: .5rem;\n    flex: none;\n    margin-inline-end: 3px;\n    transform: rotate(45deg);\n    border-block-start: 2px solid currentColor;\n    border-inline-end: 2px solid currentColor;\n    content: \"\";\n    transition: transform 180ms var(--capital-ease);\n  }\n:where(button, input, a):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }"
+    },
+    {
+      "name": "Secondary button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "A supporting form or navigation action.",
+      "html": "<button class=\"ds-capital-button\">Close</button>",
+      "css": ".ds-capital-button {\n    display: inline-flex;\n    min-height: 44px;\n    align-items: center;\n    justify-content: center;\n    gap: .5rem;\n    border: 1px solid var(--color-capital-control);\n    border-radius: 7px;\n    padding: .6rem .85rem;\n    background: var(--color-capital-paper);\n    color: var(--color-ink);\n    font-size: .875rem;\n    font-weight: 700;\n    line-height: 1.18;\n    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;\n  }\n.ds-capital-button:hover {\n    border-color: var(--color-primary);\n    background: var(--color-capital-quiet);\n    color: var(--color-primary);\n  }\n:where(button, input, a):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }"
+    },
+    {
+      "name": "Record search",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "The shared visible-label field.",
+      "html": "<label>Search campaigns <input class=\"ds-capital-field\" type=\"search\" placeholder=\"Campaign or business\"></label>",
+      "css": ".ds-capital-field { display: block; width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--color-capital-control); border-radius: 7px; padding: .55rem .75rem; background-color: white; color: var(--color-ink); font-weight: 400; }\n.ds-capital-field::placeholder { color: var(--color-muted); }\n:where(button, input, a):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }"
+    },
+    {
+      "name": "Workspace navigation",
+      "kind": "nav",
+      "description": "Role destinations and their current-page state.",
+      "html": "<nav class=\"ds-workspace-nav\"><a href=\"#\" class=\"ds-workspace-nav-link\" aria-current=\"page\">Portfolio</a></nav>",
+      "css": ".ds-workspace-nav { border-top: 1px solid var(--color-divider); background: var(--color-capital-quiet); }\n.ds-workspace-nav-link {\n    display: inline-flex;\n    min-height: 44px;\n    align-items: center;\n    border-bottom: 2px solid transparent;\n    color: var(--color-muted);\n    font-size: .875rem;\n    font-weight: 680;\n  }\n.ds-workspace-nav-link:is(:hover, [aria-current=\"page\"]) { border-color: var(--color-primary); color: var(--color-primary); }\n:where(button, input, a):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }"
+    },
+    {
+      "name": "Campaign status",
+      "kind": "chip",
+      "description": "A compact, text-labeled campaign state.",
+      "html": "<span class=\"ds-market-status\">Active</span>",
+      "css": ".ds-market-status { border-radius: 4px; padding: .14rem .45rem; background: var(--color-capital-quiet); color: var(--color-primary); font-weight: 700; }\n:where(button, input, a):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }"
+    },
+    {
+      "name": "Funding bar",
+      "kind": "custom",
+      "description": "Show the visual proportion together with a readable value.",
+      "html": "<p>68.4% funded</p><div class=\"ds-capital-bar\"><div class=\"ds-capital-bar-fill\" style=\"transform:scaleX(.684)\"></div></div>",
+      "css": ".ds-capital-bar { overflow: hidden; height: .5rem; border-radius: 2px; background: var(--color-divider); }\n.ds-capital-bar-fill {\n    height: 100%;\n    transform-origin: left center;\n    background: var(--color-capital-teal);\n    transition: transform 360ms cubic-bezier(.16, 1, .3, 1);\n  }\n:where(button, input, a):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "A light funding workshop",
+    "overview": "A warm site for exploring how local businesses are funded. The illustrated shop and funding ticket show how virtual units translate to budget allocations. Role workspaces use the same type and controls in ledgers and review records.",
+    "keyCharacteristics": [
+      "Warm paper and forest green",
+      "A golden photographic stage",
+      "Aligned virtual taka figures"
+    ],
+    "rules": [
+      {
+        "name": "Equal entry paths",
+        "body": "Give both audiences equally prominent homepage actions.",
+        "section": "layout"
+      },
+      {
+        "name": "Readable funding",
+        "body": "Keep a visible number beside every funding mark and preserve the state when motion is reduced.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Identify the sample as fictional.",
+      "Use data motion to clarify an action or comparison."
+    ],
+    "donts": [
+      "Avoid decorative charts and implied real-money outcomes."
+    ]
+  }
+}

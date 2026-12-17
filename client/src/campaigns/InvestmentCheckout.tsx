@@ -9,7 +9,7 @@ import { getWallet } from '../api/wallet';
 import { formatTaka } from '../wallet/format-taka';
 
 type Attempt = { units: number; idempotencyKey: string };
-const primary = 'rounded-xl bg-[#047857] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#065F46] disabled:opacity-50';
+const primary = 'capital-button capital-action';
 
 function savedAttempt(key: string): Attempt | undefined {
   try {
@@ -125,9 +125,8 @@ export default function InvestmentCheckout({ campaign, investorId, onRefresh }: 
   }
 
   return (
-    <aside className="rounded-2xl border border-[#DCE5EB] bg-white p-6">
+    <aside id="campaign-checkout" tabIndex={-1} className="rounded-xl border border-divider bg-capital-quiet p-5 sm:p-6">
       <h2 className="text-xl font-bold">{canBuy ? 'Buy virtual units' : 'Campaign purchases'}</h2>
-      {canBuy && <p className="mt-1 text-sm text-[#526B82]">Simulated purchase using your virtual wallet.</p>}
       {walletBalance !== undefined && (
         <p className="mt-4 text-sm font-semibold" data-testid="checkout-wallet-balance">Available balance {formatTaka(walletBalance)}</p>
       )}
@@ -141,9 +140,11 @@ export default function InvestmentCheckout({ campaign, investorId, onRefresh }: 
             <>
               <label htmlFor="investment-units" className="block text-sm font-semibold">Units</label>
               <input id="investment-units" type="number" min={1} max={maxUnits} step={1} required
-                className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2"
+                aria-invalid={!validQuantity} aria-describedby={!validQuantity ? 'unit-quantity-error' : undefined}
+                className="capital-field"
                 value={quantity} onChange={event => setQuantity(event.target.value)} />
-              {validQuantity && <p className="text-sm text-[#526B82]">Estimated total {formatTaka(cost)}</p>}
+              {validQuantity ? <dl className="sample-quote"><div><dt>Estimated virtual total</dt><dd>{formatTaka(cost)}</dd></div></dl>
+                : <p id="unit-quantity-error" className="text-sm text-error-text">Enter a whole number from 1 to {maxUnits.toLocaleString('en-BD')}.</p>}
               {validQuantity && walletBalance !== undefined && cost > walletBalance && (
                 <p className="text-sm text-red-700">Your virtual wallet has insufficient funds.</p>
               )}
@@ -162,28 +163,31 @@ export default function InvestmentCheckout({ campaign, investorId, onRefresh }: 
             <div><dt>{receipt.investment.units} virtual units</dt><dd className="font-semibold">{formatTaka(receipt.investment.totalCost)}</dd></div>
             <div><dt>Balance after purchase</dt><dd className="font-semibold">{formatTaka(receipt.walletBalance)}</dd></div>
           </dl>
-          <Link to="/investor/wallet" className="mt-3 inline-block text-sm font-semibold text-[#047857]">View wallet ledger</Link>
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            <Link to={`/investor/receipts/${receipt.investment._id}`} className="capital-link">View receipt</Link>
+            <Link to="/investor/wallet" className="capital-link">View wallet ledger</Link>
+          </div>
         </section>
       )}
       <dialog ref={dialog} aria-labelledby="purchase-review-title"
         onCancel={event => { event.preventDefault(); if (!saving) closeReview(); }}
-        className="m-auto w-[min(92vw,28rem)] rounded-2xl border border-[#DCE5EB] bg-white p-6 text-[#102A43] shadow-xl backdrop:bg-[#102A43]/50">
+        className="checkout-dialog m-auto w-[min(92vw,28rem)] rounded-2xl border border-[#DCE5EB] bg-white p-6 text-[#102A43] shadow-xl backdrop:bg-[#102A43]/50">
         {review && (
           <form onSubmit={confirm}>
             <h2 id="purchase-review-title" className="text-xl font-bold">{pending ? 'Check your purchase' : 'Confirm purchase'}</h2>
             <p className="mt-2 text-sm text-[#526B82]">{campaign.title}</p>
-            <dl className="my-4 space-y-2 text-sm">
-              <div className="flex justify-between gap-4"><dt>Units</dt><dd>{review.units}</dd></div>
-              <div className="flex justify-between gap-4"><dt>Price per unit</dt><dd>{formatTaka(campaign.unitPrice)}</dd></div>
-              <div className="flex justify-between gap-4 font-bold"><dt>Total</dt><dd>{formatTaka(review.units * campaign.unitPrice)}</dd></div>
+            <dl className="sample-quote my-4">
+              <div><dt>Virtual units</dt><dd>{review.units}</dd></div>
+              <div><dt>Per virtual unit</dt><dd>{formatTaka(campaign.unitPrice)}</dd></div>
+              <div className="font-bold"><dt>Virtual total</dt><dd>{formatTaka(review.units * campaign.unitPrice)}</dd></div>
               {!pending && walletBalance !== undefined && (
-                <div className="flex justify-between gap-4"><dt>Projected balance</dt><dd>{formatTaka(walletBalance - review.units * campaign.unitPrice)}</dd></div>
+                <div><dt>Projected virtual balance</dt><dd>{formatTaka(walletBalance - review.units * campaign.unitPrice)}</dd></div>
               )}
             </dl>
             {error && <p role="alert" className="mb-4 text-sm text-red-700">{error}</p>}
             {!pending && !canBuy && <p role="status" className="mb-4 text-sm text-[#485751]">This campaign has stopped accepting purchases.</p>}
-            <div className="flex justify-end gap-3">
-              <button type="button" disabled={saving} onClick={closeReview} className="rounded-xl border border-[#CBD5E1] px-4 py-2.5 text-sm font-semibold disabled:opacity-50">Close</button>
+            <div className="flex flex-wrap justify-end gap-3">
+              <button type="button" disabled={saving} onClick={closeReview} className="capital-button">Close</button>
               <button className={primary} disabled={saving || (!pending && !canBuy)}>{saving ? 'Submitting…' : pending ? 'Retry purchase' : 'Confirm purchase'}</button>
             </div>
           </form>

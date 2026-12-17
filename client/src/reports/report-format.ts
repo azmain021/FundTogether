@@ -1,8 +1,11 @@
 export const numberFormat = new Intl.NumberFormat('en-BD');
 const percentFormat = new Intl.NumberFormat('en-BD', { style: 'percent', maximumFractionDigits: 1 });
 
+// Same South Asian grouping as the wallet formatter (৳1,00,000).
+const takaFormat = new Intl.NumberFormat('en-IN');
+
 export function formatVirtualTaka(amount: string) {
-  return `৳${numberFormat.format(BigInt(amount))}`;
+  return `৳${takaFormat.format(BigInt(amount))}`;
 }
 
 export function formatPercent(value: number | null) {

@@ -11,6 +11,7 @@ const AccountTypeSelection = React.lazy(
 );
 const PasswordRecovery = React.lazy(() => import("./PasswordRecovery"));
 const AccountHome = React.lazy(() => import("./auth/AccountHome"));
+const AdminOverview = React.lazy(() => import("./auth/AdminOverview"));
 const AdminProfileChanges = React.lazy(() => import("./onboarding/AdminProfileChanges"));
 const WalletLedgerPage = React.lazy(
   () => import("./wallet/WalletLedgerPage"),
@@ -87,7 +88,8 @@ const appPaths = new Set([
 export default function AppRouter() {
   const location = useLocation();
   const { pathname, hash } = location;
-  const scrollQuery = pathname === "/business/analytics" ? "" : location.search;
+  const scrollQuery = pathname === "/business/analytics" || pathname === "/marketplace" ? "" : location.search;
+  const anchorKey = hash ? location.key : "";
   const navigate = useNavigate();
 
   React.useEffect(() => {
@@ -136,7 +138,7 @@ export default function AppRouter() {
   React.useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
       if (!hash) {
-        window.scrollTo({ top: 0 });
+        window.scrollTo({ top: 0, behavior: "instant" });
         return;
       }
 
@@ -148,19 +150,19 @@ export default function AppRouter() {
         return;
       }
 
-      document.getElementById(id)?.scrollIntoView();
+      const target = document.getElementById(id);
+      target?.scrollIntoView();
+      if (target?.hasAttribute("tabindex")) target.focus({ preventScroll: true });
     });
 
     return () => window.cancelAnimationFrame(frame);
-  }, [pathname, hash, scrollQuery]);
+  }, [pathname, hash, scrollQuery, anchorKey]);
 
-  const next = new URLSearchParams(location.search).get("next") ?? "";
-
-  return (
+  const routes = (
     <Routes>
       <Route path="/" element={<App />} />
       <Route path="/marketplace" element={<Marketplace />} />
-      <Route path="/login" element={<Login next={next} />} />
+      <Route path="/login" element={<Login />} />
       <Route path="/register" element={<AccountTypeSelection />} />
       <Route path="/forgot-password" element={<PasswordRecovery />} />
       <Route path="/reset-password" element={<PasswordRecovery />} />
@@ -176,14 +178,7 @@ export default function AppRouter() {
         }
       />
 
-      <Route
-        path="/campaigns/shobuj-bazar"
-        element={
-          <SessionGate>
-            <CampaignDetails />
-          </SessionGate>
-        }
-      />
+      <Route path="/campaigns/shobuj-bazar" element={<CampaignDetails />} />
 
       <Route path="/campaigns/:id" element={<PublishedCampaignPage />} />
 
@@ -273,7 +268,7 @@ export default function AppRouter() {
         path="/investor"
         element={
           <SessionGate roles={["investor"]}>
-            <AccountHome role="investor" />
+            <AccountHome />
           </SessionGate>
         }
       />
@@ -327,7 +322,7 @@ export default function AppRouter() {
         path="/admin"
         element={
           <SessionGate roles={["admin"]}>
-            <AccountHome role="admin" />
+            <AdminOverview />
           </SessionGate>
         }
       />
@@ -390,4 +385,6 @@ export default function AppRouter() {
       <Route path="*" element={<App />} />
     </Routes>
   );
+
+  return <div className="route-frame" key={pathname}>{routes}</div>;
 }

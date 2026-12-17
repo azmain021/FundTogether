@@ -4,13 +4,12 @@ import { useSession } from './session';
 
 export default function SessionGate({ children, roles }: { children: ReactNode; roles?: SessionUser['role'][] }) {
   const { user, loading, error, retry } = useSession();
-  const next = `${window.location.pathname}${window.location.search}`;
 
   useEffect(() => {
     if (!loading && !error && !user) {
-      window.location.replace(`/login?next=${encodeURIComponent(next)}`);
+      window.location.replace('/login');
     }
-  }, [user, loading, error, next]);
+  }, [user, loading, error]);
 
   if (loading || (!user && !error)) {
     return <div role="status" className="grid min-h-screen place-items-center bg-[#F6F9FB] text-sm text-[#526B82]">Checking your session…</div>;

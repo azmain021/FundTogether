@@ -1,9 +1,10 @@
+import SiteHeader from "./layout/SiteHeader";
+import PublicFooter from "./layout/PublicFooter";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { ApiError } from "./api/client";
 import { createBusiness, deleteBusiness, getMyBusiness, updateBusiness } from "./api/businesses";
 import { getProfileChange, requestProfileChange, type ProfileChange, type ProfileContact } from "./api/profile-changes";
 import { useSession } from "./auth/session";
-import AccountLinks from "./auth/AccountLinks";
 import ProfileChangeRequest from "./onboarding/ProfileChangeRequest";
 import type {
   Business,
@@ -51,32 +52,6 @@ const StepCheck = () => (
     aria-hidden="true"
   >
     <path strokeLinecap="round" strokeLinejoin="round" d="m5 12 4 4L19 6" />
-  </svg>
-);
-
-const Menu = ({ className = "h-6 w-6" }: IconProps) => (
-  <svg
-    className={className}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    aria-hidden="true"
-  >
-    <path strokeLinecap="round" d="M4 7h16M4 12h16M4 17h16" />
-  </svg>
-);
-
-const Close = ({ className = "h-6 w-6" }: IconProps) => (
-  <svg
-    className={className}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    aria-hidden="true"
-  >
-    <path strokeLinecap="round" d="M6 6l12 12M18 6 6 18" />
   </svg>
 );
 
@@ -167,8 +142,8 @@ function BusinessDetails({ form, change }: { form: ProfileForm; change: ProfileC
   ];
   return <dl className="mt-6 grid gap-x-8 gap-y-5 sm:grid-cols-2">
     {details.filter(([, value, pending]) => value || pending).map(([label, value, pending]) => <div key={label} className="min-w-0">
-      <dt className="text-sm font-semibold text-[#526B82]">{label}</dt>
-      <dd className="mt-1 whitespace-pre-wrap break-words text-[#102A43]">
+      <dt className="text-sm font-semibold text-muted">{label}</dt>
+      <dd className="mt-1 whitespace-pre-wrap break-words text-ink">
         {value}
         {pending && <span className="ml-2 text-sm font-medium text-amber-800">({pending} · awaiting review)</span>}
       </dd>
@@ -226,22 +201,6 @@ const steps = [
   },
 ] as const;
 
-function Logo({ inverse = false }: { inverse?: boolean }) {
-  return (
-    <a href="/" className="inline-flex items-center gap-2.5" aria-label="FundTogether home">
-      <span className="relative grid h-9 w-9 place-items-center rounded-xl bg-[#059669] shadow-[0_6px_18px_rgba(5,150,105,.22)]">
-        <span className="absolute left-[9px] h-[18px] w-[7px] -rotate-12 rounded-[3px] bg-white/85" />
-        <span className="absolute right-[9px] h-[18px] w-[7px] rotate-12 rounded-[3px] bg-white" />
-      </span>
-      <span
-        className={`text-[19px] font-bold tracking-[-0.04em] ${inverse ? "text-white" : "text-[#102A43]"}`}
-      >
-        Fund<span className="text-[#059669]">Together</span>
-      </span>
-    </a>
-  );
-}
-
 function FieldShell({ id, label, children }: { id: string; label: string; children: ReactNode }) {
   return (
     <label htmlFor={id} className="block min-w-0">
@@ -283,7 +242,7 @@ function TextField({
         required={required}
         disabled={disabled}
         autoComplete={autoComplete}
-        className="h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4 text-sm text-[#102A43] outline-none transition placeholder:text-[#9FB3C8] focus:border-[#059669] focus:ring-4 focus:ring-[#059669]/10"
+        className="h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4 text-sm text-ink outline-none transition placeholder:text-[#9FB3C8] focus:border-[#059669] focus:ring-4 focus:ring-[#059669]/10"
       />
     </FieldShell>
   );
@@ -314,7 +273,7 @@ function SelectField({
         onChange={(event) => onChange(event.target.value)}
         required
         disabled={disabled}
-        className="h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4 text-sm text-[#102A43] outline-none transition focus:border-[#059669] focus:ring-4 focus:ring-[#059669]/10"
+        className="h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4 text-sm text-ink outline-none transition focus:border-[#059669] focus:ring-4 focus:ring-[#059669]/10"
       >
         <option value="" disabled>
           {placeholder}
@@ -354,7 +313,6 @@ function StepMarker({ state, number }: { state: (typeof steps)[number]["state"];
 // # Business profile form
 export default function BusinessProfileSetup() {
   const { user } = useSession();
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [form, setForm] = useState<ProfileForm>(emptyForm);
   const [savedForm, setSavedForm] = useState<ProfileForm>(emptyForm);
@@ -500,71 +458,19 @@ export default function BusinessProfileSetup() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F9FB] text-[#102A43]">
-      <header className="relative z-50 border-b border-[#E7EDF2] bg-white/95 backdrop-blur">
-        <div className="page-container flex h-[76px] items-center justify-between">
-          <Logo />
-          <nav className="hidden items-center gap-9 lg:flex" aria-label="Primary navigation">
-            <a href="/marketplace" className="nav-link">
-              Explore
-            </a>
-            <a href="/#how-it-works" className="nav-link">
-              How It Works
-            </a>
-            <a href="/#about" className="nav-link">
-              About
-            </a>
-          </nav>
-          <div className="hidden items-center gap-5 lg:flex">
-            <AccountLinks />
-          </div>
-          <button
-            type="button"
-            className="grid h-10 w-10 place-items-center rounded-lg border border-[#D9E2EC] lg:hidden"
-            onClick={() => setMobileOpen(!mobileOpen)}
-            aria-label="Toggle navigation menu"
-            aria-expanded={mobileOpen}
-          >
-            {mobileOpen ? <Close /> : <Menu />}
-          </button>
-        </div>
-        {mobileOpen && (
-          <nav
-            className="absolute inset-x-0 top-[76px] border-y border-[#E7EDF2] bg-white p-5 shadow-xl lg:hidden"
-            aria-label="Mobile navigation"
-          >
-            <div className="mx-auto flex max-w-[1240px] flex-col gap-1">
-              {[
-                ["Explore", "/marketplace"],
-                ["How It Works", "/#how-it-works"],
-                ["About", "/#about"],
-                ["Application Status", "/business/review-status"],
-                ["Analytics", "/business/analytics"],
-              ].map(([label, href]) => (
-                <a
-                  key={label}
-                  href={href}
-                  onClick={() => setMobileOpen(false)}
-                  className="rounded-lg px-3 py-3 text-sm font-semibold hover:bg-[#F4F8FA]"
-                >
-                  {label}
-                </a>
-              ))}
-            </div>
-          </nav>
-        )}
-      </header>
+    <div className="min-h-screen bg-canvas text-ink">
+      <SiteHeader />
 
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <section className="border-b border-[#E3EAF0] bg-white">
           <div className="page-container py-10 text-center sm:py-12">
             {showOnboarding && <p className="text-[11px] font-bold uppercase tracking-[.14em] text-[#059669]">
               Business owner onboarding
             </p>}
-            <h1 className="mt-3 text-[36px] font-bold leading-tight tracking-[-0.045em] text-[#102A43] sm:text-[44px]">
+            <h1 className="mt-3 capital-heading">
               {showOnboarding ? 'Tell Us About Your Business' : 'Profile'}
             </h1>
-            {showOnboarding && <p className="mx-auto mt-4 max-w-[700px] text-[15px] leading-7 text-[#526B82]">
+            {showOnboarding && <p className="mx-auto mt-4 max-w-[700px] text-[15px] leading-7 text-muted">
               Provide some details about your business so we can understand its background and
               operations.
             </p>}
@@ -573,7 +479,7 @@ export default function BusinessProfileSetup() {
 
         <section className="py-10 sm:py-14">
           <div className="page-container">
-            {showOnboarding && <div className="mb-8 grid grid-cols-4 overflow-hidden rounded-2xl border border-[#DCE5EB] bg-white shadow-[0_6px_22px_rgba(16,42,67,.05)] lg:hidden">
+            {showOnboarding && <div className="mb-8 grid grid-cols-4 overflow-hidden rounded-2xl border border-divider bg-white shadow-[0_6px_22px_rgba(16,42,67,.05)] lg:hidden">
               {steps.map((step) => (
                 <div
                   key={step.number}
@@ -595,7 +501,7 @@ export default function BusinessProfileSetup() {
                       step.state === "active"
                         ? "text-[#047857]"
                         : step.state === "complete"
-                          ? "text-[#526B82]"
+                          ? "text-muted"
                           : "text-[#829AB1]"
                     }`}
                   >
@@ -605,16 +511,16 @@ export default function BusinessProfileSetup() {
               ))}
             </div>}
 
-            {businessId && user && <section className="mb-6 rounded-[24px] border border-[#DCE5EB] bg-white p-6 sm:p-9" aria-labelledby="account-details">
+            {businessId && user && <section className="mb-6 rounded-[24px] border border-divider bg-white p-6 sm:p-9" aria-labelledby="account-details">
               <h2 id="account-details" className="text-2xl font-bold">Account details</h2>
               <dl className="mt-4 grid gap-4 break-words sm:grid-cols-3">
-                <div className="min-w-0"><dt className="text-sm font-semibold text-[#526B82]">Name</dt><dd className="mt-1">{user.displayName}</dd></div>
-                <div className="min-w-0"><dt className="text-sm font-semibold text-[#526B82]">Sign-in email</dt><dd className="mt-1">{user.email}</dd></div>
-                {user.phone && <div className="min-w-0"><dt className="text-sm font-semibold text-[#526B82]">Account phone</dt><dd className="mt-1">{user.phone}</dd></div>}
+                <div className="min-w-0"><dt className="text-sm font-semibold text-muted">Name</dt><dd className="mt-1">{user.displayName}</dd></div>
+                <div className="min-w-0"><dt className="text-sm font-semibold text-muted">Sign-in email</dt><dd className="mt-1">{user.email}</dd></div>
+                {user.phone && <div className="min-w-0"><dt className="text-sm font-semibold text-muted">Account phone</dt><dd className="mt-1">{user.phone}</dd></div>}
               </dl>
             </section>}
-            <div className={`grid overflow-hidden rounded-[24px] border border-[#DCE5EB] bg-white shadow-[0_18px_50px_rgba(16,42,67,.09)] ${showOnboarding ? 'lg:grid-cols-[360px_1fr]' : ''}`}>
-              {showOnboarding && <aside className="hidden bg-[#102A43] p-10 text-white lg:block">
+            <div className={`grid overflow-hidden rounded-[24px] border border-divider bg-white shadow-[0_18px_50px_rgba(16,42,67,.09)] ${showOnboarding ? 'lg:grid-cols-[360px_1fr]' : ''}`}>
+              {showOnboarding && <aside className="hidden bg-primary p-10 text-white lg:block">
                 <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#5EE0B5]">
                   Application steps
                 </p>
@@ -659,7 +565,7 @@ export default function BusinessProfileSetup() {
                     {showOnboarding && <p className="text-[10px] font-bold uppercase tracking-[.12em] text-[#059669]">
                       Step 2 of 4
                     </p>}
-                    <h2 className="mt-2 text-2xl font-bold tracking-[-0.03em] text-[#102A43]">
+                    <h2 className="mt-2 text-2xl font-bold tracking-[-0.03em] text-ink">
                       {approved ? 'Business Details' : 'Business Profile'}
                     </h2>
                   </div>
@@ -673,13 +579,13 @@ export default function BusinessProfileSetup() {
                   <BusinessDetails form={savedForm} change={profileChange} />
                 </> : <form onSubmit={saveProfile} className="mt-7" aria-busy={loading || saving}>
                   {identityLocked && <p className="mb-5 rounded-xl bg-amber-50 p-4 text-xs leading-6 text-amber-800">Business name, type and sector are locked while your business is pending review or approved.</p>}
-                  {approved && <p className="mb-5 text-sm text-[#526B82]">{contactLocked
+                  {approved && <p className="mb-5 text-sm text-muted">{contactLocked
                     ? 'A change is awaiting administrator review.'
                     : 'Address and phone edits take effect after administrator approval.'}</p>}
-                  {verificationStatus === 'pending' && <p className="mb-5 text-sm text-[#526B82]">Your address and phone are locked while your application is under review.</p>}
+                  {verificationStatus === 'pending' && <p className="mb-5 text-sm text-muted">Your address and phone are locked while your application is under review.</p>}
                   {loadFailed && <p role="alert" className="mb-5 text-sm text-red-700">Your profile could not be loaded. <button type="button" onClick={() => window.location.reload()} className="font-bold underline">Reload to try again</button></p>}
                   {loading && (
-                    <p className="mb-5 text-xs font-semibold text-[#526B82]" role="status">
+                    <p className="mb-5 text-xs font-semibold text-muted" role="status">
                       Loading your saved profile…
                     </p>
                   )}
@@ -776,7 +682,7 @@ export default function BusinessProfileSetup() {
                         required
                         rows={5}
                         placeholder="Explain what your business does and the products or services it offers."
-                        className="w-full resize-y rounded-xl border border-[#CBD5E1] bg-white px-4 py-3 text-sm leading-6 text-[#102A43] outline-none transition placeholder:text-[#9FB3C8] focus:border-[#059669] focus:ring-4 focus:ring-[#059669]/10"
+                        className="w-full resize-y rounded-xl border border-[#CBD5E1] bg-white px-4 py-3 text-sm leading-6 text-ink outline-none transition placeholder:text-[#9FB3C8] focus:border-[#059669] focus:ring-4 focus:ring-[#059669]/10"
                       />
                       <span className="mt-1.5 block text-[10px] text-[#829AB1]">
                         A concise overview (at least 20 characters) helps reviewers understand your
@@ -795,7 +701,7 @@ export default function BusinessProfileSetup() {
                         rows={3}
                         maxLength={1000}
                         placeholder="Key milestones, such as when you opened, expanded or changed what you offer."
-                        className="w-full resize-y rounded-xl border border-[#CBD5E1] bg-white px-4 py-3 text-sm leading-6 text-[#102A43] outline-none transition placeholder:text-[#9FB3C8] focus:border-[#059669] focus:ring-4 focus:ring-[#059669]/10"
+                        className="w-full resize-y rounded-xl border border-[#CBD5E1] bg-white px-4 py-3 text-sm leading-6 text-ink outline-none transition placeholder:text-[#9FB3C8] focus:border-[#059669] focus:ring-4 focus:ring-[#059669]/10"
                       />
                     </label>
 
@@ -839,9 +745,9 @@ export default function BusinessProfileSetup() {
                   </fieldset>
 
                   {showOnboarding && <div className="mt-7 rounded-xl border border-[#DCE7ED] bg-[#F8FAFC] px-4 py-3.5">
-                    <p className="text-xs leading-5 text-[#526B82]">
+                    <p className="text-xs leading-5 text-muted">
                       Your business information will be reviewed before you can publish an
-                      investment campaign. FundTogether is a simulated investment platform.
+                      investment campaign.
                     </p>
                   </div>}
 
@@ -869,7 +775,7 @@ export default function BusinessProfileSetup() {
                   <div className="mt-7 flex flex-col-reverse justify-between gap-3 border-t border-[#E3EAF0] pt-6 sm:flex-row">
                     {approved ? <button type="button" disabled={saving} onClick={() => { setForm(savedForm); setFeedback(null); setEditing(false); }} className="rounded-xl border border-[#CBD5E1] px-6 py-3 text-sm font-bold">Cancel</button> : <a
                       href="/business/review-status"
-                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-6 text-sm font-bold text-[#102A43] transition hover:bg-[#F8FAFC]"
+                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-6 text-sm font-bold text-ink transition hover:bg-[#F8FAFC]"
                     >
                       <ArrowLeft /> Back
                     </a>}
@@ -888,7 +794,7 @@ export default function BusinessProfileSetup() {
                       <p>Delete this draft business profile? You will need to create a new profile to apply again.</p>
                       <div className="mt-3 flex gap-4">
                         <button type="button" disabled={saving} onClick={() => void removeProfile()} className="font-semibold text-red-700 disabled:opacity-50">Confirm deletion</button>
-                        <button type="button" disabled={saving} onClick={() => setConfirmDelete(false)} className="font-semibold text-[#526B82]">Cancel</button>
+                        <button type="button" disabled={saving} onClick={() => setConfirmDelete(false)} className="font-semibold text-muted">Cancel</button>
                       </div>
                     </> : <button type="button" disabled={saving || loading || loadFailed} onClick={() => setConfirmDelete(true)} className="font-semibold text-red-700 disabled:opacity-50">Delete draft profile</button>}
                   </div>}
@@ -901,24 +807,7 @@ export default function BusinessProfileSetup() {
         </section>
       </main>
 
-      <footer className="bg-[#0B2135] text-[#B7C9D8]">
-        <div className="page-container">
-          <div className="flex flex-col justify-between gap-6 border-b border-white/10 py-8 md:flex-row md:items-center">
-            <div>
-              <Logo inverse />
-              <p className="mt-3 max-w-[430px] text-xs leading-5 text-[#92A9BA]">
-                Learn how business funding works with virtual investments.
-              </p>
-            </div>
-            <p className="max-w-[530px] rounded-xl bg-white/[.04] px-4 py-3 text-[10px] leading-5 text-[#92A9BA]">
-              Submit your profile and documents for review. All funding activity is virtual.
-            </p>
-          </div>
-          <div className="flex flex-col items-center justify-between gap-4 py-6 text-xs sm:flex-row">
-            <p>© 2025 FundTogether. All rights reserved.</p>
-          </div>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

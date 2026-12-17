@@ -5,7 +5,7 @@ import type { AnalyticsFilters, AnalyticsMetrics } from '../api/analytics';
 import { getMyBusiness } from '../api/businesses';
 import { listMyCampaigns } from '../api/campaigns';
 import type { Business, Campaign } from '../api/types';
-import AccountLinks from '../auth/AccountLinks';
+import SiteHeader from '../layout/SiteHeader';
 import AnalyticsInsightsView from './AnalyticsInsightsView';
 import AnalyticsMetricsView from './AnalyticsMetricsView';
 import { analyticsButton, analyticsControl, analyticsError, analyticsLink, analyticsPanel, defaultAnalyticsDates, formatAnalyticsTime } from './analytics-display';
@@ -101,26 +101,13 @@ export default function BusinessAnalytics() {
   }
 
   return <div className="min-h-screen bg-canvas text-ink">
-    <a href="#analytics-main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-10 focus:bg-white focus:p-3" onClick={event => {
-      event.preventDefault();
-      document.getElementById('analytics-main')?.focus();
-    }}>Skip to analytics</a>
-    <header className="border-b border-divider bg-white">
-      <div className="mx-auto flex min-h-16 max-w-[1200px] flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-8">
-        <Link to="/" className="font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">FundTogether</Link>
-        <nav className="hidden lg:block" aria-label="Account"><AccountLinks /></nav>
-        <details className="relative lg:hidden">
-          <summary className={`cursor-pointer list-none font-semibold ${analyticsControl}`}>Account</summary>
-          <nav aria-label="Account" className="absolute right-0 z-10 mt-1 min-w-48 rounded-md border border-divider bg-white shadow-sm"><AccountLinks mobile /></nav>
-        </details>
-      </div>
-    </header>
+    <SiteHeader />
 
-    <main id="analytics-main" tabIndex={-1} className="mx-auto max-w-[1200px] px-4 pt-7 pb-12 md:px-8 md:pt-9">
+    <main id="main-content" tabIndex={-1} className="mx-auto max-w-[1200px] px-4 pt-7 pb-12 md:px-8 md:pt-9">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 id="analytics-title" tabIndex={-1} className="text-3xl font-semibold tracking-tight outline-none sm:text-4xl">Business analytics</h1>
-          {account?.business && <p className="mt-1.5 text-muted wrap-anywhere">{account.business.officialName} · Virtual funding simulation</p>}
+          {account?.business && <p className="mt-1.5 text-muted wrap-anywhere">{account.business.officialName}</p>}
         </div>
         <Link to="/business/campaigns" className={`inline-flex min-h-11 items-center text-sm lg:hidden ${analyticsLink}`}>My campaigns</Link>
       </div>
