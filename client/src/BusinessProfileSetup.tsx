@@ -204,7 +204,7 @@ const steps = [
 function FieldShell({ id, label, children }: { id: string; label: string; children: ReactNode }) {
   return (
     <label htmlFor={id} className="block min-w-0">
-      <span className="mb-2 block text-xs font-bold text-[#334E68]">{label}</span>
+      <span className="mb-2 block text-xs font-bold text-muted">{label}</span>
       {children}
     </label>
   );
@@ -242,7 +242,7 @@ function TextField({
         required={required}
         disabled={disabled}
         autoComplete={autoComplete}
-        className="h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4 text-sm text-ink outline-none transition placeholder:text-[#9FB3C8] focus:border-[#059669] focus:ring-4 focus:ring-[#059669]/10"
+        className="h-12 w-full rounded-xl border border-divider bg-white px-4 text-sm text-ink outline-none transition placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-focus/10"
       />
     </FieldShell>
   );
@@ -273,7 +273,7 @@ function SelectField({
         onChange={(event) => onChange(event.target.value)}
         required
         disabled={disabled}
-        className="h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4 text-sm text-ink outline-none transition focus:border-[#059669] focus:ring-4 focus:ring-[#059669]/10"
+        className="h-12 w-full rounded-xl border border-divider bg-white px-4 text-sm text-ink outline-none transition focus:border-primary focus:ring-4 focus:ring-focus/10"
       >
         <option value="" disabled>
           {placeholder}
@@ -291,7 +291,7 @@ function SelectField({
 function StepMarker({ state, number }: { state: (typeof steps)[number]["state"]; number: string }) {
   if (state === "complete") {
     return (
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#6ED5B0] bg-[#DDF6EC] text-[#047857]">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#6ED5B0] bg-[#DDF6EC] text-primary">
         <StepCheck />
       </span>
     );
@@ -301,7 +301,7 @@ function StepMarker({ state, number }: { state: (typeof steps)[number]["state"];
     <span
       className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border text-[11px] font-bold ${
         state === "active"
-          ? "border-[#5EE0B5] bg-[#059669] text-white"
+          ? "border-[#5EE0B5] bg-primary text-white"
           : "border-white/20 bg-white/[.06] text-[#92A9BA]"
       }`}
     >
@@ -462,36 +462,40 @@ export default function BusinessProfileSetup() {
       <SiteHeader />
 
       <main id="main-content" tabIndex={-1}>
-        <section className="border-b border-[#E3EAF0] bg-white">
+        {!showOnboarding && <div className="page-container workspace-page pb-0">
+          <h1 className="dashboard-title">Business profile</h1>
+          <p className="dashboard-subtitle">Your account, registered business details, and verification documents.</p>
+        </div>}
+        {showOnboarding && <section className="border-b border-divider bg-white">
           <div className="page-container py-10 text-center sm:py-12">
-            {showOnboarding && <p className="text-[11px] font-bold uppercase tracking-[.14em] text-[#059669]">
+            {showOnboarding && <p className="text-[11px] font-bold uppercase tracking-[.14em] text-primary">
               Business owner onboarding
             </p>}
             <h1 className="mt-3 capital-heading">
-              {showOnboarding ? 'Tell Us About Your Business' : 'Profile'}
+              Tell Us About Your Business
             </h1>
             {showOnboarding && <p className="mx-auto mt-4 max-w-[700px] text-[15px] leading-7 text-muted">
               Provide some details about your business so we can understand its background and
               operations.
             </p>}
           </div>
-        </section>
+        </section>}
 
-        <section className="py-10 sm:py-14">
+        <section className={showOnboarding ? 'py-10 sm:py-14' : 'pb-10 pt-4'}>
           <div className="page-container">
             {showOnboarding && <div className="mb-8 grid grid-cols-4 overflow-hidden rounded-2xl border border-divider bg-white shadow-[0_6px_22px_rgba(16,42,67,.05)] lg:hidden">
               {steps.map((step) => (
                 <div
                   key={step.number}
-                  className={`px-2 py-4 text-center ${step.state === "active" ? "bg-[#ECFDF5]" : ""}`}
+                  className={`px-2 py-4 text-center ${step.state === "active" ? "bg-capital-quiet" : ""}`}
                 >
                   <span
                     className={`mx-auto grid h-7 w-7 place-items-center rounded-full border text-[10px] font-bold ${
                       step.state === "complete"
-                        ? "border-[#6ED5B0] bg-[#DDF6EC] text-[#047857]"
+                        ? "border-[#6ED5B0] bg-[#DDF6EC] text-primary"
                         : step.state === "active"
-                          ? "border-[#059669] bg-[#059669] text-white"
-                          : "border-[#D9E2EC] bg-[#EDF2F7] text-[#829AB1]"
+                          ? "border-primary bg-primary text-white"
+                          : "border-divider bg-canvas text-muted"
                     }`}
                   >
                     {step.state === "complete" ? <StepCheck /> : step.number}
@@ -499,10 +503,10 @@ export default function BusinessProfileSetup() {
                   <p
                     className={`mt-2 text-[9px] font-bold sm:text-[10px] ${
                       step.state === "active"
-                        ? "text-[#047857]"
+                        ? "text-primary"
                         : step.state === "complete"
                           ? "text-muted"
-                          : "text-[#829AB1]"
+                          : "text-muted"
                     }`}
                   >
                     {step.short}
@@ -511,15 +515,15 @@ export default function BusinessProfileSetup() {
               ))}
             </div>}
 
-            {businessId && user && <section className="mb-6 rounded-[24px] border border-divider bg-white p-6 sm:p-9" aria-labelledby="account-details">
-              <h2 id="account-details" className="text-2xl font-bold">Account details</h2>
+            {businessId && user && <section className="workspace-card mb-4" aria-labelledby="account-details">
+              <h2 id="account-details" className="text-lg font-bold">Account details</h2>
               <dl className="mt-4 grid gap-4 break-words sm:grid-cols-3">
                 <div className="min-w-0"><dt className="text-sm font-semibold text-muted">Name</dt><dd className="mt-1">{user.displayName}</dd></div>
                 <div className="min-w-0"><dt className="text-sm font-semibold text-muted">Sign-in email</dt><dd className="mt-1">{user.email}</dd></div>
                 {user.phone && <div className="min-w-0"><dt className="text-sm font-semibold text-muted">Account phone</dt><dd className="mt-1">{user.phone}</dd></div>}
               </dl>
             </section>}
-            <div className={`grid overflow-hidden rounded-[24px] border border-divider bg-white shadow-[0_18px_50px_rgba(16,42,67,.09)] ${showOnboarding ? 'lg:grid-cols-[360px_1fr]' : ''}`}>
+            <div className={`grid overflow-hidden border border-divider bg-white ${showOnboarding ? 'rounded-[24px] shadow-[0_18px_50px_rgba(16,42,67,.09)] lg:grid-cols-[360px_1fr]' : 'rounded-xl'}`}>
               {showOnboarding && <aside className="hidden bg-primary p-10 text-white lg:block">
                 <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#5EE0B5]">
                   Application steps
@@ -527,7 +531,7 @@ export default function BusinessProfileSetup() {
                 <h2 className="mt-3 text-2xl font-bold tracking-[-0.03em]">
                   Add your business details
                 </h2>
-                <p className="mt-3 text-sm leading-6 text-[#B7C9D8]">
+                <p className="mt-3 text-sm leading-6 text-muted">
                   Administrators use these details to review your business application.
                 </p>
 
@@ -547,7 +551,7 @@ export default function BusinessProfileSetup() {
                               ? "text-white"
                               : step.state === "complete"
                                 ? "text-[#D7E4EC]"
-                                : "text-[#B7C9D8]"
+                                : "text-muted"
                           }`}
                         >
                           {step.title}
@@ -559,23 +563,23 @@ export default function BusinessProfileSetup() {
                 </div>
               </aside>}
 
-              <div className="p-6 sm:p-9 lg:p-12">
-                <div className="flex flex-col justify-between gap-3 border-b border-[#E3EAF0] pb-6 sm:flex-row sm:items-end">
+              <div className={showOnboarding ? 'p-6 sm:p-9 lg:p-12' : 'p-4 sm:p-5'}>
+                <div className="flex flex-col justify-between gap-3 border-b border-divider pb-6 sm:flex-row sm:items-end">
                   <div>
-                    {showOnboarding && <p className="text-[10px] font-bold uppercase tracking-[.12em] text-[#059669]">
+                    {showOnboarding && <p className="text-[10px] font-bold uppercase tracking-[.12em] text-primary">
                       Step 2 of 4
                     </p>}
-                    <h2 className="mt-2 text-2xl font-bold tracking-[-0.03em] text-ink">
-                      {approved ? 'Business Details' : 'Business Profile'}
+                    <h2 className={`mt-2 font-bold text-ink ${approved ? 'text-lg' : 'text-2xl tracking-[-0.03em]'}`}>
+                      {approved ? 'Business details' : 'Business Profile'}
                     </h2>
                   </div>
-                  {approved && !editing ? <button type="button" onClick={() => { setEditing(true); setFeedback(null); }} className="rounded-xl bg-[#047857] px-4 py-2 text-sm font-bold text-white">Edit business details</button> : <p className="text-[11px] text-[#829AB1]">
+                  {approved && !editing ? <button type="button" onClick={() => { setEditing(true); setFeedback(null); }} className="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-white">Edit business details</button> : <p className="text-[11px] text-muted">
                     Fields marked optional may be skipped
                   </p>}
                 </div>
 
                 {approved && !editing ? <>
-                  {feedback && <p role="status" className="mt-4 text-sm font-semibold text-[#047857]">{feedback.text}</p>}
+                  {feedback && <p role="status" className="mt-4 text-sm font-semibold text-primary">{feedback.text}</p>}
                   <BusinessDetails form={savedForm} change={profileChange} />
                 </> : <form onSubmit={saveProfile} className="mt-7" aria-busy={loading || saving}>
                   {identityLocked && <p className="mb-5 rounded-xl bg-amber-50 p-4 text-xs leading-6 text-amber-800">Business name, type and sector are locked while your business is pending review or approved.</p>}
@@ -637,7 +641,7 @@ export default function BusinessProfileSetup() {
                     />
 
                     <div className="sm:col-span-2">
-                      <p className="mb-3 mt-1 text-[10px] font-bold uppercase tracking-[.1em] text-[#829AB1]">
+                      <p className="mb-3 mt-1 text-[10px] font-bold uppercase tracking-[.1em] text-muted">
                         Business Location
                       </p>
                       <div className="grid gap-x-5 gap-y-5 sm:grid-cols-2">
@@ -672,7 +676,7 @@ export default function BusinessProfileSetup() {
                     </div>
 
                     <label htmlFor="business-description" className="block sm:col-span-2">
-                      <span className="mb-2 block text-xs font-bold text-[#334E68]">
+                      <span className="mb-2 block text-xs font-bold text-muted">
                         Business Description
                       </span>
                       <textarea
@@ -682,16 +686,16 @@ export default function BusinessProfileSetup() {
                         required
                         rows={5}
                         placeholder="Explain what your business does and the products or services it offers."
-                        className="w-full resize-y rounded-xl border border-[#CBD5E1] bg-white px-4 py-3 text-sm leading-6 text-ink outline-none transition placeholder:text-[#9FB3C8] focus:border-[#059669] focus:ring-4 focus:ring-[#059669]/10"
+                        className="w-full resize-y rounded-xl border border-divider bg-white px-4 py-3 text-sm leading-6 text-ink outline-none transition placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-focus/10"
                       />
-                      <span className="mt-1.5 block text-[10px] text-[#829AB1]">
+                      <span className="mt-1.5 block text-[10px] text-muted">
                         A concise overview (at least 20 characters) helps reviewers understand your
                         day-to-day operations.
                       </span>
                     </label>
 
                     <label htmlFor="operating-history" className="block sm:col-span-2">
-                      <span className="mb-2 block text-xs font-bold text-[#334E68]">
+                      <span className="mb-2 block text-xs font-bold text-muted">
                         Operating History (Optional)
                       </span>
                       <textarea
@@ -701,7 +705,7 @@ export default function BusinessProfileSetup() {
                         rows={3}
                         maxLength={1000}
                         placeholder="Key milestones, such as when you opened, expanded or changed what you offer."
-                        className="w-full resize-y rounded-xl border border-[#CBD5E1] bg-white px-4 py-3 text-sm leading-6 text-ink outline-none transition placeholder:text-[#9FB3C8] focus:border-[#059669] focus:ring-4 focus:ring-[#059669]/10"
+                        className="w-full resize-y rounded-xl border border-divider bg-white px-4 py-3 text-sm leading-6 text-ink outline-none transition placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-focus/10"
                       />
                     </label>
 
@@ -744,7 +748,7 @@ export default function BusinessProfileSetup() {
                     />
                   </fieldset>
 
-                  {showOnboarding && <div className="mt-7 rounded-xl border border-[#DCE7ED] bg-[#F8FAFC] px-4 py-3.5">
+                  {showOnboarding && <div className="mt-7 rounded-xl border border-divider bg-canvas px-4 py-3.5">
                     <p className="text-xs leading-5 text-muted">
                       Your business information will be reviewed before you can publish an
                       investment campaign.
@@ -755,8 +759,8 @@ export default function BusinessProfileSetup() {
                     <div
                       className={`mt-5 rounded-xl border p-4 text-xs font-semibold leading-5 ${
                         feedback.tone === "success"
-                          ? "border-[#BDE8D9] bg-[#ECFDF5] text-[#047857]"
-                          : "border-[#F5C2C0] bg-[#FEF2F2] text-[#B42318]"
+                          ? "border-divider bg-capital-quiet text-primary"
+                          : "border-[#F5C2C0] bg-red-50 text-error-text"
                       }`}
                       role={feedback.tone === "error" ? "alert" : "status"}
                       aria-live="polite"
@@ -772,24 +776,24 @@ export default function BusinessProfileSetup() {
                     </div>
                   )}
 
-                  <div className="mt-7 flex flex-col-reverse justify-between gap-3 border-t border-[#E3EAF0] pt-6 sm:flex-row">
-                    {approved ? <button type="button" disabled={saving} onClick={() => { setForm(savedForm); setFeedback(null); setEditing(false); }} className="rounded-xl border border-[#CBD5E1] px-6 py-3 text-sm font-bold">Cancel</button> : <a
+                  <div className="mt-7 flex flex-col-reverse justify-between gap-3 border-t border-divider pt-6 sm:flex-row">
+                    {approved ? <button type="button" disabled={saving} onClick={() => { setForm(savedForm); setFeedback(null); setEditing(false); }} className="rounded-xl border border-divider px-6 py-3 text-sm font-bold">Cancel</button> : <a
                       href="/business/review-status"
-                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-6 text-sm font-bold text-ink transition hover:bg-[#F8FAFC]"
+                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-divider bg-white px-6 text-sm font-bold text-ink transition hover:bg-capital-quiet"
                     >
                       <ArrowLeft /> Back
                     </a>}
                     <button
                       type="submit"
                       disabled={loading || saving || loadFailed}
-                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#059669] px-6 text-sm font-bold text-white shadow-[0_10px_24px_rgba(5,150,105,.2)] transition hover:bg-[#047857] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-bold text-white shadow-[0_10px_24px_rgba(5,150,105,.2)] transition hover:bg-ink disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {saving ? "Saving…" : businessId ? "Save Changes" : "Save & Continue"}{" "}
                       <ArrowRight />
                     </button>
                   </div>
-                  {businessId && !approved && <a href="/business/documents" className="mt-5 inline-flex text-sm font-bold text-[#047857]">Continue to Documents →</a>}
-                  {businessId && verificationStatus === 'draft' && <div className="mt-6 border-t border-[#E3EAF0] pt-5 text-sm">
+                  {businessId && !approved && <a href="/business/documents" className="mt-5 inline-flex text-sm font-bold text-primary">Continue to Documents →</a>}
+                  {businessId && verificationStatus === 'draft' && <div className="mt-6 border-t border-divider pt-5 text-sm">
                     {confirmDelete ? <>
                       <p>Delete this draft business profile? You will need to create a new profile to apply again.</p>
                       <div className="mt-3 flex gap-4">
@@ -807,7 +811,7 @@ export default function BusinessProfileSetup() {
         </section>
       </main>
 
-      <PublicFooter />
+      {showOnboarding && <PublicFooter />}
     </div>
   );
 }

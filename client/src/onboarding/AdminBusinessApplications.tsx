@@ -14,6 +14,7 @@ import {
 import SiteHeader from '../layout/SiteHeader';
 import AuditRecordTabs from '../audit/AuditRecordTabs';
 import { documentLabel, statusLabel } from './document-options';
+import { reportLabel } from '../reports/report-format';
 
 const queuePath = '/admin/applications';
 const dateTime = new Intl.DateTimeFormat('en-BD', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka' });
@@ -35,6 +36,13 @@ const displayFields = [
   ['contactPhone', 'Contact phone'],
 ] as const;
 
+// Stored option codes such as sole_proprietorship read as words.
+const codedFields = new Set(['businessType', 'sector', 'size']);
+function profileValue(key: string, value: unknown) {
+  if (value === undefined || value === null || value === '') return '—';
+  return codedFields.has(key) ? reportLabel(String(value)) : String(value);
+}
+
 function messageOf(error: unknown) {
   return error instanceof Error ? error.message : 'The request could not be completed.';
 }
@@ -42,7 +50,7 @@ function messageOf(error: unknown) {
 // # Application review queue
 function Queue({ items, total }: { items: ApplicationQueueItem[]; total: number }) {
   return items.length ? (
-    <ul className="divide-y divide-[#E3EAF0]">
+    <ul className="divide-y divide-divider">
       {items.map(item => {
         const businessName = typeof item.businessId === 'object' ? item.businessId?.officialName : 'Business';
         return <li key={item._id} className="flex flex-wrap items-center justify-between gap-4 py-4 first:pt-0 last:pb-0">
@@ -50,10 +58,10 @@ function Queue({ items, total }: { items: ApplicationQueueItem[]; total: number 
             <h2 className="font-bold">{businessName || 'Business application'}</h2>
             <p className="mt-1 text-sm text-muted">Round {item.round} · {statusLabel(item.status)} · {dateTime.format(new Date(item.submittedAt))}</p>
           </div>
-          <Link to={`${queuePath}/${item._id}`} className="rounded-xl border border-[#CBD5E1] px-4 py-2 text-sm font-bold text-primary">{['submitted', 'under_review'].includes(item.status) ? 'Review' : 'View'}</Link>
+          <Link to={`${queuePath}/${item._id}`} className="rounded-xl border border-divider px-4 py-2 text-sm font-bold text-primary">{['submitted', 'under_review'].includes(item.status) ? 'Review' : 'View'}</Link>
         </li>;
       })}
-      <li className="pt-4 text-xs text-[#829AB1]">{total} matching application{total === 1 ? '' : 's'}</li>
+      <li className="pt-4 text-xs text-muted">{total} matching application{total === 1 ? '' : 's'}</li>
     </ul>
   ) : <p className="text-sm text-muted">No applications match this selection.</p>;
 }
@@ -206,7 +214,7 @@ function ApplicationDetail({ id }: { id: string }) {
   const flagged = data?.documents.some(document => document.isCurrent && ['replacement_requested', 'rejected'].includes(document.status));
   const awaitingDecision = data && ['submitted', 'under_review'].includes(data.application.status);
 
-  return <section className="mt-6 rounded-3xl border border-divider bg-white p-5 sm:p-7">
+  return <section className="mt-4 workspace-card">
     {loading && <p role="status" className="mt-5 text-sm text-muted">Loading application…</p>}
     {error && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}<button onClick={() => void load()} className="ml-3 font-bold underline">Try again</button></p>}
     {notice && <p role="status" className="mt-5 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</p>}
@@ -214,14 +222,14 @@ function ApplicationDetail({ id }: { id: string }) {
       documents={data.documents.map(document => ({ type: 'document', id: document._id, label: documentLabel(document.type) }))}>
       <div className="mt-5 flex flex-wrap items-start justify-between gap-4">
         <div><h2 className="text-2xl font-bold">{String(profile.officialName ?? 'Business application')}</h2><p className="mt-2 text-sm text-muted">Round {data.application.round} · Submitted {dateTime.format(new Date(data.application.submittedAt))}</p></div>
-        <span className="rounded-full bg-[#ECFDF5] px-3 py-2 text-xs font-bold text-primary">{statusLabel(data.application.status)}</span>
+        <span className="rounded-full bg-capital-quiet px-3 py-2 text-xs font-bold text-primary">{statusLabel(data.application.status)}</span>
       </div>
       <section className="mt-6">
         <h3 className="text-lg font-bold">Business profile submitted</h3>
-        <dl className="mt-3 grid gap-3 rounded-2xl bg-canvas p-4 text-sm sm:grid-cols-2">
-          {displayFields.map(([key, label]) => <div key={key}><dt className="text-xs text-[#829AB1]">{label}</dt><dd className="mt-1 break-words font-semibold">{String(profile[key] ?? '—')}</dd></div>)}
-          <div className="sm:col-span-2"><dt className="text-xs text-[#829AB1]">Operating history</dt><dd className="mt-1 whitespace-pre-wrap">{String(profile.operatingHistory ?? '—')}</dd></div>
-          <div className="sm:col-span-2"><dt className="text-xs text-[#829AB1]">Description</dt><dd className="mt-1 whitespace-pre-wrap">{String(profile.description ?? '—')}</dd></div>
+        <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 rounded-xl border border-divider p-4 text-sm lg:grid-cols-4">
+          {displayFields.map(([key, label]) => <div key={key} className="min-w-0"><dt className="text-xs text-muted">{label}</dt><dd className="mt-0.5 break-words font-semibold">{profileValue(key, profile[key])}</dd></div>)}
+          <div className="col-span-2"><dt className="text-xs text-muted">Operating history</dt><dd className="mt-1 whitespace-pre-wrap">{String(profile.operatingHistory ?? '—')}</dd></div>
+          <div className="col-span-2"><dt className="text-xs text-muted">Description</dt><dd className="mt-1 whitespace-pre-wrap">{String(profile.description ?? '—')}</dd></div>
         </dl>
       </section>
       <section className="mt-7">
@@ -291,13 +299,11 @@ export default function AdminBusinessApplications() {
 
   return <div className="min-h-screen bg-canvas text-ink">
     <SiteHeader />
-    <main id="main-content" tabIndex={-1} className="page-container py-10 sm:py-14">
-      <Link to={id ? queuePath : '/admin'} className="mb-4 inline-flex text-sm font-bold text-primary hover:underline">
-        {id ? '← Back to application queue' : '← Back to administrator account'}
-      </Link>
-      <h1 className="capital-heading">{id ? 'Review business application' : 'Business application review queue'}</h1>
+    <main id="main-content" tabIndex={-1} className="page-container workspace-page">
+      {id && <Link to={queuePath} className="workspace-back">Business applications</Link>}
+      <h1 className="dashboard-title">{id ? 'Review business application' : 'Business applications'}</h1>
       {!id && <a href="/admin/profile-changes" className="mt-3 inline-flex text-sm font-semibold text-primary underline">Review profile change requests</a>}
-      {!id && <section className="mt-6 rounded-3xl border border-divider bg-white p-5 sm:p-7">
+      {!id && <section className="mt-4 workspace-card">
         {/* # Application queue filters */}
         <label className="mb-6 block text-sm font-semibold">Application status
           <select value={status} onChange={event => { setStatus(event.target.value); setPage(1); setLoading(true); setError(''); }} className="capital-field capital-select mt-2 max-w-xs text-sm">
@@ -310,10 +316,10 @@ export default function AdminBusinessApplications() {
         {loading && <p role="status" className="text-sm text-muted">Loading applications…</p>}
         {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}<button onClick={() => { setLoading(true); setRetry(value => value + 1); }} className="ml-3 font-bold underline">Try again</button></p>}
         {!loading && !error && <Queue items={items} total={total} />}
-        {!loading && !error && total > limit && <nav aria-label="Application pages" className="mt-6 flex items-center justify-between gap-4 border-t border-[#E3EAF0] pt-4 text-sm">
-          <button disabled={page <= 1} onClick={() => { setPage(value => value - 1); setLoading(true); }} className="rounded-xl border border-[#CBD5E1] px-4 py-2 font-semibold disabled:opacity-50">Previous</button>
+        {!loading && !error && total > limit && <nav aria-label="Application pages" className="mt-6 flex items-center justify-between gap-4 border-t border-divider pt-4 text-sm">
+          <button disabled={page <= 1} onClick={() => { setPage(value => value - 1); setLoading(true); }} className="rounded-xl border border-divider px-4 py-2 font-semibold disabled:opacity-50">Previous</button>
           <span>Page {page} of {Math.ceil(total / limit)}</span>
-          <button disabled={page * limit >= total} onClick={() => { setPage(value => value + 1); setLoading(true); }} className="rounded-xl border border-[#CBD5E1] px-4 py-2 font-semibold disabled:opacity-50">Next</button>
+          <button disabled={page * limit >= total} onClick={() => { setPage(value => value + 1); setLoading(true); }} className="rounded-xl border border-divider px-4 py-2 font-semibold disabled:opacity-50">Next</button>
         </nav>}
       </section>}
       {id && <ApplicationDetail key={id} id={id} />}

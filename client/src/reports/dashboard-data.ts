@@ -58,3 +58,12 @@ export function changeText(current: number, previous: number, period = `the prev
   if (change === 0) return `Level with ${period}`;
   return `${change > 0 ? 'Up' : 'Down'} ${numberFormat.format(Math.abs(change))}% on ${period}`;
 }
+
+const verificationLabels: Record<string, string> = {
+  approved: 'Verified', pending: 'Under review', changes_requested: 'Changes requested', rejected: 'Rejected', draft: 'Not yet submitted',
+};
+
+/** Display name for a business verification status. */
+export function verificationLabel(status: string) {
+  return verificationLabels[status] ?? reportLabel(status);
+}

@@ -29,6 +29,7 @@ const AccountSecurity = React.lazy(() => import("./auth/AccountSecurity"));
 const NotificationsPage = React.lazy(() => import("./notifications/NotificationsPage"));
 const AdminAuditTrail = React.lazy(() => import("./audit/AdminAuditTrail"));
 const AdminReports = React.lazy(() => import("./reports/AdminReports"));
+const ReportPrint = React.lazy(() => import("./reports/ReportPrint"));
 const BusinessAnalytics = React.lazy(() => import("./analytics/BusinessAnalytics"));
 const BusinessRegistration = React.lazy(
   () => import("./BusinessRegistration"),
@@ -78,6 +79,7 @@ const appPaths = new Set([
   "/admin",
   "/admin/audit-events",
   "/admin/reports",
+  "/admin/reports/print",
   "/admin/campaigns",
   "/admin/applications",
   "/admin/profile-changes",
@@ -335,6 +337,11 @@ export default function AppRouter() {
       <Route
         path="/admin/reports"
         element={<SessionGate roles={["admin"]}><AdminReports /></SessionGate>}
+      />
+
+      <Route
+        path="/admin/reports/print"
+        element={<SessionGate roles={["admin"]}><ReportPrint /></SessionGate>}
       />
 
       <Route

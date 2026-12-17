@@ -82,7 +82,7 @@ function CampaignComparison({ campaigns, snapshot }: { campaigns: AnalyticsMetri
               <div className="mt-2"><FundingBar percent={campaign.fundedPercent} /></div>
               <p className="mt-1.5 text-muted">{campaign.elapsedPercent === null ? 'Funding window has no dates' : `${campaign.elapsedPercent}% of funding window elapsed`}</p>
               {campaign.elapsedPercent !== null && <div aria-hidden="true" className="mt-2 h-1 rounded-sm bg-canvas ring-1 ring-divider">
-                <div className="h-full rounded-sm bg-[#768278]" style={{ width: `${campaign.elapsedPercent}%` }} />
+                <div className="h-full rounded-sm bg-capital-control" style={{ width: `${campaign.elapsedPercent}%` }} />
               </div>}
             </div>
             <div className="min-w-0 text-sm tabular-nums">

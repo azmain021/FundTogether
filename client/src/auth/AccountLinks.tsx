@@ -27,7 +27,7 @@ export default function AccountLinks({ mobile = false, showNotifications = true 
 
   if (loading) {
     return (
-      <span className="text-xs text-[#627D98]">
+      <span className="text-xs text-muted">
         Loading account…
       </span>
     );
@@ -53,7 +53,7 @@ export default function AccountLinks({ mobile = false, showNotifications = true 
             type="button"
             onClick={signOut}
             disabled={leaving}
-            className="text-sm font-semibold text-[#334E68] disabled:opacity-60"
+            className="text-sm font-semibold text-muted disabled:opacity-60"
           >
             {leaving ? "Logging out…" : "Log out"}
           </button>
@@ -68,7 +68,7 @@ export default function AccountLinks({ mobile = false, showNotifications = true 
         <>
           <a
             href="/login"
-            className="text-sm font-semibold text-[#334E68] hover:text-[#059669]"
+            className="text-sm font-semibold text-muted hover:text-primary"
           >
             Log in
           </a>

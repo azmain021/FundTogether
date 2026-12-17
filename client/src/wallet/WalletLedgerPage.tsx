@@ -5,7 +5,7 @@ import SiteHeader from '../layout/SiteHeader';
 import { formatTaka } from './format-taka';
 
 const dateFormat = new Intl.DateTimeFormat('en-BD', { dateStyle: 'medium', timeStyle: 'short' });
-const pageButton = 'rounded-lg border border-[#CBD5E1] bg-white px-4 py-2 font-semibold text-primary disabled:opacity-50';
+const pageButton = 'rounded-lg border border-divider bg-white px-4 py-2 font-semibold text-primary disabled:opacity-50';
 
 function LedgerEntries({ page, onPageChange }: { page: number; onPageChange: (page: number) => void }) {
   const [ledger, setLedger] = useState<WalletLedger>();
@@ -29,7 +29,7 @@ function LedgerEntries({ page, onPageChange }: { page: number; onPageChange: (pa
       {ledger && ledger.transactions.length > 0 && (
         <div className="mt-6 overflow-x-auto rounded-xl border border-divider bg-white">
           <table className="w-full whitespace-nowrap text-left text-sm">
-            <thead className="bg-[#F1F5F9] text-[#334E68]">
+            <thead className="bg-canvas text-muted">
               <tr>
                 <th scope="col" className="px-4 py-3">Date</th>
                 <th scope="col" className="px-4 py-3">Transaction</th>
@@ -44,7 +44,7 @@ function LedgerEntries({ page, onPageChange }: { page: number; onPageChange: (pa
                   <tr key={entry._id} className="border-t border-divider">
                     <td className="px-4 py-3">{dateFormat.format(new Date(entry.createdAt))}</td>
                     <td className="px-4 py-3">{credit ? 'Starter credit' : 'Investment debit'}</td>
-                    <td className={`px-4 py-3 text-right tabular-nums ${credit ? 'text-primary' : 'text-[#334E68]'}`}>
+                    <td className={`px-4 py-3 text-right tabular-nums ${credit ? 'text-primary' : 'text-muted'}`}>
                       {credit ? '+' : '−'}{formatTaka(entry.amount)}
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums">{formatTaka(entry.balanceAfter)}</td>
@@ -72,10 +72,9 @@ export default function WalletLedgerPage() {
   return (
     <div className="min-h-screen bg-canvas text-ink">
       <SiteHeader />
-      <main id="main-content" tabIndex={-1} className="page-container py-12">
-        <a href="/investor" className="text-sm font-semibold text-primary">Back to investor account</a>
-        <h1 className="mt-3 capital-heading">Wallet ledger</h1>
-        <p className="mt-2 text-sm text-muted">Transaction history for your virtual wallet.</p>
+      <main id="main-content" tabIndex={-1} className="page-container workspace-page">
+        <h1 className="dashboard-title">Wallet ledger</h1>
+        <p className="dashboard-subtitle">Transaction history for your virtual wallet.</p>
         <LedgerEntries key={page} page={page} onPageChange={setPage} />
       </main>
     </div>

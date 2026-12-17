@@ -103,7 +103,7 @@ function TextField({
 }) {
   return (
     <label htmlFor={id} className="block">
-      <span className="mb-2 block text-xs font-bold text-[#334E68]">{label}</span>
+      <span className="mb-2 block text-xs font-bold text-muted">{label}</span>
       <input
         id={id}
         type={type}
@@ -112,7 +112,7 @@ function TextField({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         required
-        className="h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4 text-sm text-ink outline-none transition placeholder:text-[#9FB3C8] focus:border-[#059669] focus:ring-4 focus:ring-[#059669]/10"
+        className="h-12 w-full rounded-xl border border-divider bg-white px-4 text-sm text-ink outline-none transition placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-focus/10"
       />
     </label>
   );
@@ -137,7 +137,7 @@ function PasswordField({
 
   return (
     <label htmlFor={id} className="block">
-      <span className="mb-2 block text-xs font-bold text-[#334E68]">{label}</span>
+      <span className="mb-2 block text-xs font-bold text-muted">{label}</span>
       <span className="relative block">
         <input
           id={id}
@@ -148,12 +148,12 @@ function PasswordField({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           required
-          className="h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4 pr-12 text-sm text-ink outline-none transition placeholder:text-[#9FB3C8] focus:border-[#059669] focus:ring-4 focus:ring-[#059669]/10"
+          className="h-12 w-full rounded-xl border border-divider bg-white px-4 pr-12 text-sm text-ink outline-none transition placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-focus/10"
         />
         <button
           type="button"
           onClick={() => setVisible(!visible)}
-          className="absolute right-0 top-0 grid h-12 w-12 place-items-center text-[#829AB1] transition-colors hover:text-muted"
+          className="absolute right-0 top-0 grid h-12 w-12 place-items-center text-muted transition-colors hover:text-muted"
           aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
         >
           <Eye hidden={visible} />
@@ -233,9 +233,9 @@ export default function BusinessRegistration({ investor = false }: { investor?: 
       <SiteHeader />
 
       <main id="main-content" tabIndex={-1}>
-        <section className="border-b border-[#E3EAF0] bg-white">
+        <section className="border-b border-divider bg-white">
           <div className="page-container py-10 text-center sm:py-12">
-            <p className="text-[11px] font-bold uppercase tracking-[.14em] text-[#059669]">
+            <p className="text-[11px] font-bold uppercase tracking-[.14em] text-primary">
               {accountType} registration
             </p>
             <h1 className="mt-3 capital-heading">
@@ -246,7 +246,7 @@ export default function BusinessRegistration({ investor = false }: { investor?: 
                 ? "Explore funding campaigns with an investor account."
                 : "Create your account to set up your business and apply to run a funding campaign."}
             </p>
-            {!investor && <p className="mx-auto mt-2 max-w-[600px] text-[11px] leading-5 text-[#829AB1]">
+            {!investor && <p className="mx-auto mt-2 max-w-[600px] text-[11px] leading-5 text-muted">
               Create your account first. You will add your business details in the next step.
             </p>}
           </div>
@@ -258,15 +258,15 @@ export default function BusinessRegistration({ investor = false }: { investor?: 
               {steps.map((step, index) => (
                 <div
                   key={step.number}
-                  className={`relative px-2 py-4 text-center ${index === 0 ? "bg-[#ECFDF5]" : ""}`}
+                  className={`relative px-2 py-4 text-center ${index === 0 ? "bg-capital-quiet" : ""}`}
                 >
                   <span
-                    className={`mx-auto grid h-7 w-7 place-items-center rounded-full text-[10px] font-bold ${index === 0 ? "bg-[#059669] text-white" : "bg-[#EDF2F7] text-[#829AB1]"}`}
+                    className={`mx-auto grid h-7 w-7 place-items-center rounded-full text-[10px] font-bold ${index === 0 ? "bg-primary text-white" : "bg-canvas text-muted"}`}
                   >
                     {step.number}
                   </span>
                   <p
-                    className={`mt-2 text-[9px] font-bold sm:text-[10px] ${index === 0 ? "text-[#047857]" : "text-[#829AB1]"}`}
+                    className={`mt-2 text-[9px] font-bold sm:text-[10px] ${index === 0 ? "text-primary" : "text-muted"}`}
                   >
                     {step.short}
                   </p>
@@ -277,7 +277,7 @@ export default function BusinessRegistration({ investor = false }: { investor?: 
             <div className={`grid overflow-hidden rounded-[24px] border border-divider bg-white shadow-[0_18px_50px_rgba(16,42,67,.09)] ${investor ? "mx-auto max-w-3xl" : "lg:grid-cols-[360px_1fr]"}`}>
               {!investor && <aside className="relative hidden overflow-hidden bg-primary p-10 text-white lg:block">
                 <div className="absolute -bottom-28 -left-28 h-72 w-72 rounded-full border-[44px] border-white/[.035]" />
-                <div className="absolute -right-20 top-28 h-48 w-48 rounded-full bg-[#059669]/10 blur-2xl" />
+                <div className="absolute -right-20 top-28 h-48 w-48 rounded-full bg-primary/10 blur-2xl" />
                 <div className="relative">
                   <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#5EE0B5]">
                     Application steps
@@ -285,7 +285,7 @@ export default function BusinessRegistration({ investor = false }: { investor?: 
                   <h2 className="mt-3 text-2xl font-bold tracking-[-0.03em]">
                     Register your business
                   </h2>
-                  <p className="mt-3 text-sm leading-6 text-[#B7C9D8]">
+                  <p className="mt-3 text-sm leading-6 text-muted">
                     Create an account, add your business details and submit your documents for review.
                   </p>
                   <div className="mt-10">
@@ -295,13 +295,13 @@ export default function BusinessRegistration({ investor = false }: { investor?: 
                           <span className="absolute bottom-0 left-[17px] top-9 w-px bg-white/15" />
                         )}
                         <span
-                          className={`relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full border text-[11px] font-bold ${index === 0 ? "border-[#5EE0B5] bg-[#059669] text-white" : "border-white/20 bg-white/[.06] text-[#92A9BA]"}`}
+                          className={`relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full border text-[11px] font-bold ${index === 0 ? "border-[#5EE0B5] bg-primary text-white" : "border-white/20 bg-white/[.06] text-[#92A9BA]"}`}
                         >
                           {step.number}
                         </span>
                         <div>
                           <p
-                            className={`text-sm font-bold ${index === 0 ? "text-white" : "text-[#B7C9D8]"}`}
+                            className={`text-sm font-bold ${index === 0 ? "text-white" : "text-muted"}`}
                           >
                             {step.title}
                           </p>
@@ -316,16 +316,16 @@ export default function BusinessRegistration({ investor = false }: { investor?: 
               </aside>}
 
               <div className="p-6 sm:p-9 lg:p-12">
-                <div className="flex flex-col justify-between gap-3 border-b border-[#E3EAF0] pb-6 sm:flex-row sm:items-end">
+                <div className="flex flex-col justify-between gap-3 border-b border-divider pb-6 sm:flex-row sm:items-end">
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-[.12em] text-[#059669]">
+                    <p className="text-[10px] font-bold uppercase tracking-[.12em] text-primary">
                       Step 1 of 4
                     </p>
                     <h2 className="mt-2 text-2xl font-bold tracking-[-0.03em] text-ink">
                       Account Registration
                     </h2>
                   </div>
-                  <p className="text-[11px] text-[#829AB1]">All fields are required</p>
+                  <p className="text-[11px] text-muted">All fields are required</p>
                 </div>
 
                 <form onSubmit={submitRegistration} className="mt-7" aria-busy={saving}>
@@ -374,7 +374,7 @@ export default function BusinessRegistration({ investor = false }: { investor?: 
                     />
                   </fieldset>
 
-                  <label className="mt-6 flex cursor-pointer items-start gap-3 rounded-xl border border-[#E3EAF0] bg-[#F8FAFC] p-4">
+                  <label className="mt-6 flex cursor-pointer items-start gap-3 rounded-xl border border-divider bg-canvas p-4">
                     <input
                       type="checkbox"
                       disabled={saving || registered}
@@ -384,11 +384,11 @@ export default function BusinessRegistration({ investor = false }: { investor?: 
                         setMessage("");
                         setHasError(false);
                       }}
-                      className="mt-0.5 h-4 w-4 rounded border-[#BCCCDC] accent-[#059669]"
+                      className="mt-0.5 h-4 w-4 rounded border-divider accent-[#059669]"
                     />
                     <span className="text-xs leading-5 text-muted">
                       I agree to the{" "}
-                      <a href="#registration-notice" className="font-bold text-[#059669]">
+                      <a href="#registration-notice" className="font-bold text-primary">
                         Terms and Conditions
                       </a>.
                     </span>
@@ -396,7 +396,7 @@ export default function BusinessRegistration({ investor = false }: { investor?: 
 
                   {message && (
                     <div
-                      className={`mt-5 rounded-xl border p-4 text-xs font-semibold leading-5 ${hasError ? "border-[#F3C7C7] bg-[#FFF5F5] text-[#B42318]" : "border-[#BDE8D9] bg-[#ECFDF5] text-[#047857]"}`}
+                      className={`mt-5 rounded-xl border p-4 text-xs font-semibold leading-5 ${hasError ? "border-red-200 bg-red-50 text-error-text" : "border-divider bg-capital-quiet text-primary"}`}
                       role={hasError ? "alert" : "status"}
                       aria-live="polite"
                     >
@@ -410,7 +410,7 @@ export default function BusinessRegistration({ investor = false }: { investor?: 
                   <button
                     type="submit"
                     disabled={saving || registered}
-                    className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#059669] px-6 text-sm font-bold text-white shadow-[0_10px_24px_rgba(5,150,105,.2)] transition hover:bg-[#047857] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                    className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-bold text-white shadow-[0_10px_24px_rgba(5,150,105,.2)] transition hover:bg-ink disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                   >
                     {saving ? "Creating Account…" : registered ? "Account Created" : "Create Account"} <ArrowRight />
                   </button>
@@ -418,16 +418,16 @@ export default function BusinessRegistration({ investor = false }: { investor?: 
                   {registered && (
                     <a
                       href="/login?registered=1"
-                      className="mt-4 flex items-center gap-2 text-sm font-bold text-[#059669]"
+                      className="mt-4 flex items-center gap-2 text-sm font-bold text-primary"
                     >
                       Log in to Continue <ArrowRight />
                     </a>
                   )}
-                  <p id="existing-user" className="mt-6 text-sm text-[#627D98]">
+                  <p id="existing-user" className="mt-6 text-sm text-muted">
                     Already have an account?{" "}
                     <a
                       href="/login"
-                      className="font-bold text-[#059669] hover:text-[#047857]"
+                      className="font-bold text-primary hover:text-primary"
                     >
                       Log in
                     </a>

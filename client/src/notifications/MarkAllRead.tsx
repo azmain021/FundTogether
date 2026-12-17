@@ -24,7 +24,7 @@ export default function MarkAllRead({ disabled, onComplete }: { disabled: boolea
 
   return <div>
     <button type="button" disabled={!accountId || disabled || saving} onClick={() => void markAll()}
-      className="text-sm font-semibold text-[#047857] hover:underline disabled:cursor-default disabled:text-[#526B82] disabled:no-underline">
+      className="text-sm font-semibold text-primary hover:underline disabled:cursor-default disabled:text-muted disabled:no-underline">
       {saving ? 'Marking as read…' : 'Mark all as read'}
     </button>
     {error && <p role="alert" className="mt-1 text-sm text-red-700">{error}</p>}

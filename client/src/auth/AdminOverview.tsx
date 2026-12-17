@@ -11,7 +11,7 @@ import SiteHeader from '../layout/SiteHeader';
 import { formatAge, formatPercent, formatVirtualTaka, numberFormat } from '../reports/report-format';
 import { CampaignProgressList, DailyVolumeChart, DashboardPanel, PanelMessage, RankedBars, StatStrip, type Stat } from '../reports/DashboardCharts';
 import {
-  RECENT_DAYS, campaignStatusRows, changeText, previousWindow, publishedProgress, recentDates, sectorRows, type RankedRow,
+  RECENT_DAYS, campaignStatusRows, changeText, previousWindow, publishedProgress, recentDates, sectorRows, verificationLabel, type RankedRow,
 } from '../reports/dashboard-data';
 
 type Snapshot = {
@@ -28,9 +28,6 @@ type Snapshot = {
 const countStatus = (rows: ReportStatus[] | undefined, status: string) =>
   rows && (rows.find(row => row.status === status)?.count ?? 0);
 const value = <T,>(result?: PromiseSettledResult<T>) => result?.status === 'fulfilled' ? result.value : undefined;
-const verificationLabels: Record<string, string> = {
-  approved: 'Verified', pending: 'Under review', changes_requested: 'Changes requested', rejected: 'Rejected', draft: 'Not yet submitted',
-};
 
 export default function AdminOverview() {
   const [request, setRequest] = useState(0);
@@ -94,7 +91,7 @@ export default function AdminOverview() {
   ];
 
   const verificationRows: RankedRow[] = report?.businesses.map(row => ({
-    key: row.status, label: verificationLabels[row.status] ?? row.status, value: row.count, display: numberFormat.format(row.count),
+    key: row.status, label: verificationLabel(row.status), value: row.count, display: numberFormat.format(row.count),
   })) ?? [];
 
   return (

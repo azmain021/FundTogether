@@ -93,17 +93,11 @@ export default function WatchlistPage() {
     <div className="min-h-screen bg-canvas text-ink">
       <SiteHeader />
 
-      <main id="main-content" tabIndex={-1} className="page-container py-10">
+      <main id="main-content" tabIndex={-1} className="page-container workspace-page">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <Link
-              to="/marketplace"
-              className="text-sm font-semibold text-primary"
-            >
-              Back to marketplace
-            </Link>
-            <h1 className="mt-3 capital-heading">My Watchlist</h1>
-            <p className="mt-2 text-sm text-muted">
+            <h1 className="dashboard-title">My watchlist</h1>
+            <p className="dashboard-subtitle">
               Saved campaigns always show their current status and funding progress.
             </p>
           </div>
@@ -111,7 +105,7 @@ export default function WatchlistPage() {
           <button
             type="button"
             onClick={() => setReload((value) => value + 1)}
-            className="rounded-lg border border-[#D9E2EC] bg-white px-4 py-2 text-sm font-bold"
+            className="rounded-lg border border-divider bg-white px-4 py-2 text-sm font-bold"
           >
             Refresh
           </button>
@@ -133,14 +127,14 @@ export default function WatchlistPage() {
         )}
 
         {!loading && !error && items.length === 0 && (
-          <div className="mt-8 rounded-2xl border border-dashed border-[#BCCCDC] bg-white px-6 py-16 text-center">
-            <h2 className="text-xl font-bold">Your watchlist is empty</h2>
-            <p className="mt-2 text-sm text-[#627D98]">
+          <div className="mt-8 rounded-2xl border border-dashed border-divider bg-white px-6 py-16 text-center">
+            <h2 className="text-lg font-bold">Your watchlist is empty</h2>
+            <p className="mt-2 text-sm text-muted">
               Save active or funded campaigns from the marketplace to follow them.
             </p>
             <Link
               to="/marketplace"
-              className="mt-5 inline-block rounded-lg bg-[#059669] px-4 py-2 text-sm font-bold text-white"
+              className="mt-5 inline-block rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white"
             >
               Explore campaigns
             </Link>
@@ -159,7 +153,7 @@ export default function WatchlistPage() {
               return (
                 <article
                   key={item._id}
-                  className="rounded-2xl border border-divider bg-white p-6"
+                  className="workspace-card"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
@@ -185,21 +179,21 @@ export default function WatchlistPage() {
                     </button>
                   </div>
 
-                  <div className="mt-5 grid gap-4 border-y border-[#E8EEF2] py-4 sm:grid-cols-3">
+                  <div className="mt-5 grid gap-4 border-y border-divider py-4 sm:grid-cols-3">
                     <div>
-                      <p className="text-xs text-[#627D98]">Virtual target</p>
+                      <p className="text-xs text-muted">Virtual target</p>
                       <p className="mt-1 font-bold">
                         {formatTaka(campaign.fundingTarget)}
                       </p>
                     </div>
                     <div>
-                      <p className="text-xs text-[#627D98]">Units remaining</p>
+                      <p className="text-xs text-muted">Units remaining</p>
                       <p className="mt-1 font-bold">
                         {campaign.remainingUnits.toLocaleString("en-BD")}
                       </p>
                     </div>
                     <div>
-                      <p className="text-xs text-[#627D98]">Funding progress</p>
+                      <p className="text-xs text-muted">Funding progress</p>
                       <p className="mt-1 font-bold text-primary">
                         {progress}%
                       </p>
@@ -207,7 +201,7 @@ export default function WatchlistPage() {
                   </div>
 
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
-                    <p className="text-xs text-[#627D98]">
+                    <p className="text-xs text-muted">
                       Saved on{" "}
                       {new Date(item.savedAt).toLocaleDateString("en-BD")}
                     </p>

@@ -38,6 +38,18 @@ The admin, business, and investor overviews use a compact title, an eight-figure
 
 Client build, lint, and Impeccable's detector passed. Signed-in Chromium checks against the live API and seeded data covered all three dashboards at 390, 1024, and 1440px with no horizontal overflow or page errors, including the measure switch.
 
+## Printable platform report
+
+Platform reports offer **Download PDF** next to **Download CSV**. The button opens `/admin/reports/print` with the selected dates and the Save as PDF dialog. The A4 report includes a masthead with the range and generation time, eight summary figures, a purchase volume chart, campaign and verification breakdowns, review outcomes, the application backlog, funding by sector, and daily totals. Its page footer reads "FundTogether platform report" with the page number. The browser suggests a file name containing the report dates.
+
+Client build, lint, and Impeccable's detector passed. Chromium's print engine rendered the all-time and 1–18 Dec reports against the live API as two A4 pages each, with the taka symbol, chart colours, and the repeating table header preserved. Other browsers' print engines remain release checks.
+
+## Workspace page pass
+
+All admin, business, and investor pages share the compact workspace shell. The pass replaced oversized titles, removed redundant back links, reduced card padding, and dropped the public footer from signed-in pages. It also mapped 445 legacy colour classes to design tokens, styled the remaining native selects, and rewrote all-caps table headers in sentence case. Owner and admin campaign lists show funding progress and status chips. The admin campaign review has a figure strip and a single-row decision form. Application profiles show readable labels, and audit rows are compact.
+
+Client build, lint, and Impeccable's detector passed with no findings beyond existing advisories. Signed-in Chromium checks against the live API and seeded data covered 23 routes across admin, owner, and investor accounts at 390 and 1440px, with no horizontal overflow.
+
 ## Marketplace pickers and route motion
 
 Sector and Sort by use styled native selects, with a browser-native menu fallback. More filters retains its disclosure state as values change. The route reveal applies to new paths and initial loads, while marketplace filter updates retain focus and avoid restarting the page animation.

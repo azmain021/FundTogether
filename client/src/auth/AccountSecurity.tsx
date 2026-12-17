@@ -31,7 +31,7 @@ export default function AccountSecurity() {
     <div className="capital-site">
       <SiteHeader />
       <main id="main-content" tabIndex={-1} className="mx-auto max-w-md px-4 py-8 sm:py-12">
-        <a href={user ? accountHome[user.role] : '/'} className="text-sm font-bold text-[#047857]">Back to your account</a>
+        <a href={user ? accountHome[user.role] : '/'} className="text-sm font-bold text-primary">Back to your account</a>
         <div className="mt-6 rounded-xl border border-divider bg-white p-5 sm:p-8">
           <h1 className="text-3xl font-bold">Account security</h1>
           {code ? <RecoveryCodeNotice code={code} /> : (
@@ -39,9 +39,9 @@ export default function AccountSecurity() {
               <p className="text-sm leading-6 text-muted">Generate a recovery code to reset your password. A new code replaces your previous one.</p>
               <label className="block text-sm font-semibold">
                 Current password
-                <input type="password" autoComplete="current-password" required maxLength={128} value={password} onChange={event => setPassword(event.target.value)} disabled={working} className="mt-2 h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4 text-sm outline-none focus:border-[#059669] focus:ring-4 focus:ring-[#059669]/10" />
+                <input type="password" autoComplete="current-password" required maxLength={128} value={password} onChange={event => setPassword(event.target.value)} disabled={working} className="mt-2 h-12 w-full rounded-xl border border-divider bg-white px-4 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-focus/10" />
               </label>
-              {error && <p role="alert" className="rounded-xl bg-[#FEF2F2] p-4 text-sm text-[#B42318]">{error}</p>}
+              {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-error-text">{error}</p>}
               <button type="submit" disabled={working} className="capital-button capital-action w-full">
                 {working ? 'Generating…' : 'Generate recovery code'}
               </button>
