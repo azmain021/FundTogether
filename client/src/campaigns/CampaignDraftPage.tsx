@@ -10,7 +10,7 @@ import CampaignLifecyclePanel from './CampaignLifecyclePanel';
 import CampaignRevisionHistory from './CampaignRevisionHistory';
 
 const listPath = '/business/campaigns';
-const inputClass = 'mt-2 w-full rounded-xl border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm text-[#102A43] outline-none focus:border-[#047857] focus:ring-2 focus:ring-[#059669]/20 read-only:bg-[#F8FAFC]';
+const inputClass = 'mt-2 w-full rounded-xl border border-divider bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-focus/20 read-only:bg-canvas';
 const unitsFormatter = new Intl.NumberFormat('en-BD');
 const textFields = [
   { name: 'title', label: 'Campaign title', min: 1, max: 120 },
@@ -159,25 +159,24 @@ function CampaignForm({ business, initialCampaign }: { business: Business | null
   }
 
   return (
-    <div className="rounded-3xl border border-[#DCE5EB] bg-white p-5 sm:p-7">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link to={listPath} className="text-sm font-bold text-[#047857] hover:underline">Back to My Campaigns</Link>
-        <span className="rounded-full bg-[#EDF2F7] px-3 py-1 text-xs font-semibold text-[#334E68]">
+    <div className="workspace-card">
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <span className="rounded-full bg-canvas px-3 py-1 text-xs font-semibold text-muted">
           {campaignStatusLabels[status]}
         </span>
       </div>
-      {campaign?.latestReview?.decision === 'rejected' && <section className="mt-5 rounded-xl border border-[#F3C7C7] bg-[#FFF5F5] p-4 text-sm text-[#7F1D1D]">
+      {campaign?.latestReview?.decision === 'rejected' && <section className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-error-text">
         <h2 className="font-bold">Review feedback for version {campaign.latestReview.version}</h2>
         <p className="mt-2 whitespace-pre-wrap break-words">{campaign.latestReview.feedback}</p>
       </section>}
-      {canEdit && canEditPublished && <p className="mt-5 text-sm text-[#485751]">Funding terms are locked. You can edit campaign details until the first investment or the funding deadline.</p>}
-      {!canEdit && <p className="mt-5 rounded-xl bg-[#F1F5F9] p-4 text-sm leading-6 text-[#334E68]">
+      {canEdit && canEditPublished && <p className="mt-5 text-sm text-muted">Funding terms are locked. You can edit campaign details until the first investment or the funding deadline.</p>}
+      {!canEdit && <p className="mt-5 rounded-xl bg-canvas p-4 text-sm leading-6 text-muted">
         {campaign && !canArchive
           ? status === 'active' && (campaign.firstInvestmentAt || campaign.remainingUnits < campaign.totalUnits)
             ? 'Campaign details are locked after the first investment.'
             : 'This campaign is read-only in its current status.'
           : <>Your business needs approval to {campaign ? 'edit' : 'create'} a campaign.{' '}
-            <Link className="font-semibold text-[#047857] underline" to={business ? '/business/review-status' : '/business/profile'}>
+            <Link className="font-semibold text-primary underline" to={business ? '/business/review-status' : '/business/profile'}>
               {business ? 'Check verification status' : 'Open business profile'}
             </Link>
           </>}
@@ -196,31 +195,31 @@ function CampaignForm({ business, initialCampaign }: { business: Business | null
               <input className={inputClass} type="number" inputMode="numeric" required readOnly={!canEdit || canEditPublished} value={values[field.name]} min={field.min} max={field.max} step={1} onChange={event => setField(field.name, event.target.value)} />
             </label>)}
           </div>
-          <div className="rounded-xl bg-[#ECFDF5] px-4 py-3 text-sm text-[#065F46]" aria-live="polite">
+          <div className="rounded-xl bg-capital-quiet px-4 py-3 text-sm text-primary" aria-live="polite">
             <span className="font-bold">{canEdit && !canEditPublished ? 'Unit preview' : 'Total units'}</span>
             {' · '}
             {!canEdit && campaign ? unitsFormatter.format(campaign.totalUnits) : validUnits ? unitsFormatter.format(units) : 'Enter a target and price that divide into 1–100,000 whole units.'}
           </div>
         </fieldset>
         {error && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}</p>}
-        {success && <p role="status" className="mt-5 rounded-xl bg-[#ECFDF5] p-4 text-sm text-[#065F46]">{success}</p>}
-        {(canEdit || canArchive) && <div className="mt-6 flex flex-wrap gap-3 border-t border-[#E3EAF0] pt-5">
-          {canEdit && <button type="submit" disabled={busy || confirmArchive} className="rounded-xl bg-[#047857] px-5 py-3 text-sm font-bold text-white hover:bg-[#065F46] disabled:opacity-60">
+        {success && <p role="status" className="mt-5 rounded-xl bg-capital-quiet p-4 text-sm text-primary">{success}</p>}
+        {(canEdit || canArchive) && <div className="mt-6 flex flex-wrap gap-3 border-t border-divider pt-5">
+          {canEdit && <button type="submit" disabled={busy || confirmArchive} className={`capital-button ${canSubmit ? '' : 'capital-action'}`}>
             {busy && !confirmArchive ? 'Saving…' : campaign ? 'Save changes' : 'Create draft'}
           </button>}
-          {canArchive && !confirmArchive && <button type="button" disabled={busy} onClick={() => { setConfirmArchive(true); setSuccess(''); }} className="rounded-xl border border-[#CBD5E1] px-5 py-3 text-sm font-bold text-[#334E68] hover:bg-[#F1F5F9]">
+          {canArchive && !confirmArchive && <button type="button" disabled={busy} onClick={() => { setConfirmArchive(true); setSuccess(''); }} className="capital-button text-muted">
             Archive campaign
           </button>}
-          {canSubmit && !confirmArchive && <button type="button" disabled={busy || hasChanges} onClick={() => void submit()} className="rounded-xl bg-[#102A43] px-5 py-3 text-sm font-bold text-white disabled:opacity-60">
+          {canSubmit && !confirmArchive && <button type="button" disabled={busy || hasChanges} onClick={() => void submit()} className="capital-button capital-action">
             {campaign.submittedAt || campaign.latestReview ? 'Resubmit for review' : 'Submit for review'}
           </button>}
         </div>}
-        {canSubmit && hasChanges && <p className="mt-3 text-sm text-[#526B82]">Save your changes before submitting.</p>}
-        {confirmArchive && <div className="mt-4 rounded-xl border border-[#F3C7C7] bg-[#FFF5F5] p-4">
-          <p className="text-sm text-[#7F1D1D]">Archive this campaign? It will leave My Campaigns and any review history will be kept.</p>
+        {canSubmit && hasChanges && <p className="mt-3 text-sm text-muted">Save your changes before submitting.</p>}
+        {confirmArchive && <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4">
+          <p className="text-sm text-error-text">Archive this campaign? It will leave My Campaigns and any review history will be kept.</p>
           <div className="mt-3 flex flex-wrap gap-3">
-            <button type="button" disabled={busy} onClick={() => void archive()} className="rounded-xl bg-[#B42318] px-4 py-2 text-sm font-bold text-white disabled:opacity-60">{busy ? 'Archiving…' : 'Confirm archive'}</button>
-            <button type="button" disabled={busy} onClick={() => setConfirmArchive(false)} className="rounded-xl border border-[#CBD5E1] bg-white px-4 py-2 text-sm font-semibold">Cancel</button>
+            <button type="button" disabled={busy} onClick={() => void archive()} className="capital-button border-error-text bg-error-text text-white hover:bg-ink hover:text-white">{busy ? 'Archiving…' : 'Confirm archive'}</button>
+            <button type="button" disabled={busy} onClick={() => setConfirmArchive(false)} className="capital-button">Cancel</button>
           </div>
         </div>}
       </form>}
@@ -257,13 +256,13 @@ export default function CampaignDraftPage() {
 
   const result = state?.requestKey === requestKey ? state : undefined;
   return (
-    <OnboardingLayout title={id ? 'Campaign details' : 'Create campaign'} description="Set the funding target and unit price for your virtual campaign.">
-      {!result && <p role="status" className="rounded-3xl border border-[#DCE5EB] bg-white p-6 text-sm">Loading campaign…</p>}
-      {result?.error && <div role="alert" className="rounded-3xl border border-[#F3C7C7] bg-white p-6 text-sm text-red-800">
+    <OnboardingLayout title={id ? 'Campaign details' : 'Create campaign'} back={{ to: listPath, label: 'My campaigns' }} description="Set the funding target and unit price for your virtual campaign.">
+      {!result && <p role="status" className="rounded-xl border border-divider bg-white p-6 text-sm">Loading campaign…</p>}
+      {result?.error && <div role="alert" className="rounded-xl border border-red-200 bg-white p-6 text-sm text-red-800">
         <p>{result.error}</p>
         <div className="mt-4 flex flex-wrap gap-4">
           <button className="font-semibold underline" type="button" onClick={() => setRetry(value => value + 1)}>Try again</button>
-          <Link to={listPath} className="font-semibold text-[#047857]">Back to My Campaigns</Link>
+          <Link to={listPath} className="font-semibold text-primary">Back to My Campaigns</Link>
         </div>
       </div>}
       {result && !result.error && <CampaignForm key={requestKey} business={result.business} initialCampaign={result.campaign} />}

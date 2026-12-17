@@ -1,17 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
-import { accountHome } from '../api/auth';
 import { getNotifications, type NotificationList } from '../api/notifications';
 import SiteHeader from '../layout/SiteHeader';
-import { useSession } from '../auth/session';
 import MarkAllRead from './MarkAllRead';
 import NotificationRow from './NotificationRow';
 import { useNotifications } from './notification-session';
 
-const pageButton = 'rounded-lg border border-[#CBD5E1] bg-white px-4 py-2 font-semibold text-primary disabled:opacity-50';
+const pageButton = 'rounded-lg border border-divider bg-white px-4 py-2 font-semibold text-primary disabled:opacity-50';
 
 export default function NotificationsPage() {
-  const { user } = useSession();
   const { accountId, data, revision, onRequestError } = useNotifications();
   const [page, setPage] = useState(1);
   const [unreadOnly, setUnreadOnly] = useState(false);
@@ -37,13 +33,12 @@ export default function NotificationsPage() {
 
   return <div className="min-h-screen bg-canvas text-ink">
     <SiteHeader />
-    <main id="main-content" tabIndex={-1} className="page-container py-10">
-      <Link to={user ? accountHome[user.role] : '/'} className="text-sm font-semibold text-primary">Back to account</Link>
+    <main id="main-content" tabIndex={-1} className="page-container workspace-page">
       <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="capital-heading">Notifications</h1>
+        <h1 className="dashboard-title">Notifications</h1>
         <MarkAllRead disabled={!unreadCount} onComplete={() => { if (unreadOnly) setPage(1); }} />
       </div>
-      <label className="my-5 flex w-fit items-center gap-2 text-sm font-semibold text-[#334E68]">
+      <label className="my-5 flex w-fit items-center gap-2 text-sm font-semibold text-muted">
         <input type="checkbox" checked={unreadOnly} onChange={event => {
           setUnreadOnly(event.target.checked);
           setPage(1);

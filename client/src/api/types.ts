@@ -96,7 +96,7 @@ export type CampaignReview = {
   reviewedAt?: string;
 };
 
-export type AdminCampaignStatus = 'pending_review' | 'active' | 'funded' | 'expired' | 'closed';
+export type AdminCampaignStatus = 'all' | 'pending_review' | 'rejected' | 'active' | 'funded' | 'expired' | 'closed';
 
 export type CampaignLifecycleEvent = {
   id: string;
@@ -133,7 +133,7 @@ export type CampaignRevisionDiff = {
   changes: { field: CampaignRevisionField; before: string | number | null; after: string | number | null }[];
 };
 
-export type CampaignQueueItem = Pick<Campaign, '_id' | 'title' | 'version' | 'submittedAt' | 'endsAt' | 'fundingTarget' | 'unitPrice' | 'totalUnits' | 'status'> & {
+export type CampaignQueueItem = Pick<Campaign, '_id' | 'title' | 'version' | 'submittedAt' | 'endsAt' | 'fundingTarget' | 'unitPrice' | 'totalUnits' | 'remainingUnits' | 'status'> & {
   businessId: { officialName: string } | null;
 };
 

@@ -187,11 +187,14 @@ export class OnboardingService {
   async adminQueue(query: ApplicationQueueDto) {
     const page = query.page ?? 1;
     const limit = 20;
-    const filter = query.status
+    const all = query.status === 'all';
+    const filter = all ? {} : query.status
       ? { status: query.status }
       : { status: { $in: [ApplicationStatus.Submitted, ApplicationStatus.UnderReview] } };
+    // The full list reads newest first; review queues keep oldest first.
+    const order = all ? -1 : 1;
     const [items, total] = await Promise.all([
-      this.applications.find(filter).sort({ submittedAt: 1, _id: 1 })
+      this.applications.find(filter).sort({ submittedAt: order, _id: order })
         .skip((page - 1) * limit).limit(limit)
         .populate('businessId', 'officialName verificationStatus').lean().exec(),
       this.applications.countDocuments(filter).exec(),

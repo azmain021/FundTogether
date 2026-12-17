@@ -81,15 +81,15 @@ function CampaignPage({ id }: { id: string }) {
         )}
 
         {!error && !campaign && (
-          <p role="status" className="mt-6 text-sm text-[#526B82]">
+          <p role="status" className="mt-6 text-sm text-muted">
             Loading campaign…
           </p>
         )}
 
         {campaign && (
           <div className="capital-arrive mt-5 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]">
-            <article className="min-w-0 rounded-2xl border border-[#DCE5EB] bg-white p-6 sm:p-8">
-              <p className="text-sm font-semibold text-[#047857]">
+            <article className="min-w-0 rounded-2xl border border-divider bg-white p-6 sm:p-8">
+              <p className="text-sm font-semibold text-primary">
                 {status && campaignStatusLabels[status]}
               </p>
 
@@ -100,7 +100,7 @@ function CampaignPage({ id }: { id: string }) {
                   </h1>
 
                   {campaign.businessSnapshot && (
-                    <p className="mt-2 text-sm text-[#526B82]">
+                    <p className="mt-2 text-sm text-muted">
                       {campaign.businessSnapshot.name} ·{" "}
                       {campaign.businessSnapshot.district}
                     </p>
@@ -118,7 +118,7 @@ function CampaignPage({ id }: { id: string }) {
                 )}
               </div>
 
-              {status === 'active' && campaign.endsAt && <p className="mt-3 text-sm text-[#485751]">
+              {status === 'active' && campaign.endsAt && <p className="mt-3 text-sm text-muted">
                 <CampaignDeadline deadline={campaign.endsAt} seconds={seconds} />
               </p>}
               <div className="mt-3">
@@ -127,11 +127,11 @@ function CampaignPage({ id }: { id: string }) {
                   <span>{campaign.fundingStats.purchasedUnits.toLocaleString('en-BD')} units purchased</span>
                 </div>
                 <div className="mt-2"><FundingBar percent={campaign.fundingStats.percentFunded} showScale /></div>
-                <p className="mt-2 text-xs text-[#627D98]">
+                <p className="mt-2 text-xs text-muted">
                   {campaign.fundingStats.uniqueInvestorCount} investors
                 </p>
               </div>
-              {status === 'expired' && <p className="mt-2 text-sm text-[#485751]">The funding deadline has passed. Investors keep their purchased units and receipts.</p>}
+              {status === 'expired' && <p className="mt-2 text-sm text-muted">The funding deadline has passed. Investors keep their purchased units and receipts.</p>}
 
               {acceptingInvestments && !sessionLoading && (!user || user.role === 'investor') && (
                 <a className="capital-link mt-4 inline-flex min-h-11 items-center lg:hidden" href="#campaign-checkout" onClick={event => {
@@ -142,13 +142,13 @@ function CampaignPage({ id }: { id: string }) {
                 }}>{user ? 'Go to virtual purchase' : 'How to buy virtual units'}</a>
               )}
 
-              <p className="mt-5 whitespace-pre-wrap break-words leading-7 text-[#334E68]">
+              <p className="mt-5 whitespace-pre-wrap break-words leading-7 text-muted">
                 {campaign.description}
               </p>
 
-              <dl className="mt-6 grid grid-cols-2 gap-4 border-y border-[#DCE5EB] py-5 sm:grid-cols-3">
+              <dl className="mt-6 grid grid-cols-2 gap-4 border-y border-divider py-5 sm:grid-cols-3">
                 <div>
-                  <dt className="text-sm text-[#526B82]">
+                  <dt className="text-sm text-muted">
                     Virtual funding target
                   </dt>
                   <dd className="mt-1 font-bold">
@@ -156,13 +156,13 @@ function CampaignPage({ id }: { id: string }) {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-sm text-[#526B82]">Per virtual unit</dt>
+                  <dt className="text-sm text-muted">Per virtual unit</dt>
                   <dd className="mt-1 font-bold">
                     {formatTaka(campaign.unitPrice)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-sm text-[#526B82]">Units remaining</dt>
+                  <dt className="text-sm text-muted">Units remaining</dt>
                   <dd
                     className="mt-1 font-bold"
                     data-testid="campaign-remaining"
@@ -173,53 +173,53 @@ function CampaignPage({ id }: { id: string }) {
               </dl>
 
               <h2 className="mt-6 font-bold">Purpose</h2>
-              <p className="mt-1 whitespace-pre-wrap break-words text-[#334E68]">
+              <p className="mt-1 whitespace-pre-wrap break-words text-muted">
                 {campaign.purpose}
               </p>
 
               <h2 className="mt-4 font-bold">Use of funds</h2>
-              <p className="mt-1 whitespace-pre-wrap break-words text-[#334E68]">
+              <p className="mt-1 whitespace-pre-wrap break-words text-muted">
                 {campaign.useOfFunds}
               </p>
 
               {campaign.businessProfile && (
-                <section className="mt-8 border-t border-[#DCE5EB] pt-6">
+                <section className="mt-8 border-t border-divider pt-6">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 className="text-xl font-bold">About the business</h2>
-                    <span className="rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#047857]">
+                    <span className="rounded-full bg-capital-quiet px-3 py-1 text-xs font-bold text-primary">
                       {campaign.verification.verifiedAt ? 'Verified business' : 'Verification pending'}
                     </span>
                   </div>
                   <p className="mt-3 text-lg font-semibold">{campaign.businessProfile.officialName}</p>
-                  <p className="mt-1 text-sm capitalize text-[#526B82]">
+                  <p className="mt-1 text-sm capitalize text-muted">
                     {campaign.businessProfile.businessType.replaceAll('_', ' ')} · {campaign.businessProfile.sector.replaceAll('_', ' ')} · {campaign.businessProfile.size}
                   </p>
-                  <p className="mt-1 text-sm text-[#526B82]">
+                  <p className="mt-1 text-sm text-muted">
                     {campaign.businessProfile.address}, {campaign.businessProfile.district}, {campaign.businessProfile.division}
                   </p>
-                  <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-[#334E68]">
+                  <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-muted">
                     {campaign.businessProfile.description}
                   </p>
                   <dl className="mt-4 grid gap-3 sm:grid-cols-2">
-                    <div><dt className="text-xs text-[#627D98]">Established</dt><dd className="font-semibold">{campaign.businessProfile.establishedYear}</dd></div>
-                    <div><dt className="text-xs text-[#627D98]">Business size</dt><dd className="font-semibold capitalize">{campaign.businessProfile.size}</dd></div>
+                    <div><dt className="text-xs text-muted">Established</dt><dd className="font-semibold">{campaign.businessProfile.establishedYear}</dd></div>
+                    <div><dt className="text-xs text-muted">Business size</dt><dd className="font-semibold capitalize">{campaign.businessProfile.size}</dd></div>
                   </dl>
                   {campaign.businessProfile.operatingHistory && (
-                    <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-[#334E68]">{campaign.businessProfile.operatingHistory}</p>
+                    <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-muted">{campaign.businessProfile.operatingHistory}</p>
                   )}
                   {campaign.businessProfile.website && (
-                    <a className="mt-4 inline-block text-sm font-semibold text-[#047857] underline" href={campaign.businessProfile.website} target="_blank" rel="noreferrer">Visit business website</a>
+                    <a className="mt-4 inline-block text-sm font-semibold text-primary underline" href={campaign.businessProfile.website} target="_blank" rel="noreferrer">Visit business website</a>
                   )}
-                  <div className="mt-5 rounded-xl bg-[#F8FAFC] p-4">
+                  <div className="mt-5 rounded-xl bg-canvas p-4">
                     <p className="text-sm font-semibold">Verified document types</p>
                     {campaign.verification.verifiedDocumentTypes.length > 0 ? (
                       <ul className="mt-2 flex flex-wrap gap-2">
                         {campaign.verification.verifiedDocumentTypes.map((type) => (
-                          <li key={type} className="rounded-full border border-[#DCE5EB] bg-white px-3 py-1 text-xs capitalize text-[#526B82]">{type.replaceAll('_', ' ')}</li>
+                          <li key={type} className="rounded-full border border-divider bg-white px-3 py-1 text-xs capitalize text-muted">{type.replaceAll('_', ' ')}</li>
                         ))}
                       </ul>
-                    ) : <p className="mt-1 text-xs text-[#627D98]">No accepted document types are available.</p>}
-                    {campaign.verification.verifiedAt && <p className="mt-2 text-xs text-[#627D98]">Verified {new Date(campaign.verification.verifiedAt).toLocaleDateString('en-BD')}</p>}
+                    ) : <p className="mt-1 text-xs text-muted">No accepted document types are available.</p>}
+                    {campaign.verification.verifiedAt && <p className="mt-2 text-xs text-muted">Verified {new Date(campaign.verification.verifiedAt).toLocaleDateString('en-BD')}</p>}
                   </div>
                 </section>
               )}
@@ -239,7 +239,7 @@ function CampaignPage({ id }: { id: string }) {
                 <h2 className="text-xl font-bold">Buy virtual units</h2>
                 <Link
                   to="/login"
-                  className="mt-4 inline-block font-semibold text-[#047857]"
+                  className="mt-4 inline-block font-semibold text-primary"
                 >
                   Log in as an investor
                 </Link>

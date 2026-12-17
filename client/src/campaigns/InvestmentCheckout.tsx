@@ -131,11 +131,11 @@ export default function InvestmentCheckout({ campaign, investorId, onRefresh }: 
         <p className="mt-4 text-sm font-semibold" data-testid="checkout-wallet-balance">Available balance {formatTaka(walletBalance)}</p>
       )}
       {walletError && <p role="alert" className="mt-4 text-sm text-red-700">Could not load your wallet. <button type="button" className="underline" onClick={() => void refresh()}>Try again</button></p>}
-      {refreshError && <p role="status" className="mt-4 text-sm text-[#526B82]">Some figures could not be refreshed. <button type="button" className="underline" onClick={() => void refresh()}>Refresh figures</button></p>}
+      {refreshError && <p role="status" className="mt-4 text-sm text-muted">Some figures could not be refreshed. <button type="button" className="underline" onClick={() => void refresh()}>Refresh figures</button></p>}
       {(canBuy || pending) ? (
         <form onSubmit={openReview} className="mt-5 space-y-3">
           {pending ? (
-            <p className="text-sm text-[#526B82]">Check the result of your previous request for {pending.units} virtual units.</p>
+            <p className="text-sm text-muted">Check the result of your previous request for {pending.units} virtual units.</p>
           ) : (
             <>
               <label htmlFor="investment-units" className="block text-sm font-semibold">Units</label>
@@ -154,10 +154,10 @@ export default function InvestmentCheckout({ campaign, investorId, onRefresh }: 
             {pending ? 'Review previous purchase' : 'Review purchase'}
           </button>
         </form>
-      ) : <p className="mt-5 text-sm text-[#526B82]">This campaign is closed to purchases.</p>}
+      ) : <p className="mt-5 text-sm text-muted">This campaign is closed to purchases.</p>}
       {receipt && (
-        <section aria-labelledby="purchase-confirmed" className="mt-6 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] p-4">
-          <h3 id="purchase-confirmed" className="font-bold text-[#065F46]">Purchase confirmed</h3>
+        <section aria-labelledby="purchase-confirmed" className="mt-6 rounded-xl border border-[#A7F3D0] bg-capital-quiet p-4">
+          <h3 id="purchase-confirmed" className="font-bold text-primary">Purchase confirmed</h3>
           <dl className="mt-2 space-y-2 break-words text-sm">
             <div><dt>Receipt number</dt><dd className="font-semibold">{receipt.receiptNumber}</dd></div>
             <div><dt>{receipt.investment.units} virtual units</dt><dd className="font-semibold">{formatTaka(receipt.investment.totalCost)}</dd></div>
@@ -171,11 +171,11 @@ export default function InvestmentCheckout({ campaign, investorId, onRefresh }: 
       )}
       <dialog ref={dialog} aria-labelledby="purchase-review-title"
         onCancel={event => { event.preventDefault(); if (!saving) closeReview(); }}
-        className="checkout-dialog m-auto w-[min(92vw,28rem)] rounded-2xl border border-[#DCE5EB] bg-white p-6 text-[#102A43] shadow-xl backdrop:bg-[#102A43]/50">
+        className="checkout-dialog m-auto w-[min(92vw,28rem)] rounded-2xl border border-divider bg-white p-6 text-ink shadow-xl backdrop:bg-ink/50">
         {review && (
           <form onSubmit={confirm}>
             <h2 id="purchase-review-title" className="text-xl font-bold">{pending ? 'Check your purchase' : 'Confirm purchase'}</h2>
-            <p className="mt-2 text-sm text-[#526B82]">{campaign.title}</p>
+            <p className="mt-2 text-sm text-muted">{campaign.title}</p>
             <dl className="sample-quote my-4">
               <div><dt>Virtual units</dt><dd>{review.units}</dd></div>
               <div><dt>Per virtual unit</dt><dd>{formatTaka(campaign.unitPrice)}</dd></div>
@@ -185,7 +185,7 @@ export default function InvestmentCheckout({ campaign, investorId, onRefresh }: 
               )}
             </dl>
             {error && <p role="alert" className="mb-4 text-sm text-red-700">{error}</p>}
-            {!pending && !canBuy && <p role="status" className="mb-4 text-sm text-[#485751]">This campaign has stopped accepting purchases.</p>}
+            {!pending && !canBuy && <p role="status" className="mb-4 text-sm text-muted">This campaign has stopped accepting purchases.</p>}
             <div className="flex flex-wrap justify-end gap-3">
               <button type="button" disabled={saving} onClick={closeReview} className="capital-button">Close</button>
               <button className={primary} disabled={saving || (!pending && !canBuy)}>{saving ? 'Submitting…' : pending ? 'Retry purchase' : 'Confirm purchase'}</button>

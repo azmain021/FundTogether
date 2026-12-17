@@ -13,7 +13,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const inputClass = 'mt-2 h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4 text-sm outline-none focus:border-[#059669] focus:ring-4 focus:ring-[#059669]/10';
+  const inputClass = 'mt-2 h-12 w-full rounded-xl border border-divider bg-white px-4 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-focus/10';
 
   // # User login
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -41,8 +41,8 @@ export default function Login() {
         <div className="mt-8 rounded-xl border border-divider bg-white p-5 sm:p-8">
           <h1 className="mt-3 text-3xl font-bold">Log in to your account</h1>
           <p className="mt-3 text-sm leading-6 text-muted">Use the email and password you registered with.</p>
-          {new URLSearchParams(window.location.search).get('registered') === '1' && <p role="status" className="mt-5 rounded-xl bg-[#ECFDF5] p-4 text-sm text-[#047857]">Account created. You can now log in.</p>}
-          {new URLSearchParams(window.location.search).get('reset') === '1' && <p role="status" className="mt-5 rounded-xl bg-[#ECFDF5] p-4 text-sm text-[#047857]">Password updated. Log in with your new password, then <a href="/account/security" className="font-semibold underline">generate a new recovery code</a>.</p>}
+          {new URLSearchParams(window.location.search).get('registered') === '1' && <p role="status" className="mt-5 rounded-xl bg-capital-quiet p-4 text-sm text-primary">Account created. You can now log in.</p>}
+          {new URLSearchParams(window.location.search).get('reset') === '1' && <p role="status" className="mt-5 rounded-xl bg-capital-quiet p-4 text-sm text-primary">Password updated. Log in with your new password, then <a href="/account/security" className="font-semibold underline">generate a new recovery code</a>.</p>}
           <form onSubmit={submit} className="mt-7 space-y-5" aria-busy={saving}>
             <fieldset disabled={saving} className="space-y-5">
               <label className="block text-sm font-semibold" htmlFor="login-email">Email address
@@ -53,13 +53,13 @@ export default function Login() {
               </label>
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <label className="flex items-center gap-2 text-muted"><input type="checkbox" checked={showPassword} onChange={event => setShowPassword(event.target.checked)} className="accent-[#059669]" />Show password</label>
-                <a href="/forgot-password" className="font-bold text-[#047857]">Forgot your password?</a>
+                <a href="/forgot-password" className="font-bold text-primary">Forgot your password?</a>
               </div>
-              {error && <p role="alert" className="rounded-xl bg-[#FEF2F2] p-4 text-sm text-[#B42318]">{error}</p>}
+              {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-error-text">{error}</p>}
               <button type="submit" disabled={saving} className="capital-button capital-action w-full">{saving ? 'Logging in…' : 'Log in'}</button>
             </fieldset>
           </form>
-          <p className="mt-6 text-sm text-muted">New to FundTogether? <a href="/register" className="font-bold text-[#047857]">Create an account</a></p>
+          <p className="mt-6 text-sm text-muted">New to FundTogether? <a href="/register" className="font-bold text-primary">Create an account</a></p>
         </div>
         <a href="/" className="mt-6 inline-block text-sm text-muted">← Back to home</a>
       </main>

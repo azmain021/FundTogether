@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { resetPassword } from './api/auth';
 import { ApiError } from './api/client';
 
-const inputClass = 'mt-2 h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4 text-sm outline-none focus:border-[#059669] focus:ring-4 focus:ring-[#059669]/10';
+const inputClass = 'mt-2 h-12 w-full rounded-xl border border-divider bg-white px-4 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-focus/10';
 
 // # Password recovery
 export default function PasswordRecovery() {
@@ -60,13 +60,13 @@ export default function PasswordRecovery() {
                 Confirm new password
                 <input type="password" autoComplete="new-password" minLength={8} maxLength={128} required value={confirmation} onChange={event => setConfirmation(event.target.value)} className={inputClass} />
               </label>
-              {error && <p role="alert" className="rounded-xl bg-[#FEF2F2] p-4 text-sm text-[#B42318]">{error}</p>}
+              {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-error-text">{error}</p>}
               <button type="submit" className="capital-button capital-action w-full">
                 {working ? 'Updating…' : 'Update password'}
               </button>
             </fieldset>
           </form>
-          <a href="/login" className="mt-6 inline-block text-sm font-bold text-[#047857]">Back to login</a>
+          <a href="/login" className="mt-6 inline-block text-sm font-bold text-primary">Back to login</a>
         </div>
       </main>
     </div>

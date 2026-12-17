@@ -5,7 +5,9 @@ const percentFormat = new Intl.NumberFormat('en-BD', { style: 'percent', maximum
 const takaFormat = new Intl.NumberFormat('en-IN');
 
 export function formatVirtualTaka(amount: string) {
-  return `৳${takaFormat.format(BigInt(amount))}`;
+  // Whole-taka strings keep exact BigInt precision; averages and medians can arrive with decimals.
+  const value = /^-?\d+$/.test(amount) ? BigInt(amount) : Math.round(Number(amount));
+  return `৳${takaFormat.format(value)}`;
 }
 
 export function formatPercent(value: number | null) {

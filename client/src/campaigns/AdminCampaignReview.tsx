@@ -9,9 +9,13 @@ import { formatTaka } from '../wallet/format-taka';
 import { campaignErrorMessage, campaignStatusLabels, formatCampaignDate, useSecondsUntil } from './campaign-display';
 import CampaignLifecyclePanel from './CampaignLifecyclePanel';
 import CampaignRevisionComparison from './CampaignRevisionComparison';
+import StatusChip from './StatusChip';
+import FundingBar from '../funding/FundingBar';
+import { verificationLabel } from '../reports/dashboard-data';
 
 const queuePath = '/admin/campaigns';
-const adminStatuses: AdminCampaignStatus[] = ['pending_review', 'active', 'funded', 'expired', 'closed'];
+const adminStatuses: AdminCampaignStatus[] = ['all', 'pending_review', 'rejected', 'active', 'funded', 'expired', 'closed'];
+const adminStatusLabel = (status: AdminCampaignStatus) => status === 'all' ? 'All statuses' : campaignStatusLabels[status];
 
 function DecisionForm({ campaign, onConflict }: { campaign: Campaign; onConflict: () => void }) {
   const navigate = useNavigate();
@@ -43,23 +47,26 @@ function DecisionForm({ campaign, onConflict }: { campaign: Campaign; onConflict
   }
 
   return (
-    <form onSubmit={submit} className="mt-6 space-y-4 border-t border-[#E3EAF0] pt-6" aria-busy={working}>
-      {!canApprove && <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">Publication requires the linked business to be approved.</p>}
-      <div>
-        <label htmlFor="campaign-review-decision" className="block text-sm font-semibold">Decision</label>
-        <select id="campaign-review-decision" value={decision} onChange={event => { setDecision(event.target.value === 'rejected' ? 'rejected' : 'approved'); setError(''); }} disabled={working} className="mt-2 block rounded-xl border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm font-semibold">
-          <option value="approved">Approve and publish</option>
-          <option value="rejected">Reject</option>
-        </select>
+    <form onSubmit={submit} className="mt-6 border-t border-divider pt-5" aria-busy={working}>
+      <h3 className="text-lg font-bold">Decision</h3>
+      {!canApprove && <p className="mt-2 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">Publication requires the linked business to be approved.</p>}
+      <div className="mt-3 grid items-end gap-3 rounded-xl border border-divider p-4 sm:grid-cols-[13rem_minmax(0,1fr)_auto]">
+        <label className="grid gap-1.5 text-sm font-semibold">Decision
+          <select id="campaign-review-decision" value={decision} onChange={event => { setDecision(event.target.value === 'rejected' ? 'rejected' : 'approved'); setError(''); }} disabled={working} className="capital-field capital-select text-sm">
+            <option value="approved">Approve and publish</option>
+            <option value="rejected">Reject</option>
+          </select>
+        </label>
+        <label className="grid gap-1.5 text-sm font-semibold">
+          <span>Feedback{decision === 'rejected' && ' (required)'}</span>
+          <textarea rows={1} maxLength={2000} required={decision === 'rejected'} value={feedback} onChange={event => setFeedback(event.target.value)} disabled={working}
+            placeholder={decision === 'rejected' ? 'Tell the owner what to change' : 'Optional'} className="capital-field resize-y text-sm" />
+        </label>
+        <button type="submit" disabled={working || (decision === 'approved' && !canApprove)} className="capital-button bg-primary text-sm text-white hover:bg-ink hover:text-white">
+          {working ? 'Saving…' : decision === 'approved' ? 'Publish' : 'Reject'}
+        </button>
       </div>
-      <label className="block text-sm font-semibold">
-        {decision === 'rejected' ? 'Feedback (required)' : 'Feedback (optional)'}
-        <textarea rows={4} maxLength={2000} required={decision === 'rejected'} value={feedback} onChange={event => setFeedback(event.target.value)} disabled={working} className="mt-2 block w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5" />
-      </label>
-      {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}</p>}
-      <button type="submit" disabled={working || (decision === 'approved' && !canApprove)} className="rounded-xl bg-[#047857] px-5 py-3 text-sm font-bold text-white disabled:opacity-60">
-        {working ? 'Saving decision…' : decision === 'approved' ? 'Publish campaign' : 'Reject campaign'}
-      </button>
+      {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     </form>
   );
 }
@@ -91,26 +98,33 @@ function ReviewDetails({ campaign, onConflict }: { campaign: Campaign; onConflic
   }, [canCompare, id, version, retry]);
 
   const comparison = canCompare && result?.retry === retry ? result : undefined;
+  const live = ['active', 'funded', 'expired', 'closed'].includes(status);
+  const sold = current.totalUnits - current.remainingUnits;
+  const fundedPercent = current.totalUnits ? sold / current.totalUnits * 100 : 0;
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="mt-3 break-words text-2xl font-bold">{source.title}</h2>
-          <p className="mt-2 text-sm text-muted">Version {version}{campaign.submittedAt && ` · Submitted ${formatCampaignDate(campaign.submittedAt)}`}</p>
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="break-words text-xl font-bold leading-snug">{source.title}</h2>
+          <p className="mt-1 text-sm text-muted">Version {version}{campaign.submittedAt && ` · Submitted ${formatCampaignDate(campaign.submittedAt)}`}</p>
         </div>
-        <span className="rounded-full bg-[#EDF2F7] px-3 py-1 text-xs font-bold">{campaignStatusLabels[status]}</span>
+        <StatusChip status={status} />
       </div>
-      <dl className="mt-6 grid gap-4 rounded-xl bg-[#F1F5F9] p-4 sm:grid-cols-4">
-        <div><dt className="text-xs text-muted">Virtual funding target</dt><dd className="mt-1 font-bold">{formatTaka(source.fundingTarget)}</dd></div>
-        <div><dt className="text-xs text-muted">Virtual unit price</dt><dd className="mt-1 font-bold">{formatTaka(source.unitPrice)}</dd></div>
-        <div><dt className="text-xs text-muted">Total units</dt><dd className="mt-1 font-bold">{source.totalUnits.toLocaleString('en-BD')}</dd></div>
-        <div><dt className="text-xs text-muted">Duration</dt><dd className="mt-1 font-bold">{source.durationDays} days</dd></div>
+      <dl className="dashboard-stats mt-4">
+        <div><dt>Virtual funding target</dt><dd className="dashboard-stat-value">{formatTaka(source.fundingTarget)}</dd></div>
+        <div><dt>Virtual unit price</dt><dd className="dashboard-stat-value">{formatTaka(source.unitPrice)}</dd></div>
+        <div><dt>{live ? 'Units sold' : 'Total units'}</dt><dd className="dashboard-stat-value">{live ? `${sold.toLocaleString('en-BD')} of ${source.totalUnits.toLocaleString('en-BD')}` : source.totalUnits.toLocaleString('en-BD')}</dd></div>
+        <div><dt>Duration</dt><dd className="dashboard-stat-value">{source.durationDays} days</dd>{current.endsAt && live && <dd className="dashboard-stat-detail">Ends {formatCampaignDate(current.endsAt)}</dd>}</div>
       </dl>
-      <dl className="mt-6 space-y-4 break-words text-sm leading-6">
+      {live && <div className="mt-3 grid gap-1.5">
+        <p className="flex justify-between text-sm"><span className="font-bold">{Math.round(fundedPercent)}% funded</span><span className="text-muted">{formatTaka(sold * source.unitPrice)} raised</span></p>
+        <FundingBar percent={fundedPercent} />
+      </div>}
+      <dl className="mt-5 grid gap-4 break-words text-sm leading-6 lg:grid-cols-2">
         <div><dt className="font-bold">Description</dt><dd className="whitespace-pre-wrap text-muted">{source.description}</dd></div>
         <div><dt className="font-bold">Funding purpose</dt><dd className="whitespace-pre-wrap text-muted">{source.purpose}</dd></div>
         <div><dt className="font-bold">Use of funds</dt><dd className="whitespace-pre-wrap text-muted">{source.useOfFunds}</dd></div>
-        {campaign.businessVerificationStatus && <div><dt className="font-bold">Business verification</dt><dd className="capitalize text-muted">{campaign.businessVerificationStatus.replaceAll('_', ' ')}</dd></div>}
+        {campaign.businessVerificationStatus && <div><dt className="font-bold">Business verification</dt><dd className="text-muted">{verificationLabel(campaign.businessVerificationStatus)}</dd></div>}
         {campaign.latestReview && !comparison?.diff?.previousReview && <div>
           <dt className="font-bold">Latest decision · Version {campaign.latestReview.version}</dt>
           <dd className="whitespace-pre-wrap break-words text-muted">{campaign.latestReview.feedback || campaign.latestReview.decision}</dd>
@@ -168,20 +182,18 @@ export default function AdminCampaignReview() {
   return (
     <div className="min-h-screen bg-canvas text-ink">
       <SiteHeader />
-      <main id="main-content" tabIndex={-1} className="page-container py-10 sm:py-14">
-        <Link to={id ? `${queuePath}?status=${selected}` : '/admin'} className="mb-4 inline-flex text-sm font-bold text-primary hover:underline">
-          {id ? '← Back to campaigns' : '← Back to administrator account'}
-        </Link>
-        <h1 className="capital-heading">{id ? 'Campaign details' : 'Campaigns'}</h1>
-        <section className="mt-6 rounded-3xl border border-divider bg-white p-5 sm:p-7">
+      <main id="main-content" tabIndex={-1} className="page-container workspace-page">
+        {id && <Link to={`${queuePath}?status=${selected}`} className="workspace-back">Campaign reviews</Link>}
+        <h1 className="dashboard-title">{id ? 'Review campaign' : 'Campaign reviews'}</h1>
+        <section className="mt-4 workspace-card">
           {!id && <div className="mb-4">
             <label htmlFor="admin-campaign-status" className="text-sm font-semibold">Status</label>
             <select id="admin-campaign-status" value={selected} onChange={event => setSearch({ status: event.target.value })}
-              className="mt-2 block min-h-11 rounded-md border border-[#768278] bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-[#166F52]">
-              {adminStatuses.map(status => <option key={status} value={status}>{campaignStatusLabels[status]}</option>)}
+              className="capital-field capital-select mt-2 max-w-xs text-sm">
+              {adminStatuses.map(status => <option key={status} value={status}>{adminStatusLabel(status)}</option>)}
             </select>
           </div>}
-          {!id && location.state?.decisionMessage && <p role="status" className="mb-5 rounded-xl bg-[#ECFDF5] p-4 text-sm text-[#065F46]">{location.state.decisionMessage}</p>}
+          {!id && location.state?.decisionMessage && <p role="status" className="mb-5 rounded-xl bg-capital-quiet p-4 text-sm text-primary">{location.state.decisionMessage}</p>}
           {!current && <p role="status" className="text-sm text-muted">Loading campaign review…</p>}
           {current?.error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">
             {current.error}{' '}<button type="button" onClick={() => setRetry(value => value + 1)} className="font-bold underline">Try again</button>
@@ -193,23 +205,32 @@ export default function AdminCampaignReview() {
             </AuditRecordTabs>
           </>}
           {current?.queue && (current.queue.length > 0 ? (
-            <ul className="divide-y divide-[#E3EAF0]">
-              {current.queue.map(campaign => (
-                <li key={campaign._id} className="flex flex-wrap items-center justify-between gap-4 py-4 first:pt-0 last:pb-0">
+            <ul className="divide-y divide-divider border-t border-divider">
+              {current.queue.map(campaign => {
+                const sold = campaign.totalUnits - campaign.remainingUnits;
+                const percent = campaign.totalUnits ? sold / campaign.totalUnits * 100 : 0;
+                const reviewing = campaign.status === 'pending_review';
+                return <li key={campaign._id} className="campaign-row">
                   <div className="min-w-0">
-                    <h2 className="break-words font-bold">{campaign.title}</h2>
-                    <p className="mt-1 text-sm text-muted">
-                      {campaign.businessId?.officialName ?? 'Business unavailable'} · {campaignStatusLabels[campaign.status]}
-                      {selected === 'pending_review' && ` · Version ${campaign.version}`}
-                      {campaign.submittedAt && ` · ${formatCampaignDate(campaign.submittedAt)}`}
-                      {selected === 'active' && campaign.endsAt && ` · Deadline ${formatCampaignDate(campaign.endsAt)} Dhaka`}
+                    <h2 className="break-words font-bold leading-snug">{campaign.title}</h2>
+                    <p className="mt-0.5 text-sm text-muted">
+                      {campaign.businessId?.officialName ?? 'Business unavailable'}
+                      {reviewing && ` · Version ${campaign.version}`}
+                      {campaign.submittedAt && ` · Submitted ${formatCampaignDate(campaign.submittedAt)}`}
                     </p>
                   </div>
-                  <Link to={`${queuePath}/${campaign._id}?status=${selected}`} aria-label={`${selected === 'pending_review' ? 'Review' : 'View'} ${campaign.title}`} className="rounded-xl border border-[#CBD5E1] px-4 py-2 text-sm font-bold text-primary">{selected === 'pending_review' ? 'Review' : 'View'}</Link>
-                </li>
-              ))}
+                  <div className="campaign-row-progress">
+                    {['active', 'funded', 'expired', 'closed'].includes(campaign.status) ? <>
+                      <p className="flex justify-between gap-3 text-sm"><span className="font-bold tabular-nums">{Math.round(percent)}% funded</span><span className="text-muted tabular-nums">{formatTaka(campaign.fundingTarget)} target</span></p>
+                      <FundingBar percent={percent} />
+                    </> : <p className="text-sm text-muted">{formatTaka(campaign.fundingTarget)} target · {campaign.totalUnits.toLocaleString('en-BD')} units</p>}
+                  </div>
+                  <StatusChip status={campaign.status} />
+                  <Link to={`${queuePath}/${campaign._id}?status=${selected}`} aria-label={`${reviewing ? 'Review' : 'View'} ${campaign.title}`} className="capital-button text-sm">{reviewing ? 'Review' : 'View'}</Link>
+                </li>;
+              })}
             </ul>
-          ) : <p className="text-sm text-muted">{selected === 'pending_review' ? 'No campaigns are waiting for review.' : 'No campaigns have this status.'}</p>)}
+          ) : <p className="text-sm text-muted">{selected === 'pending_review' ? 'No campaigns are waiting for review.' : selected === 'all' ? 'No campaigns have been submitted yet.' : 'No campaigns have this status.'}</p>)}
         </section>
       </main>
     </div>

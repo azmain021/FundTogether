@@ -6,7 +6,7 @@ import { profileContactLabels, requestProfileChange, type ProfileChange } from '
 import { documentLabel } from './document-options';
 
 const contactFields = Object.keys(profileContactLabels) as (keyof typeof profileContactLabels)[];
-const inputStyle = 'mt-1.5 w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-[#102A43]';
+const inputStyle = 'mt-1.5 w-full rounded-xl border border-divider px-3 py-2 text-ink';
 
 export default function ProfileChangeRequest({ businessId, change, reviewStatusError, onChange }: {
   businessId: string;
@@ -58,20 +58,20 @@ export default function ProfileChangeRequest({ businessId, change, reviewStatusE
 
   const pendingReplacement = change?.status === 'pending' ? change.replacement : undefined;
   return (
-    <section id="verification-details" className="mt-6 scroll-mt-6 rounded-[24px] border border-[#DCE5EB] bg-white p-6 sm:p-9" aria-labelledby="verification-heading">
-      <h2 id="verification-heading" className="text-2xl font-bold">Verification details</h2>
+    <section id="verification-details" className="workspace-card mt-4 scroll-mt-6" aria-labelledby="verification-heading">
+      <h2 id="verification-heading" className="text-lg font-bold">Verification details</h2>
       {!documents && !error && <p className="mt-4 text-sm" role="status">Loading verification documents…</p>}
       {documents && <div className="mt-5">
         <h3 className="font-semibold">Current documents</h3>
         {documents.length ? <ul className="mt-2 space-y-2 text-sm">
           {documents.map(document => <li key={document._id} className="break-words">
-            <span className="text-[#526B82]">{documentLabel(document.type)} · </span>
-            <a className="font-semibold text-[#047857] underline" href={documentDownloadUrl(document._id)}>{document.originalName}</a>
+            <span className="text-muted">{documentLabel(document.type)} · </span>
+            <a className="font-semibold text-primary underline" href={documentDownloadUrl(document._id)}>{document.originalName}</a>
             {pendingReplacement?.replacesId === document._id && <span className="ml-2 font-medium text-amber-800">({pendingReplacement.originalName} · awaiting review)</span>}
           </li>)}
-        </ul> : <p className="mt-2 text-sm text-[#526B82]">No verification documents on file.</p>}
+        </ul> : <p className="mt-2 text-sm text-muted">No verification documents on file.</p>}
       </div>}
-      {change && change.status !== 'pending' && <div className="mt-5 rounded-xl border border-[#DCE5EB] bg-[#F8FAFC] p-4 text-sm" role="status">
+      {change && change.status !== 'pending' && <div className="mt-5 rounded-xl border border-divider bg-canvas p-4 text-sm" role="status">
         <p className="font-semibold">{change.status === 'approved' ? 'Latest change request approved' : 'Latest change request declined'}</p>
         <ul className="mt-2 space-y-1">
           {contactFields.map(field => change.proposed[field] !== undefined && <li key={field}>{profileContactLabels[field]} · {change.proposed[field]}</li>)}
@@ -79,8 +79,8 @@ export default function ProfileChangeRequest({ businessId, change, reviewStatusE
         </ul>
         {change.reason && <p className="mt-2 whitespace-pre-wrap">{change.reason}</p>}
       </div>}
-      {!!documents?.length && change?.status !== 'pending' && !editing && <button type="button" onClick={() => setEditing(true)} className="mt-5 rounded-xl border border-[#047857] px-4 py-2 text-sm font-bold text-[#047857]">Replace a document</button>}
-      {editing && documents && change?.status !== 'pending' && <form onSubmit={submit} aria-busy={saving} className="mt-5 border-t border-[#DCE5EB] pt-5">
+      {!!documents?.length && change?.status !== 'pending' && !editing && <button type="button" onClick={() => setEditing(true)} className="mt-5 rounded-xl border border-primary px-4 py-2 text-sm font-bold text-primary">Replace a document</button>}
+      {editing && documents && change?.status !== 'pending' && <form onSubmit={submit} aria-busy={saving} className="mt-5 border-t border-divider pt-5">
         <fieldset disabled={saving} className="grid gap-4 sm:grid-cols-2">
           <legend className="mb-3 font-semibold">Document replacement</legend>
           <label className="block text-sm font-semibold">
@@ -93,10 +93,10 @@ export default function ProfileChangeRequest({ businessId, change, reviewStatusE
           {replacementId && <label className="block text-sm font-semibold">
             Replacement file
             <input name="file" type="file" accept=".pdf,.jpg,.jpeg,.png" required className={inputStyle} />
-            <span className="mt-1 block text-xs font-normal text-[#526B82]">PDF, JPEG or PNG, up to 5 MB.</span>
+            <span className="mt-1 block text-xs font-normal text-muted">PDF, JPEG or PNG, up to 5 MB.</span>
           </label>}
           <div className="flex flex-wrap gap-3 sm:col-span-2">
-            <button type="submit" className="rounded-xl bg-[#047857] px-4 py-2 text-sm font-bold text-white disabled:opacity-60">{saving ? 'Submitting…' : 'Submit for review'}</button>
+            <button type="submit" className="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-white disabled:opacity-60">{saving ? 'Submitting…' : 'Submit for review'}</button>
             <button type="button" onClick={() => { setEditing(false); setReplacementId(''); setError(''); }} className="px-4 py-2 text-sm font-semibold">Cancel</button>
           </div>
         </fieldset>

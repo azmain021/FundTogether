@@ -39,3 +39,31 @@ export function datesBetween(from: string, to: string) {
   for (let day = Date.parse(`${from}T00:00:00Z`), end = Date.parse(`${to}T00:00:00Z`); day <= end; day += 86_400_000) dates.push(new Date(day).toISOString().slice(0, 10));
   return dates;
 }
+
+/** Shift a YYYY-MM-DD date by whole days. */
+export function shiftDate(date: string, days: number) {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** The window of the same length that ends the day before `dates` begins. */
+export function previousWindow(dates: string[]) {
+  return { from: shiftDate(dates[0], -dates.length), to: shiftDate(dates[0], -1) };
+}
+
+/** Plain-language change between two periods, or undefined when both are empty. */
+export function changeText(current: number, previous: number, period = `the previous ${RECENT_DAYS} days`) {
+  if (!current && !previous) return undefined;
+  if (!previous) return `None in ${period}`;
+  const change = Math.round((current - previous) / previous * 100);
+  if (change === 0) return `Level with ${period}`;
+  return `${change > 0 ? 'Up' : 'Down'} ${numberFormat.format(Math.abs(change))}% on ${period}`;
+}
+
+const verificationLabels: Record<string, string> = {
+  approved: 'Verified', pending: 'Under review', changes_requested: 'Changes requested', rejected: 'Rejected', draft: 'Not yet submitted',
+};
+
+/** Display name for a business verification status. */
+export function verificationLabel(status: string) {
+  return verificationLabels[status] ?? reportLabel(status);
+}

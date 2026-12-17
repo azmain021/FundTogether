@@ -1,9 +1,9 @@
-import { useMemo, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useId, useMemo, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { InvestmentDay } from '../api/reports';
 import FundingBar from '../funding/FundingBar';
 import { formatVirtualTaka, numberFormat } from './report-format';
-import { RECENT_DAYS, type ProgressCampaign, type RankedRow } from './dashboard-data';
+import { RECENT_DAYS, changeText, type ProgressCampaign, type RankedRow } from './dashboard-data';
 
 
 const dayLabel = new Intl.DateTimeFormat('en-BD', { month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -16,15 +16,36 @@ function compactTaka(value: number) {
   return `৳${numberFormat.format(value)}`;
 }
 
+// # Statistic strip
+export type Stat = { label: string; value: string; detail?: ReactNode };
+
+export function StatStrip({ stats, label }: { stats: Stat[]; label: string }) {
+  return <dl className="dashboard-stats" aria-label={label}>
+    {stats.map(({ label: name, value, detail }) => <div key={name}>
+      <dt>{name}</dt>
+      <dd className="dashboard-stat-value">{value}</dd>
+      {detail && <dd className="dashboard-stat-detail">{detail}</dd>}
+    </div>)}
+  </dl>;
+}
+
 // # Daily purchase volume
-export function DailyVolumeChart({ daily, dates, unit = 'confirmed purchase' }: { daily: InvestmentDay[]; dates: string[]; unit?: string }) {
+export function DailyVolumeChart({ daily, dates, unit = 'confirmed purchase', previous }: {
+  daily: InvestmentDay[]; dates: string[]; unit?: string;
+  /** Totals for the window before `dates`, for the change line. */
+  previous?: { amount: number; count: number };
+}) {
+  const [measure, setMeasure] = useState<'amount' | 'count'>('amount');
+  const toggleName = useId();
   const days = useMemo(() => {
     const byDate = new Map(daily.map(day => [day.date, day]));
     return dates.map(date => byDate.get(date) ?? { date, amount: '0', count: 0 });
   }, [daily, dates]);
   const total = days.reduce((sum, day) => sum + BigInt(day.amount), 0n);
   const purchases = days.reduce((sum, day) => sum + day.count, 0);
-  const peak = Math.max(...days.map(day => Number(day.amount)), 0);
+  const valueOf = (day: InvestmentDay) => measure === 'amount' ? Number(day.amount) : day.count;
+  const peak = Math.max(...days.map(valueOf), 0);
+  const change = previous && (measure === 'amount' ? changeText(Number(total), previous.amount) : changeText(purchases, previous.count));
   const [active, setActive] = useState<number>();
 
   function pick(event: PointerEvent<HTMLDivElement>) {
@@ -44,18 +65,28 @@ export function DailyVolumeChart({ daily, dates, unit = 'confirmed purchase' }: 
   const focused = active === undefined ? undefined : days[active];
 
   return <div className="admin-chart">
-    <p className="admin-chart-headline">
-      <strong>{formatVirtualTaka(total.toString())}</strong>
-      <span>{numberFormat.format(purchases)} {unit}{purchases === 1 ? '' : 's'}</span>
-    </p>
+    <div className="dashboard-chart-top">
+      <p className="admin-chart-headline">
+        <strong>{measure === 'amount' ? formatVirtualTaka(total.toString()) : numberFormat.format(purchases)}</strong>
+        <span>{measure === 'amount' ? `${numberFormat.format(purchases)} ${unit}${purchases === 1 ? '' : 's'}` : `${unit}s · ${formatVirtualTaka(total.toString())}`}</span>
+        {change && <span className="dashboard-change">{change}</span>}
+      </p>
+      <fieldset className="dashboard-toggle">
+        <legend className="sr-only">Chart measure</legend>
+        {(['amount', 'count'] as const).map(value => <label key={value}>
+          <input type="radio" name={toggleName} value={value} checked={measure === value} onChange={() => setMeasure(value)} />
+          <span>{value === 'amount' ? 'Amount' : 'Purchases'}</span>
+        </label>)}
+      </fieldset>
+    </div>
     {peak === 0 ? <p className="admin-chart-empty">No confirmed purchases in the last {RECENT_DAYS} days.</p> : <>
       <div className="admin-volume">
         <p className="sr-only" aria-live="polite">{focused ? `${dayLabel.format(new Date(focused.date))}: ${formatVirtualTaka(focused.amount)}, ${focused.count} purchases` : ''}</p>
-        <span className="admin-volume-peak" aria-hidden="true">{compactTaka(peak)}</span>
-        <div role="img" tabIndex={0} aria-label={`Daily virtual purchase volume, last ${RECENT_DAYS} days. Use the arrow keys to read each day.`}
+        <span className="admin-volume-peak" aria-hidden="true">{measure === 'amount' ? compactTaka(peak) : `${numberFormat.format(peak)} purchase${peak === 1 ? '' : 's'}`}</span>
+        <div role="img" tabIndex={0} aria-label={`Daily ${measure === 'amount' ? 'virtual purchase volume' : 'purchase count'}, last ${RECENT_DAYS} days. Use the arrow keys to read each day.`}
           className="admin-volume-plot" onPointerMove={pick} onPointerLeave={() => setActive(undefined)} onKeyDown={step} onBlur={() => setActive(undefined)}>
           {days.map((day, index) => <span key={day.date} className="admin-volume-bar" data-active={index === active}
-            style={{ height: `${Number(day.amount) / peak * 100}%` }} />)}
+            style={{ height: `${valueOf(day) / peak * 100}%` }} />)}
         </div>
         {focused && <div aria-hidden="true" className="admin-chart-tooltip"
           style={{ left: `${(active! + .5) / days.length * 100}%` }} data-edge={active! < 4 ? 'start' : active! > days.length - 5 ? 'end' : undefined}>
@@ -118,3 +149,20 @@ export function RankedBars({ rows, empty, caption }: { rows: RankedRow[]; empty:
 }
 
 
+
+// # Panel shell
+export function DashboardPanel({ id, title, link, span, children }: {
+  id: string; title: string; link?: { to: string; label: string }; span?: 2 | 'full'; children: ReactNode;
+}) {
+  return <section className="admin-panel" data-span={span} aria-labelledby={id}>
+    <div className="admin-panel-heading">
+      <h2 id={id}>{title}</h2>
+      {link && <Link className="admin-panel-link" to={link.to}>{link.label}</Link>}
+    </div>
+    {children}
+  </section>;
+}
+
+export function PanelMessage({ children }: { children: ReactNode }) {
+  return <p className="admin-chart-empty">{children}</p>;
+}

@@ -11,7 +11,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <BrowserRouter>
       <SessionProvider>
         <NotificationProvider>
-          <React.Suspense fallback={<div role="status" className="grid min-h-screen place-items-center bg-[#F6F9FB] text-sm text-[#526B82]">Loading page…</div>}>
+          <React.Suspense fallback={<div role="status" className="grid min-h-screen place-items-center bg-canvas text-sm text-muted">Loading page…</div>}>
             <AppRouter />
           </React.Suspense>
         </NotificationProvider>

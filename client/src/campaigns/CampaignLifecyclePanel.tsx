@@ -5,7 +5,7 @@ import { campaignErrorMessage, campaignStatusLabels, formatCampaignDate, funding
 import CampaignDeadline from './CampaignDeadline';
 
 const actors = { admin: 'Administrator', business_owner: 'Business owner', system: 'Automatic' };
-const button = 'min-h-11 rounded-md border border-[#768278] px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[#166F52] disabled:opacity-60';
+const button = 'min-h-11 rounded-md border border-capital-control px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-60';
 
 export default function CampaignLifecyclePanel({ campaign, onClosed }: { campaign: Campaign; onClosed: (campaign: Campaign) => void }) {
   const heading = useId();
@@ -54,21 +54,21 @@ export default function CampaignLifecyclePanel({ campaign, onClosed }: { campaig
 
   const current = result?.key === key ? result : undefined;
   return (
-    <section aria-labelledby={heading} className="mt-6 border-t border-[#D8DED6] pt-5 text-[#192923]">
+    <section aria-labelledby={heading} className="mt-6 border-t border-divider pt-5 text-ink">
       <h2 id={heading} className="text-xl font-semibold">Lifecycle history</h2>
-      <p className="mt-2 text-sm text-[#485751]">{fundingPercent(campaign.totalUnits, campaign.remainingUnits)}% funded
+      <p className="mt-2 text-sm text-muted">{fundingPercent(campaign.totalUnits, campaign.remainingUnits)}% funded
         {campaign.endsAt && status === 'active' && <> · <CampaignDeadline deadline={campaign.endsAt} seconds={seconds} /></>}
       </p>
-      {!current && <p role="status" className="mt-3 text-sm text-[#485751]">Loading lifecycle history…</p>}
+      {!current && <p role="status" className="mt-3 text-sm text-muted">Loading lifecycle history…</p>}
       {current?.error && <div className="mt-3 text-sm">
-        <p role="alert" className="text-[#A52C28]">{current.error}</p>
+        <p role="alert" className="text-error-text">{current.error}</p>
         <button type="button" className={button} onClick={() => setRetry(value => value + 1)}>Retry history</button>
       </div>}
-      {current?.events?.length === 0 && <p className="mt-3 text-sm text-[#485751]">There are no saved lifecycle events yet.</p>}
-      {current?.events && current.events.length > 0 && <ol className="mt-3 divide-y divide-[#D8DED6]">
+      {current?.events?.length === 0 && <p className="mt-3 text-sm text-muted">There are no saved lifecycle events yet.</p>}
+      {current?.events && current.events.length > 0 && <ol className="mt-3 divide-y divide-divider">
         {current.events.map(event => <li key={event.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2 text-sm">
           <span className="font-semibold">{event.to === 'active' ? 'Published' : campaignStatusLabels[event.to]}</span>
-          <span className="text-[#485751]"><time dateTime={event.at}>{formatCampaignDate(event.at)}</time> · {actors[event.actorRole]}</span>
+          <span className="text-muted"><time dateTime={event.at}>{formatCampaignDate(event.at)}</time> · {actors[event.actorRole]}</span>
         </li>)}
       </ol>}
       {closedHere && <p ref={closedStatus} tabIndex={-1} role="status" className="mt-3 text-sm font-semibold text-[#216246]">Campaign closed.</p>}
@@ -78,7 +78,7 @@ export default function CampaignLifecyclePanel({ campaign, onClosed }: { campaig
         <div className="mt-3" hidden={!confirming} id={confirmation}>
           <p className="mb-3 text-sm">Close this campaign permanently? Investors keep their units and receipts.</p>
           <button type="button" className={button} disabled={closing} onClick={() => void close()}>{closing ? 'Closing…' : 'Confirm close'}</button>
-          {closeError && <p role="alert" className="mt-2 text-sm text-[#A52C28]">{closeError}</p>}
+          {closeError && <p role="alert" className="mt-2 text-sm text-error-text">{closeError}</p>}
         </div>
       </div>}
     </section>

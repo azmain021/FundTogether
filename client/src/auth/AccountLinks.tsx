@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { NavLink } from "react-router";
 import { accountHome, logout } from "../api/auth";
 import NotificationBell from "../notifications/NotificationBell";
 import { signalNotificationSessionChanged } from "../notifications/notification-session";
@@ -28,7 +27,7 @@ export default function AccountLinks({ mobile = false, showNotifications = true 
 
   if (loading) {
     return (
-      <span className="text-xs text-[#627D98]">
+      <span className="text-xs text-muted">
         Loading account…
       </span>
     );
@@ -37,7 +36,7 @@ export default function AccountLinks({ mobile = false, showNotifications = true 
   return (
     <div
       className={`flex flex-wrap gap-4 ${
-        mobile ? "flex-col items-start px-3 py-3" : "items-center"
+        mobile ? "flex-col items-start py-2" : "items-center"
       }`}
     >
       {user ? (
@@ -47,43 +46,14 @@ export default function AccountLinks({ mobile = false, showNotifications = true 
             href={accountHome[user.role]}
             className="text-sm font-semibold text-primary wrap-anywhere"
           >
-            {user.role === "business_owner"
-              ? "Business account"
-              : user.displayName}
+            {user.displayName}
           </a>
-
-          {user.role === "business_owner" && (
-            <a
-              href="/business/campaigns"
-              className="text-sm font-semibold text-[#334E68]"
-            >
-              My Campaigns
-            </a>
-          )}
-
-          {user.role === "business_owner" && (
-            <NavLink
-              to="/business/analytics"
-              className="text-sm font-semibold text-ink aria-[current=page]:text-primary aria-[current=page]:underline"
-            >
-              Analytics
-            </NavLink>
-          )}
-
-          {user.role === "investor" && (
-            <a
-              href="/investor/watchlist"
-              className="text-sm font-semibold text-[#334E68]"
-            >
-              My Watchlist
-            </a>
-          )}
 
           <button
             type="button"
             onClick={signOut}
             disabled={leaving}
-            className="text-sm font-semibold text-[#334E68] disabled:opacity-60"
+            className="text-sm font-semibold text-muted disabled:opacity-60"
           >
             {leaving ? "Logging out…" : "Log out"}
           </button>
@@ -98,7 +68,7 @@ export default function AccountLinks({ mobile = false, showNotifications = true 
         <>
           <a
             href="/login"
-            className="text-sm font-semibold text-[#334E68] hover:text-[#059669]"
+            className="text-sm font-semibold text-muted hover:text-primary"
           >
             Log in
           </a>

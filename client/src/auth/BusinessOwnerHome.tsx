@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { getAnalyticsMetrics, type AnalyticsMetrics } from '../api/analytics';
 import { getMyBusiness } from '../api/businesses';
@@ -8,8 +8,8 @@ import type { Business, Campaign } from '../api/types';
 import { defaultAnalyticsDates } from '../analytics/analytics-display';
 import SiteHeader from '../layout/SiteHeader';
 import { documentLabel } from '../onboarding/document-options';
-import { CampaignProgressList, DailyVolumeChart, RankedBars } from '../reports/DashboardCharts';
-import { datesBetween, type RankedRow } from '../reports/dashboard-data';
+import { CampaignProgressList, DailyVolumeChart, DashboardPanel, PanelMessage, RankedBars, StatStrip, type Stat } from '../reports/DashboardCharts';
+import { RECENT_DAYS, changeText, datesBetween, previousWindow, type RankedRow } from '../reports/dashboard-data';
 import { formatVirtualTaka, numberFormat, reportLabel } from '../reports/report-format';
 
 const nextStep = {
@@ -28,6 +28,7 @@ const shortDate = new Intl.DateTimeFormat('en-BD', { month: 'short', day: 'numer
 type Workspace = {
   campaigns?: Campaign[];
   metrics?: AnalyticsMetrics;
+  previous?: AnalyticsMetrics;
   registration?: RegistrationStatus;
   partial: boolean;
   loadedAt: number;
@@ -52,13 +53,15 @@ export default function BusinessOwnerHome() {
       const business = await getMyBusiness(signal);
       if (!business) return { business };
       const approved = business.verificationStatus === 'approved';
-      const [campaigns, metrics, registration] = await Promise.allSettled([
+      const before = previousWindow(datesBetween(range.from, range.to));
+      const [campaigns, metrics, previous, registration] = await Promise.allSettled([
         listMyCampaigns(undefined, signal),
         approved ? getAnalyticsMetrics(business._id, { ...range, campaignId: '' }, signal) : Promise.resolve(undefined),
+        approved ? getAnalyticsMetrics(business._id, { ...before, campaignId: '' }, signal) : Promise.resolve(undefined),
         approved ? Promise.resolve(undefined) : getRegistrationStatus(business._id, signal),
       ]);
-      const workspace = { campaigns: settled(campaigns), metrics: settled(metrics), registration: settled(registration) };
-      return { business, workspace: { ...workspace, partial: [campaigns, metrics, registration].some(item => item.status === 'rejected'), loadedAt: Date.now() } };
+      const workspace = { campaigns: settled(campaigns), metrics: settled(metrics), previous: settled(previous), registration: settled(registration) };
+      return { business, workspace: { ...workspace, partial: [campaigns, metrics, previous, registration].some(item => item.status === 'rejected'), loadedAt: Date.now() } };
     })().then(value => {
       if (!signal.aborted) setResult(value);
     }).catch((cause: unknown) => {
@@ -79,8 +82,8 @@ export default function BusinessOwnerHome() {
       <main id="main-content" tabIndex={-1} className="page-container admin-overview">
         <header className="admin-overview-heading">
           <div className="min-w-0">
-            <h1 className="capital-heading">Business overview</h1>
-            {business && step && <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
+            <h1 className="dashboard-title">Business overview</h1>
+            {business && step && <p className="dashboard-subtitle flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="font-semibold text-ink wrap-anywhere">{business.officialName}</span>
               <span className="owner-status" data-verified={approved}>{step.status}</span>
               <span>{reportLabel(business.sector)} · {business.district}</span>
@@ -150,20 +153,28 @@ function VerificationPanel({ business, registration }: { business: Business; reg
 
 // # Dashboard (verified businesses)
 function OwnerDashboard({ workspace, range }: { workspace: Workspace; range: { from: string; to: string } }) {
-  const { campaigns, metrics } = workspace;
+  const { campaigns, metrics, previous } = workspace;
   const totals = metrics?.totals;
   const raisedAllTime = metrics?.campaigns.reduce((sum, campaign) => sum + BigInt(campaign.funded), 0n);
   const live = campaigns?.filter(campaign => campaign.status === 'active').length;
   const funded = campaigns?.filter(campaign => campaign.status === 'funded').length;
+  const conversion = metrics?.watchlist.conversionPercent;
 
-  const stats: { label: string; value: string; detail?: string }[] = [
-    { label: 'Total virtual funds raised', value: raisedAllTime === undefined ? '—' : formatVirtualTaka(raisedAllTime.toString()), detail: 'Across all published campaigns' },
-    { label: 'Raised in the last 30 days', value: totals ? formatVirtualTaka(totals.amount) : '—',
-      detail: totals ? `${numberFormat.format(totals.units)} units · ${numberFormat.format(totals.purchases)} purchases` : undefined },
-    { label: 'Investors in the last 30 days', value: totals ? numberFormat.format(totals.uniqueInvestors) : '—',
-      detail: totals ? `${numberFormat.format(totals.repeatInvestors)} bought more than once` : undefined },
+  const stats: Stat[] = [
+    { label: 'Total virtual funds raised', value: raisedAllTime === undefined ? '—' : formatVirtualTaka(raisedAllTime.toString()), detail: 'All published campaigns' },
+    { label: `Raised, last ${RECENT_DAYS} days`, value: totals ? formatVirtualTaka(totals.amount) : '—',
+      detail: totals && previous && changeText(Number(totals.amount), Number(previous.totals.amount)) },
+    { label: `Units sold, last ${RECENT_DAYS} days`, value: totals ? numberFormat.format(totals.units) : '—',
+      detail: totals && `${numberFormat.format(totals.purchases)} purchase${totals.purchases === 1 ? '' : 's'}` },
+    { label: 'Investors', value: totals ? numberFormat.format(totals.uniqueInvestors) : '—',
+      detail: totals && `${numberFormat.format(totals.repeatInvestors)} bought more than once` },
+    { label: 'Average purchase', value: totals?.average ? formatVirtualTaka(totals.average) : '—',
+      detail: totals?.median && `Median ${formatVirtualTaka(totals.median)}` },
+    { label: 'Largest purchase', value: totals?.largest ? formatVirtualTaka(totals.largest) : '—', detail: `Last ${RECENT_DAYS} days` },
+    { label: 'Watchlist saves', value: metrics ? numberFormat.format(metrics.watchlist.saved) : '—',
+      detail: conversion != null && `${Math.round(conversion)}% went on to buy` },
     { label: 'Live campaigns', value: live === undefined ? '—' : numberFormat.format(live),
-      detail: funded === undefined ? undefined : `${numberFormat.format(funded)} fully funded · ${numberFormat.format(campaigns!.length)} in total` },
+      detail: funded !== undefined && `${numberFormat.format(funded)} fully funded · ${numberFormat.format(campaigns!.length)} in total` },
   ];
 
   const statusRows: RankedRow[] = campaigns ? Object.entries(campaigns.reduce<Record<string, number>>((counts, campaign) => {
@@ -173,59 +184,47 @@ function OwnerDashboard({ workspace, range }: { workspace: Workspace; range: { f
 
   const progress = metrics?.campaigns.map(campaign => ({
     id: campaign.id, title: campaign.title, percent: campaign.fundedPercent,
-    summary: `${formatVirtualTaka(campaign.funded)} of ${formatVirtualTaka(campaign.target)} · ${reportLabel(campaign.status)} · ${numberFormat.format(campaign.sold)} of ${numberFormat.format(campaign.totalUnits)} units`,
+    summary: `${formatVirtualTaka(campaign.funded)} of ${formatVirtualTaka(campaign.target)} · ${reportLabel(campaign.status)}`,
   })).sort((a, b) => b.percent - a.percent);
 
+  const periodRows: RankedRow[] = metrics?.campaigns.map(campaign => ({
+    key: campaign.id, label: campaign.title, value: Number(campaign.period.amount),
+    display: formatVirtualTaka(campaign.period.amount),
+  })) ?? [];
+
   return <>
-    <section aria-labelledby="business-snapshot">
-      <div className="admin-panel-heading">
-        <h2 id="business-snapshot">Snapshot</h2>
-        <Link className="admin-panel-link" to="/business/analytics">Open analytics</Link>
-      </div>
-      <dl className="admin-metrics owner-metrics">
-        {stats.map(({ label, value, detail }) => <div key={label}><dt>{label}</dt><dd>{value}</dd>{detail && <dd className="owner-metric-detail">{detail}</dd>}</div>)}
-      </dl>
-    </section>
+    <StatStrip label="Business figures" stats={stats} />
 
-    <div className="admin-overview-grid admin-funding-grid">
-      <Panel id="owner-volume" title="Virtual funds raised, last 30 days" link={{ to: '/business/analytics', label: 'Analytics' }}>
+    <div className="dashboard-grid">
+      <DashboardPanel id="owner-volume" title={`Funds raised, last ${RECENT_DAYS} days`} span={2} link={{ to: '/business/analytics', label: 'Analytics' }}>
         {metrics ? <DailyVolumeChart unit="purchase" dates={datesBetween(range.from, range.to)}
+          previous={previous && { amount: Number(previous.totals.amount), count: previous.totals.purchases }}
           daily={metrics.daily.map(day => ({ date: day.date, amount: day.amount, count: day.purchases }))} /> : <Unavailable label="Daily funding" />}
-      </Panel>
+      </DashboardPanel>
 
-      <Panel id="owner-progress" title="Campaign funding progress" link={{ to: '/business/campaigns', label: 'All campaigns' }}>
+      <DashboardPanel id="owner-attention" title="Needs attention">
+        {campaigns ? <AttentionList campaigns={campaigns} now={workspace.loadedAt} /> : <Unavailable label="Campaign tasks" />}
+      </DashboardPanel>
+
+      <DashboardPanel id="owner-progress" title="Funding progress" link={{ to: '/business/campaigns', label: 'Campaigns' }}>
         {progress ? <CampaignProgressList campaigns={progress} hrefFor={campaign => `/business/campaigns/${campaign.id}`}
           empty="Publish a campaign to see its funding progress here." /> : <Unavailable label="Campaign progress" />}
-      </Panel>
+      </DashboardPanel>
 
-      <Panel id="owner-attention" title="Needs attention">
-        {campaigns ? <AttentionList campaigns={campaigns} now={workspace.loadedAt} /> : <Unavailable label="Campaign tasks" />}
-      </Panel>
+      <DashboardPanel id="owner-period" title={`Raised by campaign, last ${RECENT_DAYS} days`}>
+        {metrics ? <RankedBars rows={periodRows} caption={`Virtual taka raised by each campaign in the last ${RECENT_DAYS} days`}
+          empty={`No campaign raised funds in the last ${RECENT_DAYS} days.`} /> : <Unavailable label="Campaign funding" />}
+      </DashboardPanel>
 
-      <div className="grid content-start gap-4">
-        <Panel id="owner-status" title="Campaigns by status">
-          {campaigns ? <RankedBars rows={statusRows} caption="Number of your campaigns in each status" empty="You have not created a campaign yet." /> : <Unavailable label="Campaign status" />}
-        </Panel>
-        <Panel id="owner-investors" title="Investor interest, last 30 days">
-          {metrics ? <InvestorFacts metrics={metrics} /> : <Unavailable label="Investor activity" />}
-        </Panel>
-      </div>
+      <DashboardPanel id="owner-status" title="Campaigns by status">
+        {campaigns ? <RankedBars rows={statusRows} caption="Number of your campaigns in each status" empty="You have not created a campaign yet." /> : <Unavailable label="Campaign status" />}
+      </DashboardPanel>
     </div>
   </>;
 }
 
-function Panel({ id, title, link, children }: { id: string; title: string; link?: { to: string; label: string }; children: ReactNode }) {
-  return <section className="admin-panel" aria-labelledby={id}>
-    <div className="admin-panel-heading">
-      <h2 id={id}>{title}</h2>
-      {link && <Link className="admin-panel-link" to={link.to}>{link.label}</Link>}
-    </div>
-    {children}
-  </section>;
-}
-
 function Unavailable({ label }: { label: string }) {
-  return <p className="admin-chart-empty">{label} is unavailable right now.</p>;
+  return <PanelMessage>{label} is unavailable right now.</PanelMessage>;
 }
 
 // # Campaign tasks
@@ -252,19 +251,4 @@ function AttentionList({ campaigns, now }: { campaigns: Campaign[]; now: number 
       </Link>
     </li>)}
   </ul>;
-}
-
-// # Investor facts
-function InvestorFacts({ metrics }: { metrics: AnalyticsMetrics }) {
-  const { totals, watchlist } = metrics;
-  const facts = [
-    ['Average purchase', totals.average ? formatVirtualTaka(totals.average) : '—'],
-    ['Median purchase', totals.median ? formatVirtualTaka(totals.median) : '—'],
-    ['Largest purchase', totals.largest ? formatVirtualTaka(totals.largest) : '—'],
-    ['Watchlist saves', numberFormat.format(watchlist.saved)],
-    ['Saves that led to a purchase', watchlist.conversionPercent === null ? '—' : `${numberFormat.format(watchlist.converted)} (${Math.round(watchlist.conversionPercent)}%)`],
-  ];
-  return <dl className="owner-facts">
-    {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-  </dl>;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { listInvestments, type InvestmentHistoryItem } from '../api/investments';
 import { getPortfolio, type PortfolioResponse } from '../api/portfolio';
@@ -8,13 +8,13 @@ import { getWallet, type WalletSummary } from '../api/wallet';
 import { listWatchlist } from '../api/watchlists';
 import FundingBar from '../funding/FundingBar';
 import SiteHeader from '../layout/SiteHeader';
-import { CampaignProgressList, DailyVolumeChart, RankedBars } from '../reports/DashboardCharts';
-import { RECENT_DAYS, recentDates, type ProgressCampaign } from '../reports/dashboard-data';
+import { CampaignProgressList, DailyVolumeChart, DashboardPanel, PanelMessage, RankedBars, StatStrip, type Stat } from '../reports/DashboardCharts';
+import { RECENT_DAYS, changeText, previousWindow, recentDates, type ProgressCampaign, type RankedRow } from '../reports/dashboard-data';
 import { numberFormat, reportLabel } from '../reports/report-format';
 import { formatTaka } from '../wallet/format-taka';
 import { useSession } from './session';
 
-const MAX_HISTORY_PAGES = 10;
+const MAX_HISTORY_PAGES = 20;
 const shortDate = new Intl.DateTimeFormat('en-BD', { month: 'short', day: 'numeric', timeZone: 'Asia/Dhaka' });
 
 type Snapshot = {
@@ -23,6 +23,7 @@ type Snapshot = {
   wallet?: WalletSummary;
   portfolio?: PortfolioResponse;
   recent?: InvestmentHistoryItem[];
+  previous?: InvestmentHistoryItem[];
   watchlist?: WatchlistItem[];
   partial: boolean;
 };
@@ -52,13 +53,17 @@ export default function AccountHome() {
     const controller = new AbortController();
     const { signal } = controller;
     const dates = recentDates();
-    void Promise.allSettled([getWallet(signal), getPortfolio(signal), purchasesSince(dates[0], signal), listWatchlist(signal)])
-      .then(([wallet, portfolio, recent, watchlist]) => {
+    const before = previousWindow(dates);
+    void Promise.allSettled([getWallet(signal), getPortfolio(signal), purchasesSince(before.from, signal), listWatchlist(signal)])
+      .then(([wallet, portfolio, history, watchlist]) => {
         if (signal.aborted) return;
+        const purchases = settled(history);
         setSnapshot({
           request, dates,
-          wallet: settled(wallet), portfolio: settled(portfolio), recent: settled(recent), watchlist: settled(watchlist),
-          partial: [wallet, portfolio, recent, watchlist].some(item => item.status === 'rejected'),
+          wallet: settled(wallet), portfolio: settled(portfolio), watchlist: settled(watchlist),
+          recent: purchases?.filter(item => item.createdAt.slice(0, 10) >= dates[0]),
+          previous: purchases?.filter(item => item.createdAt.slice(0, 10) < dates[0]),
+          partial: [wallet, portfolio, history, watchlist].some(item => item.status === 'rejected'),
         });
       });
     return () => controller.abort();
@@ -71,14 +76,26 @@ export default function AccountHome() {
   const budget = balance !== undefined && summary ? balance + summary.totalInvested : undefined;
   const usedPercent = budget ? (summary!.totalInvested / budget) * 100 : 0;
 
-  const stats: { label: string; value: string; detail?: ReactNode }[] = [
+  const recentSpend = snapshot?.recent?.reduce((sum, item) => sum + item.totalCost, 0);
+  const previousSpend = snapshot?.previous?.reduce((sum, item) => sum + item.totalCost, 0);
+  const holdings = snapshot?.portfolio?.holdings;
+  const largest = holdings?.reduce<(typeof holdings)[number] | undefined>((top, holding) => !top || holding.totalCost > top.totalCost ? holding : top, undefined);
+  const fundedCount = holdings?.filter(holding => holding.status === 'funded').length;
+
+  const stats: Stat[] = [
     { label: 'Virtual wallet balance', value: balance === undefined ? '—' : formatTaka(balance), detail: 'Available to invest' },
     { label: 'Total invested', value: summary ? formatTaka(summary.totalInvested) : '—',
       detail: budget ? <><span className="owner-budget-bar"><FundingBar percent={usedPercent} /></span>{Math.round(usedPercent)}% of your virtual budget</> : undefined },
-    { label: 'Campaigns backed', value: summary ? numberFormat.format(summary.campaignCount) : '—',
-      detail: summary ? `${numberFormat.format(summary.totalUnits)} units held` : undefined },
+    { label: `Spent, last ${RECENT_DAYS} days`, value: recentSpend === undefined ? '—' : formatTaka(recentSpend),
+      detail: recentSpend !== undefined && previousSpend !== undefined && changeText(recentSpend, previousSpend) },
     { label: `Purchases, last ${RECENT_DAYS} days`, value: snapshot?.recent ? numberFormat.format(snapshot.recent.length) : '—',
-      detail: snapshot?.recent ? formatTaka(snapshot.recent.reduce((sum, item) => sum + item.totalCost, 0)) : undefined },
+      detail: snapshot?.recent && snapshot.previous && changeText(snapshot.recent.length, snapshot.previous.length) },
+    { label: 'Campaigns backed', value: summary ? numberFormat.format(summary.campaignCount) : '—',
+      detail: summary && `${numberFormat.format(summary.totalUnits)} units held` },
+    { label: 'Average unit price', value: summary?.totalUnits ? formatTaka(Math.round(summary.totalInvested / summary.totalUnits)) : '—', detail: 'Across all holdings' },
+    { label: 'Largest holding', value: largest ? formatTaka(largest.totalCost) : '—', detail: largest?.title },
+    { label: 'Fully funded holdings', value: fundedCount === undefined ? '—' : numberFormat.format(fundedCount),
+      detail: holdings && `of ${numberFormat.format(holdings.length)} campaigns backed` },
   ];
 
   return (
@@ -87,8 +104,8 @@ export default function AccountHome() {
       <main id="main-content" tabIndex={-1} className="page-container admin-overview">
         <header className="admin-overview-heading">
           <div className="min-w-0">
-            <h1 className="capital-heading">Investor overview</h1>
-            <p className="mt-2 text-sm text-muted wrap-anywhere">Signed in as {user?.displayName}{user?.email && ` (${user.email})`}</p>
+            <h1 className="dashboard-title">Investor overview</h1>
+            <p className="dashboard-subtitle wrap-anywhere">Signed in as {user?.displayName}{user?.email && ` (${user.email})`}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link to="/marketplace" className="capital-button capital-action">Browse campaigns</Link>
@@ -101,15 +118,7 @@ export default function AccountHome() {
         {loading && <p role="status" className={snapshot ? 'sr-only' : 'text-muted'}>{snapshot ? 'Refreshing your overview…' : 'Loading your overview…'}</p>}
         {current?.partial && <p role="alert" className="admin-overview-alert">Some figures could not be loaded. Refresh to try again.</p>}
 
-        <section aria-labelledby="investor-snapshot">
-          <div className="admin-panel-heading">
-            <h2 id="investor-snapshot">Snapshot</h2>
-            <Link className="admin-panel-link" to="/investor/wallet">Wallet ledger</Link>
-          </div>
-          <dl className="admin-metrics owner-metrics">
-            {stats.map(({ label, value, detail }) => <div key={label}><dt>{label}</dt><dd>{value}</dd>{detail && <dd className="owner-metric-detail">{detail}</dd>}</div>)}
-          </dl>
-        </section>
+        <StatStrip label="Your figures" stats={stats} />
 
         {snapshot && <InvestorPanels snapshot={snapshot} />}
       </main>
@@ -145,42 +154,44 @@ function InvestorPanels({ snapshot }: { snapshot: Snapshot }) {
     };
   });
 
-  return <div className="admin-overview-grid admin-funding-grid">
-    <Panel id="investor-activity" title={`Your purchases, last ${RECENT_DAYS} days`} link={{ to: '/investor/history', label: 'History' }}>
-      {daily ? <DailyVolumeChart daily={daily} dates={dates} unit="purchase" /> : <Unavailable label="Purchase activity" />}
-    </Panel>
+  const statusRows: RankedRow[] = portfolio ? Object.values(portfolio.holdings.reduce<Record<string, RankedRow>>((rows, holding) => {
+    const row = rows[holding.status] ??= { key: holding.status, label: reportLabel(holding.status), value: 0, display: '' };
+    row.value += holding.totalCost;
+    row.display = formatTaka(row.value);
+    return rows;
+  }, {})) : [];
 
-    <Panel id="investor-holdings" title="Your holdings" link={{ to: '/investor/portfolio', label: 'Portfolio' }}>
-      {holdings ? <CampaignProgressList campaigns={holdings} empty="You have not backed a campaign yet. Browse the marketplace to make your first virtual purchase." /> : <Unavailable label="Holdings" />}
-    </Panel>
+  return <div className="dashboard-grid">
+    <DashboardPanel id="investor-activity" title={`Your purchases, last ${RECENT_DAYS} days`} span={2} link={{ to: '/investor/history', label: 'History' }}>
+      {daily ? <DailyVolumeChart daily={daily} dates={dates} unit="purchase"
+        previous={snapshot.previous && { amount: snapshot.previous.reduce((sum, item) => sum + item.totalCost, 0), count: snapshot.previous.length }} /> : <Unavailable label="Purchase activity" />}
+    </DashboardPanel>
 
-    <Panel id="investor-sectors" title="Allocation by sector">
+    <DashboardPanel id="investor-sectors" title="Allocation by sector">
       {portfolio ? <RankedBars caption="Your virtual taka invested in each sector" empty="Your sector mix will appear after your first purchase."
         rows={portfolio.bySector.map(row => ({ key: row.sector, label: reportLabel(row.sector), value: row.amount, display: `${formatTaka(row.amount)} · ${Math.round(row.percent)}%` }))} /> : <Unavailable label="Sector allocation" />}
-    </Panel>
+    </DashboardPanel>
 
-    <Panel id="investor-watchlist" title="Watchlist" link={{ to: '/investor/watchlist', label: 'All saved' }}>
+    <DashboardPanel id="investor-holdings" title="Your holdings" link={{ to: '/investor/portfolio', label: 'Portfolio' }}>
+      {holdings ? <CampaignProgressList campaigns={holdings.slice(0, 5)} empty="You have not backed a campaign yet. Browse the marketplace to make your first virtual purchase." /> : <Unavailable label="Holdings" />}
+    </DashboardPanel>
+
+    <DashboardPanel id="investor-status" title="Invested by campaign status">
+      {portfolio ? <RankedBars rows={statusRows} caption="Your virtual taka by the status of each campaign you backed" empty="Your holdings will appear after your first purchase." /> : <Unavailable label="Holdings by status" />}
+    </DashboardPanel>
+
+    <DashboardPanel id="investor-watchlist" title="Watchlist" link={{ to: '/investor/watchlist', label: 'All saved' }}>
       {watched ? <CampaignProgressList campaigns={watched} empty="Save campaigns from the marketplace to follow their progress here." /> : <Unavailable label="Watchlist" />}
-    </Panel>
+    </DashboardPanel>
 
-    <Panel id="investor-recent" title="Recent purchases" link={{ to: '/investor/history', label: 'Investment history' }} wide>
+    <DashboardPanel id="investor-recent" title="Recent purchases" span="full" link={{ to: '/investor/history', label: 'Investment history' }}>
       {recent ? <RecentPurchases items={recent.slice(0, 5)} /> : <Unavailable label="Recent purchases" />}
-    </Panel>
+    </DashboardPanel>
   </div>;
 }
 
-function Panel({ id, title, link, wide, children }: { id: string; title: string; link?: { to: string; label: string }; wide?: boolean; children: ReactNode }) {
-  return <section className="admin-panel" data-wide={wide} aria-labelledby={id}>
-    <div className="admin-panel-heading">
-      <h2 id={id}>{title}</h2>
-      {link && <Link className="admin-panel-link" to={link.to}>{link.label}</Link>}
-    </div>
-    {children}
-  </section>;
-}
-
 function Unavailable({ label }: { label: string }) {
-  return <p className="admin-chart-empty">{label} is unavailable right now.</p>;
+  return <PanelMessage>{label} is unavailable right now.</PanelMessage>;
 }
 
 function RecentPurchases({ items }: { items: InvestmentHistoryItem[] }) {

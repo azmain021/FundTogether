@@ -6,8 +6,12 @@ import type { Business, Campaign, CampaignStatus } from '../api/types';
 import OnboardingLayout from '../onboarding/OnboardingLayout';
 import { campaignErrorMessage, campaignStatusLabels, isApprovedEditWindow, isDraftEditable } from './campaign-display';
 import CampaignDeadline from './CampaignDeadline';
+import StatusChip from './StatusChip';
+import FundingBar from '../funding/FundingBar';
+import { formatTaka } from '../wallet/format-taka';
 
-const money = new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', maximumFractionDigits: 0 });
+const live = new Set<CampaignStatus>(['active', 'funded', 'expired', 'closed']);
+
 
 type ListState = {
   requestKey: string;
@@ -41,55 +45,61 @@ export default function CampaignList() {
   const approved = result?.business?.verificationStatus === 'approved';
 
   return (
-    <OnboardingLayout title="My Campaigns" description="Create and manage campaigns and track their outcomes.">
-      <div className="rounded-3xl border border-[#DCE5EB] bg-white p-5 sm:p-7">
+    <OnboardingLayout title="My campaigns" description="Create and manage campaigns and track their outcomes.">
+      <div className="workspace-card">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <label className="text-sm font-semibold">
             Status
             <select
               value={status ?? ''}
               onChange={event => setSearch(event.target.value ? { status: event.target.value } : {})}
-              className="mt-2 block min-h-11 min-w-44 rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm"
+              className="capital-field capital-select mt-1.5 min-w-48 text-sm"
             >
               <option value="">All statuses</option>
               {Object.entries(campaignStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </label>
-          {approved && <Link to="/business/campaigns/new" className="rounded-xl bg-[#047857] px-4 py-3 text-sm font-bold text-white hover:bg-[#065F46]">Create campaign</Link>}
+          {approved && <Link to="/business/campaigns/new" className="capital-button capital-action">Create campaign</Link>}
         </div>
-        {!result && <p role="status" className="mt-6 text-sm text-[#526B82]">Loading campaigns…</p>}
-        {location.state?.archived && <p role="status" className="mt-6 rounded-xl bg-[#ECFDF5] p-4 text-sm text-[#065F46]">Campaign archived.</p>}
+        {!result && <p role="status" className="mt-6 text-sm text-muted">Loading campaigns…</p>}
+        {location.state?.archived && <p role="status" className="mt-6 rounded-xl bg-capital-quiet p-4 text-sm text-primary">Campaign archived.</p>}
         {result?.error && <div role="alert" className="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-800">
           {result.error} <button type="button" className="ml-2 font-semibold underline" onClick={() => setRetry(attempt => attempt + 1)}>Try again</button>
         </div>}
         {result && !result.error && <>
-          {!approved && <p className="mt-6 rounded-xl bg-[#F1F5F9] p-4 text-sm leading-6 text-[#334E68]">
+          {!approved && <p className="mt-6 rounded-xl bg-canvas p-4 text-sm leading-6 text-muted">
             {result.business ? 'Your business needs approval before you can create a campaign.' : 'Set up your business profile before creating a campaign.'}
-            {' '}<Link to={result.business ? '/business/review-status' : '/business/profile'} className="font-bold text-[#047857] underline">
+            {' '}<Link to={result.business ? '/business/review-status' : '/business/profile'} className="font-bold text-primary underline">
               {result.business ? 'Check verification status' : 'Open business profile'}
             </Link>
           </p>}
-          {result.campaigns.length === 0 && <p className="mt-6 border-t border-[#E3EAF0] pt-6 text-sm text-[#526B82]">
+          {result.campaigns.length === 0 && <p className="mt-6 border-t border-divider pt-6 text-sm text-muted">
             {status ? 'No campaigns have this status.' : 'You have no campaigns yet.'}
           </p>}
-          <ul className="mt-6 divide-y divide-[#E3EAF0]">
-            {result.campaigns.map(campaign => (
-              <li key={campaign._id} className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-5">
+          <ul className="mt-4 divide-y divide-divider border-t border-divider">
+            {result.campaigns.map(campaign => {
+              const sold = campaign.totalUnits - campaign.remainingUnits;
+              const percent = campaign.totalUnits ? sold / campaign.totalUnits * 100 : 0;
+              return <li key={campaign._id} className="campaign-row">
                 <div className="min-w-0">
-                  <h2 className="break-words text-base font-bold">{campaign.title}</h2>
-                  <p className="mt-1 text-sm text-[#526B82]">
-                    {money.format(campaign.fundingTarget)} · {campaign.totalUnits.toLocaleString('en-BD')} units · {campaign.durationDays} days
+                  <h2 className="break-words font-bold leading-snug">{campaign.title}</h2>
+                  <p className="mt-0.5 text-sm text-muted">
+                    {formatTaka(campaign.fundingTarget)} target · {campaign.totalUnits.toLocaleString('en-BD')} units at {formatTaka(campaign.unitPrice)} · {campaign.durationDays} days
                   </p>
-                  {campaign.status === 'active' && campaign.endsAt && <p className="mt-1 text-sm text-[#485751]"><CampaignDeadline deadline={campaign.endsAt} /></p>}
+                  {campaign.status === 'active' && campaign.endsAt && <p className="mt-0.5 text-sm text-muted"><CampaignDeadline deadline={campaign.endsAt} /></p>}
                 </div>
-                <span className="w-fit rounded-full bg-[#EDF2F7] px-3 py-1 text-xs font-semibold text-[#334E68]">
-                  {campaignStatusLabels[campaign.status]}
-                </span>
-                <Link to={`/business/campaigns/${campaign._id}`} aria-label={`Open ${campaign.title}`} className="w-fit rounded-xl border border-[#CBD5E1] px-4 py-2 text-sm font-bold text-[#047857] hover:bg-[#F1F5F9]">
-                  {approved && result.business?._id === campaign.businessId && (isDraftEditable(campaign.status) || isApprovedEditWindow(campaign)) ? 'View or edit' : 'View'}
+                <div className="campaign-row-progress">
+                  {live.has(campaign.status) ? <>
+                    <p className="flex justify-between gap-3 text-sm"><span className="font-bold tabular-nums">{Math.round(percent)}% funded</span><span className="text-muted tabular-nums">{formatTaka(sold * campaign.unitPrice)}</span></p>
+                    <FundingBar percent={percent} />
+                  </> : <p className="text-sm text-muted">{campaign.status === 'draft' ? 'Not submitted yet' : campaign.status === 'rejected' ? 'Needs changes before resubmitting' : 'Awaiting review'}</p>}
+                </div>
+                <StatusChip status={campaign.status} />
+                <Link to={`/business/campaigns/${campaign._id}`} aria-label={`Open ${campaign.title}`} className="capital-button text-sm">
+                  {approved && result.business?._id === campaign.businessId && (isDraftEditable(campaign.status) || isApprovedEditWindow(campaign)) ? 'Edit' : 'View'}
                 </Link>
-              </li>
-            ))}
+              </li>;
+            })}
           </ul>
         </>}
       </div>

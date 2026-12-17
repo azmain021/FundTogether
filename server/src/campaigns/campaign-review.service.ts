@@ -111,12 +111,17 @@ export class CampaignReviewService {
     };
   }
 
-  async queue(status = CampaignStatus.PendingReview) {
-    const campaigns = await this.campaigns.find({ ...campaignStatusFilter(status, new Date()), deletedAt: null })
+  async queue(status: CampaignStatus | 'all' = CampaignStatus.PendingReview) {
+    const now = new Date();
+    const all = status === 'all';
+    // `all` lists every campaign an admin has seen, so drafts stay private to owners.
+    const filter = all ? { status: { $ne: CampaignStatus.Draft } } : campaignStatusFilter(status, now);
+    const order = all ? -1 : 1;
+    const campaigns = await this.campaigns.find({ ...filter, deletedAt: null })
       .select('title businessId version submittedAt fundingTarget unitPrice totalUnits remainingUnits status endsAt')
       .populate<{ businessId: { officialName: string } | null }>('businessId', 'officialName')
-      .sort({ submittedAt: 1, _id: 1 }).lean().exec();
-    return campaigns.map(campaign => ({ ...campaign, status }));
+      .sort({ submittedAt: order, _id: order }).lean().exec();
+    return campaigns.map(campaign => ({ ...campaign, status: all ? campaignStatusAt(campaign, now) : status }));
   }
 
   async submit(id: Types.ObjectId, user: CurrentAccount) {

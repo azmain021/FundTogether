@@ -31,16 +31,16 @@ export default function NotificationRow({ item }: { item: NotificationItem }) {
     }
   }
 
-  return <li className={`border-b border-[#DCE5EB] last:border-b-0 ${item.readAt ? 'bg-white' : 'bg-[#ECFDF5]'}`}>
+  return <li className={`border-b border-divider last:border-b-0 ${item.readAt ? 'bg-white' : 'bg-capital-quiet'}`}>
     <Link to={destination} onClick={event => void open(event)} onAuxClick={event => {
       if (event.button === 1) void open(event);
-    }} aria-busy={saving} className="block px-4 py-3 hover:bg-[#F1F5F9] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#047857]">
+    }} aria-busy={saving} className="block px-4 py-3 hover:bg-capital-quiet focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="text-sm font-semibold text-[#102A43]">{item.title}</span>
-        {!item.readAt && <span className="text-xs font-semibold text-[#047857]">Unread</span>}
+        <span className="text-sm font-semibold text-ink">{item.title}</span>
+        {!item.readAt && <span className="text-xs font-semibold text-primary">Unread</span>}
       </div>
-      <p className="mt-1 break-words text-sm text-[#334E68]">{item.message}</p>
-      <time className="mt-1 block text-xs text-[#526B82]" dateTime={item.createdAt}>{dateFormat.format(new Date(item.createdAt))}</time>
+      <p className="mt-1 break-words text-sm text-muted">{item.message}</p>
+      <time className="mt-1 block text-xs text-muted" dateTime={item.createdAt}>{dateFormat.format(new Date(item.createdAt))}</time>
     </Link>
     {error && <p role="alert" className="px-4 pb-3 text-sm text-red-700">{error}</p>}
   </li>;

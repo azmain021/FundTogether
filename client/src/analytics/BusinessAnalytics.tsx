@@ -103,7 +103,7 @@ export default function BusinessAnalytics() {
   return <div className="min-h-screen bg-canvas text-ink">
     <SiteHeader />
 
-    <main id="main-content" tabIndex={-1} className="mx-auto max-w-[1200px] px-4 pt-7 pb-12 md:px-8 md:pt-9">
+    <main id="main-content" tabIndex={-1} className="page-container workspace-page">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 id="analytics-title" tabIndex={-1} className="text-3xl font-semibold tracking-tight outline-none sm:text-4xl">Business analytics</h1>

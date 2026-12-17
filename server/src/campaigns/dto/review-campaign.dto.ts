@@ -21,7 +21,8 @@ export class ReviewCampaignDto {
 }
 
 export class CampaignReviewQueueDto {
+  /** Omitted: pending review. `all`: every submitted campaign, drafts excluded. */
   @IsOptional()
-  @IsIn([CampaignStatus.PendingReview, ...lifecycleStatuses])
-  status?: CampaignStatus;
+  @IsIn([CampaignStatus.PendingReview, CampaignStatus.Rejected, ...lifecycleStatuses, 'all'])
+  status?: CampaignStatus | 'all';
 }
