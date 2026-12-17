@@ -34,8 +34,8 @@ export function InvestmentChart({ days }: { days: InvestmentDay[] }) {
       </div>
     </figure>
     <details className="mt-4 text-sm">
-      <summary className="cursor-pointer font-semibold text-primary">View daily totals</summary>
-      <div className="mt-3 overflow-x-auto">
+      <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-primary">View daily totals</summary>
+      <div role="region" aria-label="Daily totals table" tabIndex={0} className="scroll-region mt-3 overflow-x-auto">
         <table className="w-full text-left">
           <thead className="bg-canvas"><tr><th scope="col" className="px-3 py-2">UTC date</th><th scope="col" className="px-3 py-2 text-right">Purchases</th><th scope="col" className="px-3 py-2 text-right">Virtual volume</th></tr></thead>
           <tbody>{days.map(day => <tr key={day.date} className="border-b border-divider">

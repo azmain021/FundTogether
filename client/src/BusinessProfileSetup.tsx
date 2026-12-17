@@ -174,28 +174,28 @@ const steps = [
   {
     number: "01",
     short: "Account",
-    title: "Account Registration",
+    title: "Account registration",
     description: "Your owner account details.",
     state: "complete",
   },
   {
     number: "02",
     short: "Profile",
-    title: "Business Profile",
+    title: "Business profile",
     description: "Tell us about your business.",
     state: "active",
   },
   {
     number: "03",
     short: "Documents",
-    title: "Document Submission",
+    title: "Document submission",
     description: "Share supporting information.",
     state: "inactive",
   },
   {
     number: "04",
     short: "Campaign",
-    title: "Campaign Creation",
+    title: "Campaign creation",
     description: "Set up your funding campaign.",
     state: "inactive",
   },
@@ -273,7 +273,7 @@ function SelectField({
         onChange={(event) => onChange(event.target.value)}
         required
         disabled={disabled}
-        className="h-12 w-full rounded-xl border border-divider bg-white px-4 text-sm text-ink outline-none transition focus:border-primary focus:ring-4 focus:ring-focus/10"
+        className="capital-field capital-select h-12 text-sm"
       >
         <option value="" disabled>
           {placeholder}
@@ -299,10 +299,10 @@ function StepMarker({ state, number }: { state: (typeof steps)[number]["state"];
 
   return (
     <span
-      className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border text-[11px] font-bold ${
+      className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border text-xs font-bold ${
         state === "active"
           ? "border-[#5EE0B5] bg-primary text-white"
-          : "border-white/20 bg-white/[.06] text-[#92A9BA]"
+          : "border-white/20 bg-white/[.06] text-white/80"
       }`}
     >
       {number}
@@ -468,13 +468,10 @@ export default function BusinessProfileSetup() {
         </div>}
         {showOnboarding && <section className="border-b border-divider bg-white">
           <div className="page-container py-10 text-center sm:py-12">
-            {showOnboarding && <p className="text-[11px] font-bold uppercase tracking-[.14em] text-primary">
-              Business owner onboarding
-            </p>}
-            <h1 className="mt-3 capital-heading">
-              Tell Us About Your Business
+            <h1 className="capital-heading">
+              Tell us about your business
             </h1>
-            {showOnboarding && <p className="mx-auto mt-4 max-w-[700px] text-[15px] leading-7 text-muted">
+            {showOnboarding && <p className="mx-auto mt-4 max-w-[700px] text-base leading-7 text-muted">
               Provide some details about your business so we can understand its background and
               operations.
             </p>}
@@ -483,14 +480,14 @@ export default function BusinessProfileSetup() {
 
         <section className={showOnboarding ? 'py-10 sm:py-14' : 'pb-10 pt-4'}>
           <div className="page-container">
-            {showOnboarding && <div className="mb-8 grid grid-cols-4 overflow-hidden rounded-2xl border border-divider bg-white shadow-[0_6px_22px_rgba(16,42,67,.05)] lg:hidden">
+            {showOnboarding && <div className="mb-8 grid grid-cols-4 overflow-hidden rounded-2xl border border-divider bg-white lg:hidden">
               {steps.map((step) => (
                 <div
                   key={step.number}
                   className={`px-2 py-4 text-center ${step.state === "active" ? "bg-capital-quiet" : ""}`}
                 >
                   <span
-                    className={`mx-auto grid h-7 w-7 place-items-center rounded-full border text-[10px] font-bold ${
+                    className={`mx-auto grid h-7 w-7 place-items-center rounded-full border text-xs font-bold ${
                       step.state === "complete"
                         ? "border-[#6ED5B0] bg-[#DDF6EC] text-primary"
                         : step.state === "active"
@@ -501,7 +498,7 @@ export default function BusinessProfileSetup() {
                     {step.state === "complete" ? <StepCheck /> : step.number}
                   </span>
                   <p
-                    className={`mt-2 text-[9px] font-bold sm:text-[10px] ${
+                    className={`mt-2 text-xs font-bold sm:text-xs ${
                       step.state === "active"
                         ? "text-primary"
                         : step.state === "complete"
@@ -523,15 +520,12 @@ export default function BusinessProfileSetup() {
                 {user.phone && <div className="min-w-0"><dt className="text-sm font-semibold text-muted">Account phone</dt><dd className="mt-1">{user.phone}</dd></div>}
               </dl>
             </section>}
-            <div className={`grid overflow-hidden border border-divider bg-white ${showOnboarding ? 'rounded-[24px] shadow-[0_18px_50px_rgba(16,42,67,.09)] lg:grid-cols-[360px_1fr]' : 'rounded-xl'}`}>
+            <div className={`grid overflow-hidden border border-divider bg-white ${showOnboarding ? 'rounded-xl lg:grid-cols-[360px_1fr]' : 'rounded-xl'}`}>
               {showOnboarding && <aside className="hidden bg-primary p-10 text-white lg:block">
-                <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#5EE0B5]">
-                  Application steps
-                </p>
-                <h2 className="mt-3 text-2xl font-bold tracking-[-0.03em]">
+                <h2 className="text-2xl font-bold">
                   Add your business details
                 </h2>
-                <p className="mt-3 text-sm leading-6 text-muted">
+                <p className="mt-3 text-sm leading-6 text-white/80">
                   Administrators use these details to review your business application.
                 </p>
 
@@ -550,13 +544,13 @@ export default function BusinessProfileSetup() {
                             step.state === "active"
                               ? "text-white"
                               : step.state === "complete"
-                                ? "text-[#D7E4EC]"
-                                : "text-muted"
+                                ? "text-white/90"
+                                : "text-white/75"
                           }`}
                         >
                           {step.title}
                         </p>
-                        <p className="mt-1 text-xs leading-5 text-[#7F9AAE]">{step.description}</p>
+                        <p className="mt-1 text-xs leading-5 text-white/70">{step.description}</p>
                       </div>
                     </div>
                   ))}
@@ -566,14 +560,12 @@ export default function BusinessProfileSetup() {
               <div className={showOnboarding ? 'p-6 sm:p-9 lg:p-12' : 'p-4 sm:p-5'}>
                 <div className="flex flex-col justify-between gap-3 border-b border-divider pb-6 sm:flex-row sm:items-end">
                   <div>
-                    {showOnboarding && <p className="text-[10px] font-bold uppercase tracking-[.12em] text-primary">
-                      Step 2 of 4
-                    </p>}
-                    <h2 className={`mt-2 font-bold text-ink ${approved ? 'text-lg' : 'text-2xl tracking-[-0.03em]'}`}>
-                      {approved ? 'Business details' : 'Business Profile'}
+                    <h2 className={`font-bold text-ink ${approved ? 'text-lg' : 'text-2xl'}`}>
+                      {approved ? 'Business details' : 'Business profile'}
                     </h2>
+                    {showOnboarding && <p className="mt-1 text-sm text-muted">Step 2 of 4</p>}
                   </div>
-                  {approved && !editing ? <button type="button" onClick={() => { setEditing(true); setFeedback(null); }} className="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-white">Edit business details</button> : <p className="text-[11px] text-muted">
+                  {approved && !editing ? <button type="button" onClick={() => { setEditing(true); setFeedback(null); }} className="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-white">Edit business details</button> : <p className="text-xs text-muted">
                     Fields marked optional may be skipped
                   </p>}
                 </div>
@@ -598,7 +590,7 @@ export default function BusinessProfileSetup() {
                       <TextField
                         id="official-business-name"
                         disabled={identityLocked}
-                        label="Official Business Name"
+                        label="Official business name"
                         placeholder="Enter the registered business name"
                         value={form.officialName}
                         onChange={(value) => updateField("officialName", value)}
@@ -608,7 +600,7 @@ export default function BusinessProfileSetup() {
                     <SelectField
                       id="business-type"
                       disabled={identityLocked}
-                      label="Business Type"
+                      label="Business type"
                       placeholder="Select the legal form"
                       options={businessTypes}
                       value={form.businessType}
@@ -617,7 +609,7 @@ export default function BusinessProfileSetup() {
                     <SelectField
                       id="business-sector"
                       disabled={identityLocked}
-                      label="Business Sector"
+                      label="Business sector"
                       placeholder="Select a sector"
                       options={sectors}
                       value={form.sector}
@@ -625,7 +617,7 @@ export default function BusinessProfileSetup() {
                     />
                     <SelectField
                       id="business-size"
-                      label="Business Size"
+                      label="Business size"
                       placeholder="Select business size"
                       options={businessSizes}
                       value={form.size}
@@ -633,7 +625,7 @@ export default function BusinessProfileSetup() {
                     />
                     <TextField
                       id="year-established"
-                      label="Year Established"
+                      label="Year established"
                       type="number"
                       placeholder="For example, 2018"
                       value={form.establishedYear}
@@ -641,9 +633,7 @@ export default function BusinessProfileSetup() {
                     />
 
                     <div className="sm:col-span-2">
-                      <p className="mb-3 mt-1 text-[10px] font-bold uppercase tracking-[.1em] text-muted">
-                        Business Location
-                      </p>
+                      <h3 className="mb-3 mt-1 text-sm font-bold text-ink">Business location</h3>
                       <div className="grid gap-x-5 gap-y-5 sm:grid-cols-2">
                         <TextField
                           id="division"
@@ -665,7 +655,7 @@ export default function BusinessProfileSetup() {
                           <TextField
                             id="detailed-address"
                             disabled={contactLocked}
-                            label="Detailed Address"
+                            label="Detailed address"
                             placeholder="Street, area, postal code"
                             value={form.address}
                             onChange={(value) => updateField("address", value)}
@@ -677,7 +667,7 @@ export default function BusinessProfileSetup() {
 
                     <label htmlFor="business-description" className="block sm:col-span-2">
                       <span className="mb-2 block text-xs font-bold text-muted">
-                        Business Description
+                        Business description
                       </span>
                       <textarea
                         id="business-description"
@@ -688,7 +678,7 @@ export default function BusinessProfileSetup() {
                         placeholder="Explain what your business does and the products or services it offers."
                         className="w-full resize-y rounded-xl border border-divider bg-white px-4 py-3 text-sm leading-6 text-ink outline-none transition placeholder:text-muted focus:border-primary focus:ring-4 focus:ring-focus/10"
                       />
-                      <span className="mt-1.5 block text-[10px] text-muted">
+                      <span className="mt-1.5 block text-xs text-muted">
                         A concise overview (at least 20 characters) helps reviewers understand your
                         day-to-day operations.
                       </span>
@@ -696,7 +686,7 @@ export default function BusinessProfileSetup() {
 
                     <label htmlFor="operating-history" className="block sm:col-span-2">
                       <span className="mb-2 block text-xs font-bold text-muted">
-                        Operating History (Optional)
+                        Operating history (optional)
                       </span>
                       <textarea
                         id="operating-history"
@@ -711,7 +701,7 @@ export default function BusinessProfileSetup() {
 
                     <TextField
                       id="number-of-employees"
-                      label="Number of Employees"
+                      label="Number of employees"
                       type="number"
                       placeholder="For example, 12"
                       value={form.employeeCount}
@@ -719,7 +709,7 @@ export default function BusinessProfileSetup() {
                     />
                     <TextField
                       id="business-website"
-                      label="Business Website (Optional)"
+                      label="Business website (optional)"
                       type="url"
                       placeholder="https://yourbusiness.com"
                       value={form.website}
@@ -729,7 +719,7 @@ export default function BusinessProfileSetup() {
                     />
                     <TextField
                       id="business-contact-email"
-                      label="Business Contact Email"
+                      label="Business contact email"
                       type="email"
                       placeholder="contact@yourbusiness.com"
                       value={form.businessEmail}
@@ -739,7 +729,7 @@ export default function BusinessProfileSetup() {
                     <TextField
                       id="business-contact-phone"
                       disabled={contactLocked}
-                      label="Business Contact Phone Number"
+                      label="Business contact phone number"
                       type="tel"
                       placeholder="+880 1XXX-XXXXXX"
                       value={form.contactPhone}
@@ -786,13 +776,13 @@ export default function BusinessProfileSetup() {
                     <button
                       type="submit"
                       disabled={loading || saving || loadFailed}
-                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-bold text-white shadow-[0_10px_24px_rgba(5,150,105,.2)] transition hover:bg-ink disabled:cursor-not-allowed disabled:opacity-60"
+                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-bold text-white transition hover:bg-ink disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      {saving ? "Saving…" : businessId ? "Save Changes" : "Save & Continue"}{" "}
+                      {saving ? "Saving…" : businessId ? "Save changes" : "Save & Continue"}{" "}
                       <ArrowRight />
                     </button>
                   </div>
-                  {businessId && !approved && <a href="/business/documents" className="mt-5 inline-flex text-sm font-bold text-primary">Continue to Documents →</a>}
+                  {businessId && !approved && <a href="/business/documents" className="mt-5 inline-flex text-sm font-bold text-primary">Continue to documents →</a>}
                   {businessId && verificationStatus === 'draft' && <div className="mt-6 border-t border-divider pt-5 text-sm">
                     {confirmDelete ? <>
                       <p>Delete this draft business profile? You will need to create a new profile to apply again.</p>

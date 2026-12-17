@@ -142,7 +142,7 @@ export default function AdminOverview() {
             {campaigns ? <CampaignProgressList campaigns={campaigns.map(publishedProgress)} /> : missing('campaign progress')}
           </DashboardPanel>
 
-          <DashboardPanel id="campaign-status" title="Campaigns by status" link={{ to: '/admin/campaigns?status=all', label: 'All' }}>
+          <DashboardPanel id="campaign-status" title="Campaigns by status" link={{ to: '/admin/campaigns?status=all', label: 'All campaigns' }}>
             {report ? <RankedBars rows={campaignStatusRows(report)} caption="Number of campaigns in each status" empty="No campaigns have been created yet." /> : missing('campaign status')}
           </DashboardPanel>
 

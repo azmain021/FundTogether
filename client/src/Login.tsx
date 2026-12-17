@@ -52,8 +52,8 @@ export default function Login() {
                 <input id="login-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" required maxLength={128} value={password} onChange={event => setPassword(event.target.value)} className={inputClass} />
               </label>
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <label className="flex items-center gap-2 text-muted"><input type="checkbox" checked={showPassword} onChange={event => setShowPassword(event.target.checked)} className="accent-[#059669]" />Show password</label>
-                <a href="/forgot-password" className="font-bold text-primary">Forgot your password?</a>
+                <label className="flex min-h-11 items-center gap-2 text-muted"><input type="checkbox" checked={showPassword} onChange={event => setShowPassword(event.target.checked)} className="h-5 w-5 shrink-0 accent-primary" />Show password</label>
+                <a href="/forgot-password" className="inline-flex min-h-11 items-center font-bold text-primary">Forgot your password?</a>
               </div>
               {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-error-text">{error}</p>}
               <button type="submit" disabled={saving} className="capital-button capital-action w-full">{saving ? 'Logging in…' : 'Log in'}</button>
@@ -61,7 +61,7 @@ export default function Login() {
           </form>
           <p className="mt-6 text-sm text-muted">New to FundTogether? <a href="/register" className="font-bold text-primary">Create an account</a></p>
         </div>
-        <a href="/" className="mt-6 inline-block text-sm text-muted">← Back to home</a>
+        <a href="/" className="mt-4 inline-flex min-h-11 items-center text-sm text-muted hover:text-primary">Back to home</a>
       </main>
     </div>
   );

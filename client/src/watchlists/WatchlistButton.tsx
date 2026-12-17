@@ -13,23 +13,26 @@ export default function WatchlistButton({
   disabled = false,
   onToggle,
 }: WatchlistButtonProps) {
-  const label = saved ? "Remove from watchlist" : "Save to watchlist";
+  const hint = saved ? "Remove from watchlist" : "Save to watchlist";
 
+  // The visible text is the accessible name; aria-pressed announces the saved state.
   return (
     <button
       type="button"
-      aria-label={label}
       aria-pressed={saved}
-      title={label}
+      title={hint}
       disabled={disabled || pending}
       onClick={() => onToggle(campaignId)}
-      className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${
         saved
           ? "border-primary bg-capital-quiet text-primary"
           : "border-divider bg-white text-muted hover:border-primary hover:text-primary"
       }`}
     >
-      {pending ? "Saving…" : saved ? "♥ Saved" : "♡ Save campaign"}
+      <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+        <path d="M8 13.5S2 10 2 5.9A2.9 2.9 0 0 1 8 4.5a2.9 2.9 0 0 1 6 1.4C14 10 8 13.5 8 13.5Z" />
+      </svg>
+      {pending ? "Saving…" : saved ? "Saved" : "Save campaign"}
     </button>
   );
 }

@@ -61,25 +61,25 @@ const steps = [
   {
     number: "01",
     short: "Account",
-    title: "Account Registration",
+    title: "Account registration",
     description: "Create your business owner account.",
   },
   {
     number: "02",
     short: "Profile",
-    title: "Business Profile",
+    title: "Business profile",
     description: "Tell us about your business.",
   },
   {
     number: "03",
     short: "Documents",
-    title: "Document Submission",
+    title: "Document submission",
     description: "Share supporting information.",
   },
   {
     number: "04",
     short: "Campaign",
-    title: "Campaign Creation",
+    title: "Campaign creation",
     description: "Set up your funding campaign.",
   },
 ];
@@ -235,18 +235,15 @@ export default function BusinessRegistration({ investor = false }: { investor?: 
       <main id="main-content" tabIndex={-1}>
         <section className="border-b border-divider bg-white">
           <div className="page-container py-10 text-center sm:py-12">
-            <p className="text-[11px] font-bold uppercase tracking-[.14em] text-primary">
-              {accountType} registration
-            </p>
-            <h1 className="mt-3 capital-heading">
-              Create Your {accountType} Account
+            <h1 className="capital-heading">
+              Create your {accountType.toLowerCase()} account
             </h1>
-            <p className="mx-auto mt-4 max-w-[650px] text-[15px] leading-7 text-muted">
+            <p className="mx-auto mt-4 max-w-[650px] text-base leading-7 text-muted">
               {investor
                 ? "Explore funding campaigns with an investor account."
                 : "Create your account to set up your business and apply to run a funding campaign."}
             </p>
-            {!investor && <p className="mx-auto mt-2 max-w-[600px] text-[11px] leading-5 text-muted">
+            {!investor && <p className="mx-auto mt-2 max-w-[600px] text-xs leading-5 text-muted">
               Create your account first. You will add your business details in the next step.
             </p>}
           </div>
@@ -254,19 +251,19 @@ export default function BusinessRegistration({ investor = false }: { investor?: 
 
         <section className="py-10 sm:py-14">
           <div className="page-container">
-            {!investor && <div className="mb-8 grid grid-cols-4 overflow-hidden rounded-2xl border border-divider bg-white shadow-[0_6px_22px_rgba(16,42,67,.05)] lg:hidden">
+            {!investor && <div className="mb-8 grid grid-cols-4 overflow-hidden rounded-2xl border border-divider bg-white lg:hidden">
               {steps.map((step, index) => (
                 <div
                   key={step.number}
                   className={`relative px-2 py-4 text-center ${index === 0 ? "bg-capital-quiet" : ""}`}
                 >
                   <span
-                    className={`mx-auto grid h-7 w-7 place-items-center rounded-full text-[10px] font-bold ${index === 0 ? "bg-primary text-white" : "bg-canvas text-muted"}`}
+                    className={`mx-auto grid h-7 w-7 place-items-center rounded-full text-xs font-bold ${index === 0 ? "bg-primary text-white" : "bg-canvas text-muted"}`}
                   >
                     {step.number}
                   </span>
                   <p
-                    className={`mt-2 text-[9px] font-bold sm:text-[10px] ${index === 0 ? "text-primary" : "text-muted"}`}
+                    className={`mt-2 text-xs font-bold sm:text-xs ${index === 0 ? "text-primary" : "text-muted"}`}
                   >
                     {step.short}
                   </p>
@@ -274,18 +271,13 @@ export default function BusinessRegistration({ investor = false }: { investor?: 
               ))}
             </div>}
 
-            <div className={`grid overflow-hidden rounded-[24px] border border-divider bg-white shadow-[0_18px_50px_rgba(16,42,67,.09)] ${investor ? "mx-auto max-w-3xl" : "lg:grid-cols-[360px_1fr]"}`}>
+            <div className={`grid overflow-hidden rounded-xl border border-divider bg-white  ${investor ? "mx-auto max-w-3xl" : "lg:grid-cols-[360px_1fr]"}`}>
               {!investor && <aside className="relative hidden overflow-hidden bg-primary p-10 text-white lg:block">
-                <div className="absolute -bottom-28 -left-28 h-72 w-72 rounded-full border-[44px] border-white/[.035]" />
-                <div className="absolute -right-20 top-28 h-48 w-48 rounded-full bg-primary/10 blur-2xl" />
                 <div className="relative">
-                  <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#5EE0B5]">
-                    Application steps
-                  </p>
-                  <h2 className="mt-3 text-2xl font-bold tracking-[-0.03em]">
+                  <h2 className="text-2xl font-bold">
                     Register your business
                   </h2>
-                  <p className="mt-3 text-sm leading-6 text-muted">
+                  <p className="mt-3 text-sm leading-6 text-white/80">
                     Create an account, add your business details and submit your documents for review.
                   </p>
                   <div className="mt-10">
@@ -295,17 +287,17 @@ export default function BusinessRegistration({ investor = false }: { investor?: 
                           <span className="absolute bottom-0 left-[17px] top-9 w-px bg-white/15" />
                         )}
                         <span
-                          className={`relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full border text-[11px] font-bold ${index === 0 ? "border-[#5EE0B5] bg-primary text-white" : "border-white/20 bg-white/[.06] text-[#92A9BA]"}`}
+                          className={`relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full border text-xs font-bold ${index === 0 ? "border-[#5EE0B5] bg-primary text-white" : "border-white/20 bg-white/[.06] text-white/80"}`}
                         >
                           {step.number}
                         </span>
                         <div>
                           <p
-                            className={`text-sm font-bold ${index === 0 ? "text-white" : "text-muted"}`}
+                            className={`text-sm font-bold ${index === 0 ? "text-white" : "text-white/75"}`}
                           >
                             {step.title}
                           </p>
-                          <p className="mt-1 text-xs leading-5 text-[#7F9AAE]">
+                          <p className="mt-1 text-xs leading-5 text-white/70">
                             {step.description}
                           </p>
                         </div>
@@ -318,14 +310,12 @@ export default function BusinessRegistration({ investor = false }: { investor?: 
               <div className="p-6 sm:p-9 lg:p-12">
                 <div className="flex flex-col justify-between gap-3 border-b border-divider pb-6 sm:flex-row sm:items-end">
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-[.12em] text-primary">
-                      Step 1 of 4
-                    </p>
-                    <h2 className="mt-2 text-2xl font-bold tracking-[-0.03em] text-ink">
-                      Account Registration
+                    <h2 className="text-2xl font-bold text-ink">
+                      Account registration
                     </h2>
+                    <p className="mt-1 text-sm text-muted">Step 1 of 4</p>
                   </div>
-                  <p className="text-[11px] text-muted">All fields are required</p>
+                  <p className="text-xs text-muted">All fields are required</p>
                 </div>
 
                 <form onSubmit={submitRegistration} className="mt-7" aria-busy={saving}>
@@ -384,7 +374,7 @@ export default function BusinessRegistration({ investor = false }: { investor?: 
                         setMessage("");
                         setHasError(false);
                       }}
-                      className="mt-0.5 h-4 w-4 rounded border-divider accent-[#059669]"
+                      className="mt-0.5 h-5 w-5 shrink-0 rounded border-divider accent-primary"
                     />
                     <span className="text-xs leading-5 text-muted">
                       I agree to the{" "}
@@ -410,7 +400,7 @@ export default function BusinessRegistration({ investor = false }: { investor?: 
                   <button
                     type="submit"
                     disabled={saving || registered}
-                    className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-bold text-white shadow-[0_10px_24px_rgba(5,150,105,.2)] transition hover:bg-ink disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                    className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-bold text-white transition hover:bg-ink disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                   >
                     {saving ? "Creating Account…" : registered ? "Account Created" : "Create Account"} <ArrowRight />
                   </button>

@@ -44,7 +44,7 @@ export default function AccountLinks({ mobile = false, showNotifications = true 
           {showNotifications && <NotificationBell mobile={mobile} />}
           <a
             href={accountHome[user.role]}
-            className="text-sm font-semibold text-primary wrap-anywhere"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-primary wrap-anywhere"
           >
             {user.displayName}
           </a>
@@ -53,7 +53,7 @@ export default function AccountLinks({ mobile = false, showNotifications = true 
             type="button"
             onClick={signOut}
             disabled={leaving}
-            className="text-sm font-semibold text-muted disabled:opacity-60"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-muted hover:text-primary disabled:opacity-60"
           >
             {leaving ? "Logging out…" : "Log out"}
           </button>
@@ -68,7 +68,7 @@ export default function AccountLinks({ mobile = false, showNotifications = true 
         <>
           <a
             href="/login"
-            className="text-sm font-semibold text-muted hover:text-primary"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-muted hover:text-primary"
           >
             Log in
           </a>

@@ -50,6 +50,19 @@ All admin, business, and investor pages share the compact workspace shell. The p
 
 Client build, lint, and Impeccable's detector passed with no findings beyond existing advisories. Signed-in Chromium checks against the live API and seeded data covered 23 routes across admin, owner, and investor accounts at 390 and 1440px, with no horizontal overflow.
 
+## Audit fixes
+
+These fixes follow the December 18 audit (15/20).
+
+- **Contrast:** onboarding sidebars use light text on the dark panel, restoring contrast that dropped to 1.11:1 during the colour-token mapping.
+- **Keyboard and voice access:** scrollable tables are focusable named regions. Campaign list actions and the watchlist button have accessible names that begin with their visible text, and the watchlist heart is an SVG icon instead of a glyph.
+- **Layout:** decision forms use flexible columns, so the application detail no longer overflows at 200% text.
+- **Targets:** header account links, small text actions, and checkboxes meet the 44px target or sit inside full-height labels.
+- **Onboarding type:** the onboarding screens drop eyebrow labels, decorative blur and ring shapes, heavy shadows, and 24px corners. They use sentence-case headings and labels, the shared select, and type-scale sizes.
+- **Tokens and data loading:** status chip tones derive from the error and highlight tokens, and DESIGN.md records the compact workspace type and radius steps. The investor overview loads history pages in parallel.
+
+Client build, lint, and Impeccable's detector passed, with 0 findings and 0 advisories. axe-core 4.14 (WCAG 2.2 AA tags) reported no violations across 48 renders of 24 routes at 390 and 1440px for guest, admin, owner, and investor sessions, plus the pending-owner onboarding page. No route overflowed at 200% text size on a 768px viewport. The remaining sub-24px controls are 20px checkboxes inside 44px labels and inline text links, which WCAG 2.5.8 exempts. Screen readers, other browser engines, and physical devices remain release checks.
+
 ## Marketplace pickers and route motion
 
 Sector and Sort by use styled native selects, with a browser-native menu fallback. More filters retains its disclosure state as values change. The route reveal applies to new paths and initial loads, while marketplace filter updates retain focus and avoid restarting the page animation.

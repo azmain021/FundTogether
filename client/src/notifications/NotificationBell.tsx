@@ -46,7 +46,7 @@ export default function NotificationBell({ mobile }: { mobile: boolean }) {
         <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0" />
       </svg>
       {mobile && <span>Notifications</span>}
-      {!!unread && <span aria-hidden="true" className="min-w-5 rounded-full bg-primary px-1 py-0.5 text-center text-[11px] leading-none text-white">{unread > 99 ? '99+' : unread}</span>}
+      {!!unread && <span aria-hidden="true" className="min-w-5 rounded-full bg-primary px-1 py-0.5 text-center text-xs leading-none text-white">{unread > 99 ? '99+' : unread}</span>}
     </button>
     {open && <section id={id} aria-label="Unread notifications" className={`z-50 overflow-hidden rounded-xl border border-divider bg-white shadow-lg ${mobile ? 'mt-2 w-full' : 'absolute right-0 mt-2 w-72 max-w-[calc(100vw-2rem)] sm:w-80'}`}>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-divider p-4">

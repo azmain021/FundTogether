@@ -50,7 +50,7 @@ function DecisionForm({ campaign, onConflict }: { campaign: Campaign; onConflict
     <form onSubmit={submit} className="mt-6 border-t border-divider pt-5" aria-busy={working}>
       <h3 className="text-lg font-bold">Decision</h3>
       {!canApprove && <p className="mt-2 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">Publication requires the linked business to be approved.</p>}
-      <div className="mt-3 grid items-end gap-3 rounded-xl border border-divider p-4 sm:grid-cols-[13rem_minmax(0,1fr)_auto]">
+      <div className="mt-3 grid items-end gap-3 rounded-xl border border-divider p-4 sm:grid-cols-[minmax(8rem,13rem)_minmax(0,1fr)_auto]">
         <label className="grid gap-1.5 text-sm font-semibold">Decision
           <select id="campaign-review-decision" value={decision} onChange={event => { setDecision(event.target.value === 'rejected' ? 'rejected' : 'approved'); setError(''); }} disabled={working} className="capital-field capital-select text-sm">
             <option value="approved">Approve and publish</option>

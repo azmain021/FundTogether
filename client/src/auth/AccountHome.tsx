@@ -32,15 +32,12 @@ function settled<T>(result: PromiseSettledResult<T>) {
   return result.status === 'fulfilled' ? result.value : undefined;
 }
 
-/** Every confirmed purchase since `from`, across history pages (capped). */
+/** Every confirmed purchase since `from`: the first page sizes the rest, which load in parallel (capped). */
 async function purchasesSince(from: string, signal: AbortSignal) {
-  const items: InvestmentHistoryItem[] = [];
-  for (let page = 1; page <= MAX_HISTORY_PAGES; page++) {
-    const result = await listInvestments({ from, page }, signal);
-    items.push(...result.items);
-    if (!result.hasNext) break;
-  }
-  return items;
+  const first = await listInvestments({ from, page: 1 }, signal);
+  const pages = Math.min(MAX_HISTORY_PAGES, Math.ceil(first.total / Math.max(first.pageSize, 1)));
+  const rest = await Promise.all(Array.from({ length: Math.max(pages - 1, 0) }, (_, index) => listInvestments({ from, page: index + 2 }, signal)));
+  return [first, ...rest].flatMap(result => result.items);
 }
 
 // # Page
