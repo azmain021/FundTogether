@@ -27,7 +27,7 @@ function LedgerEntries({ page, onPageChange }: { page: number; onPageChange: (pa
       {!error && !ledger && <p role="status" className="mt-6 text-sm text-muted">Loading ledger…</p>}
       {ledger?.transactions.length === 0 && <p className="mt-6 text-sm text-muted">No transactions on this page.</p>}
       {ledger && ledger.transactions.length > 0 && (
-        <div className="mt-6 overflow-x-auto rounded-xl border border-divider bg-white">
+        <div role="region" aria-label="Wallet transactions" tabIndex={0} className="scroll-region mt-4 overflow-x-auto rounded-xl border border-divider bg-white">
           <table className="w-full whitespace-nowrap text-left text-sm">
             <thead className="bg-canvas text-muted">
               <tr>

@@ -52,8 +52,8 @@ export default function AuditEventList({ load, onPageChange }: {
               <div><dt className="font-semibold">Target</dt><dd className="break-all text-muted">{auditLabel(event.entityType)} · {event.entityId}</dd></div>
               {event.reason && <div className="sm:col-span-2"><dt className="font-semibold">Reason</dt><dd className="text-muted">{event.reason}</dd></div>}
             </dl>
-            {href && <Link to={href} className="mt-3 inline-block font-semibold text-primary hover:underline">Open review record</Link>}
-            {event.changes && <div className="mt-4 overflow-x-auto rounded-xl border border-divider">
+            {href && <Link to={href} className="mt-2 inline-flex min-h-11 items-center font-semibold text-primary hover:underline">Open review record</Link>}
+            {event.changes && <div role="region" aria-label="Recorded changes" tabIndex={0} className="scroll-region mt-4 overflow-x-auto rounded-xl border border-divider">
               <table className="w-full text-left text-sm">
                 <caption className="sr-only">Changed fields</caption>
                 <thead className="bg-canvas"><tr><th scope="col" className="px-3 py-2">Field</th><th scope="col" className="px-3 py-2">Before</th><th scope="col" className="px-3 py-2">After</th></tr></thead>

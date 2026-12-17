@@ -41,7 +41,7 @@ export default function AdminAuditTrail() {
         <label>To (UTC)<input name="to" type="date" defaultValue={params.get('to') ?? ''} className={input} /></label>
         <div className="flex flex-wrap items-center gap-4 sm:col-span-2 lg:col-span-3">
           <button type="submit" className="rounded-xl bg-primary px-5 py-2.5 font-bold text-white hover:bg-ink">Apply filters</button>
-          <button type="button" onClick={event => { event.currentTarget.form?.reset(); setParams({}); }} className="font-semibold text-primary hover:underline">Clear filters</button>
+          <button type="button" onClick={event => { event.currentTarget.form?.reset(); setParams({}); }} className="inline-flex min-h-11 items-center px-2 font-semibold text-primary hover:underline">Clear filters</button>
         </div>
       </form>
       <section aria-label="Audit events" className="mt-6 rounded-xl border border-divider bg-white px-5 py-2 sm:px-7">

@@ -95,9 +95,11 @@ export default function CampaignList() {
                   </> : <p className="text-sm text-muted">{campaign.status === 'draft' ? 'Not submitted yet' : campaign.status === 'rejected' ? 'Needs changes before resubmitting' : 'Awaiting review'}</p>}
                 </div>
                 <StatusChip status={campaign.status} />
-                <Link to={`/business/campaigns/${campaign._id}`} aria-label={`Open ${campaign.title}`} className="capital-button text-sm">
-                  {approved && result.business?._id === campaign.businessId && (isDraftEditable(campaign.status) || isApprovedEditWindow(campaign)) ? 'Edit' : 'View'}
-                </Link>
+                {(() => {
+                  // The accessible name starts with the visible word so voice commands match.
+                  const action = approved && result.business?._id === campaign.businessId && (isDraftEditable(campaign.status) || isApprovedEditWindow(campaign)) ? 'Edit' : 'View';
+                  return <Link to={`/business/campaigns/${campaign._id}`} aria-label={`${action} ${campaign.title}`} className="capital-button text-sm">{action}</Link>;
+                })()}
               </li>;
             })}
           </ul>

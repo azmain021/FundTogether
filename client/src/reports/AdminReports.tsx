@@ -32,7 +32,7 @@ function Overview({ report }: { report: ReportsOverview }) {
       <section className={panel} aria-labelledby="report-backlog">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="report-backlog" className="text-lg font-bold">Application backlog</h2>
-          <Link to="/admin/applications" className="text-sm font-bold text-primary hover:underline">Open review queue</Link>
+          <Link to="/admin/applications" className="inline-flex min-h-11 items-center text-sm font-bold text-primary hover:underline">Open review queue</Link>
         </div>
         <dl className="my-4 grid grid-cols-2 gap-3 rounded-xl bg-canvas p-3 text-sm">
           <div><dt className="text-muted">Oldest pending</dt><dd className="mt-1 font-bold">{formatAge(backlog.oldestPendingAgeMs)}</dd></div>

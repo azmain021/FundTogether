@@ -91,11 +91,11 @@ export default function DocumentUpload() {
           {DOCUMENT_OPTIONS.map(option => {
             const saved = current.filter(document => document.type === option.type);
             return <section key={option.type} className="min-w-0 workspace-card">
-              <div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-bold">{option.title}</h3><span className={`rounded-full px-2 py-1 text-[10px] font-bold ${option.required ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-600'}`}>{option.required ? 'Required' : 'Optional'}</span></div>
+              <div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-bold">{option.title}</h3><span className={`rounded-full px-2 py-1 text-xs font-bold ${option.required ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-600'}`}>{option.required ? 'Required' : 'Optional'}</span></div>
               <p className="mt-3 text-xs leading-6 text-muted">{option.hint}</p>
               {saved.map(document => <div key={document._id} className="mt-4 rounded-xl border border-[#CDEEE1] bg-[#F0FDF8] p-3">
                 <a href={documentDownloadUrl(document._id)} download className="block break-all text-xs font-bold text-primary underline">{document.originalName}</a>
-                <p className="mt-2 text-[11px] text-muted">{statusLabel(document.status)} · {(document.sizeBytes / 1024 / 1024).toFixed(2)} MB</p>
+                <p className="mt-2 text-xs text-muted">{statusLabel(document.status)} · {(document.sizeBytes / 1024 / 1024).toFixed(2)} MB</p>
                 {document.reviewNote && <p className="mt-2 text-xs text-amber-800">Reviewer note: {document.reviewNote}</p>}
                 <div className="mt-3 flex flex-wrap gap-3 text-xs">
                   <button type="button" onClick={() => void remove(document._id)} className="font-semibold text-red-700 disabled:opacity-50">Remove</button>
@@ -108,17 +108,17 @@ export default function DocumentUpload() {
                 <label className="block text-xs font-semibold text-primary">Upload {option.title}
                   <input aria-label={`Upload ${option.title}`} type="file" accept=".pdf,.jpg,.jpeg,.png" multiple={option.type === 'other_supporting'} className="mt-3 block max-w-full text-xs text-muted" onChange={event => { void upload(option.type, Array.from(event.currentTarget.files ?? []).slice(0, option.type === 'other_supporting' ? 3 - saved.length : 1)); event.currentTarget.value = ''; }} />
                 </label>
-                <p className="mt-3 text-[10px] text-muted">Drag and drop, or choose a file. PDF, JPEG or PNG. Maximum 5 MB each.</p>
+                <p className="mt-3 text-xs text-muted">Drag and drop, or choose a file. PDF, JPEG or PNG. Maximum 5 MB each.</p>
               </div>}
             </section>;
           })}
         </fieldset>
-        {busy && <div role="status" aria-live="polite" className="mt-5 rounded-xl bg-white p-5 text-sm"><p>{busy}{busy.startsWith('Uploading') ? ` — ${progress === 100 ? 'saving…' : `${progress}%`}` : '…'}</p>{busy.startsWith('Uploading') && <progress aria-label="Upload progress" value={progress} max={100} className="mt-3 w-full accent-[#059669]" />}</div>}
+        {busy && <div role="status" aria-live="polite" className="mt-5 rounded-xl bg-white p-5 text-sm"><p>{busy}{busy.startsWith('Uploading') ? ` — ${progress === 100 ? 'saving…' : `${progress}%`}` : '…'}</p>{busy.startsWith('Uploading') && <progress aria-label="Upload progress" value={progress} max={100} className="mt-3 w-full accent-primary" />}</div>}
         {feedback && <p role={feedback.error ? 'alert' : 'status'} className={`mt-5 rounded-xl border p-4 text-sm ${feedback.error ? 'border-red-200 bg-red-50 text-red-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>{feedback.text}</p>}
         {!locked && <div className="mt-6 rounded-2xl border border-divider bg-white p-6">
           <h2 className="font-bold">Before you submit</h2>
           {data.eligibility.eligible ? <p className="mt-3 text-sm text-primary">All required profile fields and documents are saved.</p> : <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-amber-800">{data.eligibility.missingDocuments.map(type => <li key={type}>Upload {documentLabel(type)}</li>)}{data.eligibility.rejectedDocuments.map(type => <li key={type}>Replace {documentLabel(type)}</li>)}{data.eligibility.missingFields.map(field => <li key={field}>Complete profile field: {field}</li>)}</ul>}
-          <label className="mt-5 flex items-start gap-3 text-sm leading-6 text-muted"><input type="checkbox" checked={confirmed} disabled={!!busy} onChange={event => setConfirmed(event.target.checked)} className="mt-1 accent-[#059669]" />I confirm that the uploaded documents are accurate and ready for review.</label>
+          <label className="mt-5 flex items-start gap-3 text-sm leading-6 text-muted"><input type="checkbox" checked={confirmed} disabled={!!busy} onChange={event => setConfirmed(event.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-primary" />I confirm that the uploaded documents are accurate and ready for review.</label>
           <div className="mt-6 flex flex-wrap items-center justify-between gap-4"><a href="/business/profile" className="text-sm font-bold text-muted">← Business Profile</a><button type="submit" disabled={!!busy || loading || !confirmed || !data.eligibility.eligible} className="rounded-xl bg-primary px-6 py-3 text-sm font-bold text-white hover:bg-ink disabled:cursor-not-allowed disabled:opacity-50">{busy === 'Submitting your application' ? 'Submitting…' : 'Submit for Review →'}</button></div>
         </div>}
         {data.documents.some(document => !document.isCurrent) && <details className="mt-6 rounded-2xl bg-white p-5"><summary className="cursor-pointer text-sm font-bold">Previous document versions</summary><ul className="mt-4 space-y-3 text-xs">{data.documents.filter(document => !document.isCurrent).map(document => <li key={document._id}><a href={documentDownloadUrl(document._id)} download className="text-primary underline">{document.originalName}</a> — {statusLabel(document.status)}{document.reviewNote && <p className="mt-1 whitespace-pre-wrap text-amber-800">Reviewer note: {document.reviewNote}</p>}</li>)}</ul></details>}

@@ -54,13 +54,30 @@ typography:
     fontFamily: "Source Sans 3"
     fontSize: "1rem"
     lineHeight: 1.5
+  workspace-title:
+    fontFamily: "Source Sans 3"
+    fontSize: "clamp(1.6rem, 2.6vw, 2.1rem)"
+  figure:
+    fontFamily: "Source Sans 3"
+    fontSize: "clamp(1.2rem, 1.9vw, 1.5rem)"
+  chart-total:
+    fontFamily: "Source Sans 3"
+    fontSize: "clamp(1.25rem, 2.2vw, 1.5rem)"
+  dense:
+    fontSize: "0.9375rem"
+  meta:
+    fontSize: "0.8125rem"
+  micro:
+    fontSize: "0.75rem"
 rounded:
   plot: "2px"
   state: "4px"
   input-track: "6px"
   control: "7px"
   surface: "12px"
+  surface-inset: "11px"
   visual: "14px"
+  pill: "999px"
 components:
   button-primary:
     backgroundColor: "{colors.primary}"

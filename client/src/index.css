@@ -91,7 +91,7 @@
   .dashboard-toggle { display: inline-flex; border: 1px solid var(--color-capital-control); border-radius: 7px; padding: 2px; background: white; }
   .dashboard-toggle label { position: relative; display: inline-flex; }
   .dashboard-toggle input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-  .dashboard-toggle span { min-height: 32px; display: inline-flex; align-items: center; border-radius: 5px; padding: 0 .65rem; color: var(--color-muted); font-size: .8125rem; font-weight: 650; }
+  .dashboard-toggle span { min-height: 32px; display: inline-flex; align-items: center; border-radius: 4px; padding: 0 .65rem; color: var(--color-muted); font-size: .8125rem; font-weight: 650; }
   .dashboard-toggle input:checked + span { background: var(--color-capital-quiet); color: var(--color-primary); }
   .dashboard-toggle input:focus-visible + span { outline: 2px solid var(--color-focus); outline-offset: 1px; }
   @media (min-width: 40rem) { .dashboard-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -137,7 +137,7 @@
   .admin-volume-peak { display: block; border-block-end: 1px dashed var(--color-divider); padding-block-end: .2rem; color: var(--color-muted); font-size: .75rem; font-variant-numeric: tabular-nums; }
   .admin-volume-plot { display: flex; align-items: flex-end; gap: 2px; height: 7.5rem; border-block-end: 1px solid var(--color-capital-control); cursor: crosshair; touch-action: pan-y; }
   .admin-volume-plot:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; border-radius: 2px; }
-  .admin-volume-bar { flex: 1 1 0; min-width: 0; border-radius: 3px 3px 0 0; background: var(--color-capital-teal); transition: opacity 140ms ease; }
+  .admin-volume-bar { flex: 1 1 0; min-width: 0; border-radius: 2px 2px 0 0; background: var(--color-capital-teal); transition: opacity 140ms ease; }
   .admin-volume-plot:has([data-active="true"]) .admin-volume-bar { opacity: .45; }
   .admin-volume-plot .admin-volume-bar[data-active="true"] { opacity: 1; }
   .admin-volume-axis { display: flex; justify-content: space-between; margin-top: .35rem; color: var(--color-muted); font-size: .75rem; }
@@ -180,7 +180,7 @@
   .owner-steps li[data-state="done"] .owner-step-mark::after { width: .4rem; height: .7rem; margin-block-start: -.15rem; border-inline-end: 2px solid var(--color-primary); border-block-end: 2px solid var(--color-primary); rotate: 45deg; content: ""; }
   .owner-todo { display: grid; gap: .35rem; font-size: .9375rem; }
   .owner-todo li { display: flex; gap: .5rem; }
-  .owner-todo li::before { width: .4rem; height: .4rem; flex: none; margin-top: .55rem; border-radius: 1px; background: var(--color-capital-teal); content: ""; }
+  .owner-todo li::before { width: .4rem; height: .4rem; flex: none; margin-top: .55rem; border-radius: 2px; background: var(--color-capital-teal); content: ""; }
   .owner-budget-bar { display: block; margin-block: .15rem .35rem; }
   @media (min-width: 52rem) { .admin-panel[data-wide="true"] { grid-column: 1 / -1; } }
   @media (min-width: 40rem) {
@@ -1279,6 +1279,11 @@
 
   .status-chip { display: inline-flex; width: fit-content; min-height: 24px; align-items: center; border: 1px solid var(--color-divider); border-radius: 4px; background: var(--color-capital-quiet); padding: 0 .5rem; color: var(--color-ink); font-size: .75rem; font-weight: 700; white-space: nowrap; }
   .status-chip[data-tone="positive"] { border-color: var(--color-capital-teal); background: white; color: var(--color-primary); }
-  .status-chip[data-tone="attention"] { border-color: #e4bcb3; background: #fff4f1; color: var(--color-error-text); }
-  .status-chip[data-tone="waiting"] { border-color: #e7d48a; background: #fffbea; color: #6b5300; }
+  .status-chip[data-tone="attention"] { border-color: color-mix(in oklab, var(--color-error-text) 32%, white); background: color-mix(in oklab, var(--color-error-text) 6%, white); color: var(--color-error-text); }
+  .status-chip[data-tone="waiting"] { border-color: color-mix(in oklab, var(--color-capital-sun) 75%, white); background: color-mix(in oklab, var(--color-capital-sun) 18%, white); color: var(--color-ink); }
+}
+
+/* Scrollable tables are reachable by keyboard; the ring shows only for keyboard focus. */
+@layer components {
+  .scroll-region:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 }

@@ -249,7 +249,7 @@ function ApplicationDetail({ id }: { id: string }) {
             className="capital-button border-amber-300 text-sm text-amber-900 hover:border-amber-500 hover:bg-amber-50 hover:text-amber-950">Request changes</button>
         </div>
         {!flagged && <p id="request-changes-hint" className="mt-1 text-xs text-muted">To request changes, first flag at least one document for replacement or rejection.</p>}
-        <form onSubmit={submitDecision} className="mt-3 grid items-end gap-3 rounded-xl border border-divider p-4 sm:grid-cols-[13rem_minmax(0,1fr)_7rem]">
+        <form onSubmit={submitDecision} className="mt-3 grid items-end gap-3 rounded-xl border border-divider p-4 sm:grid-cols-[minmax(8rem,13rem)_minmax(0,1fr)_auto]">
           <label className={documentLabelClass}>Decision
             <select value={decision} onChange={event => setDecision(event.target.value === 'rejected' ? 'rejected' : 'approved')} disabled={busy} className="capital-field capital-select text-sm">
               <option value="approved">Approve business</option><option value="rejected">Reject business</option>
@@ -302,7 +302,7 @@ export default function AdminBusinessApplications() {
     <main id="main-content" tabIndex={-1} className="page-container workspace-page">
       {id && <Link to={queuePath} className="workspace-back">Business applications</Link>}
       <h1 className="dashboard-title">{id ? 'Review business application' : 'Business applications'}</h1>
-      {!id && <a href="/admin/profile-changes" className="mt-3 inline-flex text-sm font-semibold text-primary underline">Review profile change requests</a>}
+      {!id && <a href="/admin/profile-changes" className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline">Review profile change requests</a>}
       {!id && <section className="mt-4 workspace-card">
         {/* # Application queue filters */}
         <label className="mb-6 block text-sm font-semibold">Application status

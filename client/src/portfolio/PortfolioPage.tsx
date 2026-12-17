@@ -62,7 +62,7 @@ export default function PortfolioPage() {
                 <Link to="/marketplace" className="mt-4 inline-block rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white">Explore campaigns</Link>
               </div>
             ) : (
-              <div className="mt-4 overflow-x-auto">
+              <div role="region" aria-label="Holdings table" tabIndex={0} className="scroll-region mt-4 overflow-x-auto">
                 <table className="w-full min-w-[900px] text-left text-sm">
                   <thead className="border-b border-divider text-xs font-semibold text-muted"><tr>
                     <th className="px-3 py-3">Campaign</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Sector</th><th className="px-3 py-3">Units</th><th className="px-3 py-3">Purchase cost</th><th className="px-3 py-3">Avg. unit price</th><th className="px-3 py-3">Funded</th><th className="px-3 py-3">First / last purchase</th>

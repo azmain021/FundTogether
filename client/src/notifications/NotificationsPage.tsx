@@ -38,11 +38,11 @@ export default function NotificationsPage() {
         <h1 className="dashboard-title">Notifications</h1>
         <MarkAllRead disabled={!unreadCount} onComplete={() => { if (unreadOnly) setPage(1); }} />
       </div>
-      <label className="my-5 flex w-fit items-center gap-2 text-sm font-semibold text-muted">
+      <label className="my-3 flex min-h-11 w-fit items-center gap-2 text-sm font-semibold text-muted">
         <input type="checkbox" checked={unreadOnly} onChange={event => {
           setUnreadOnly(event.target.checked);
           setPage(1);
-        }} className="size-4 accent-[#047857]" /> Unread only
+        }} className="size-5 shrink-0 accent-primary" /> Unread only
       </label>
       {!current && <p role="status" className="text-sm text-muted">Loading notifications…</p>}
       {current?.error && <p role="alert" className="text-sm text-red-700">{current.error} <button type="button" onClick={() => setAttempt(value => value + 1)} className="font-semibold underline">Retry</button></p>}
