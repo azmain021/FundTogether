@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import type { AnalyticsMetrics } from '../api/analytics';
 import { campaignStatusLabels } from '../campaigns/campaign-display';
+import FundingBar from '../funding/FundingBar';
 import { analyticsControl, analyticsLink, analyticsPanel, formatAmount, formatAnalyticsDate, formatCount } from './analytics-display';
 
 function FundingChart({ daily }: Pick<AnalyticsMetrics, 'daily'>) {
@@ -29,13 +30,14 @@ function FundingChart({ daily }: Pick<AnalyticsMetrics, 'daily'>) {
         </label>
       </div>
       <p className="mt-2 text-sm text-muted">Confirmed purchases grouped by {span === 1 ? 'day' : `${span}-day intervals`} in Dhaka time.</p>
-      <div aria-hidden="true" className="mt-4">
+      {!daily.length && <p className="mt-3 text-sm text-muted">No daily funding totals in this period.</p>}
+      {!!daily.length && <><div aria-hidden="true" className="mt-4">
         <div className="text-right text-xs tabular-nums text-muted">{measure === 'amount' ? formatAmount(String(scale)) : formatCount(Number(scale))}</div>
         <div className="flex h-32 items-end gap-0.5 border-y border-divider px-0.5 sm:h-40 sm:gap-1">
           {groups.map((group, index) => (
             <div
               key={group.from}
-              className="flex-1 rounded-t-sm bg-primary"
+              className="max-w-12 flex-1 rounded-t-sm bg-capital-teal"
               style={{ height: scale ? `${Number((values[index] * 1000n) / scale) / 10}%` : 0, minHeight: values[index] ? 2 : 0 }}
               title={`${formatAnalyticsDate(group.from)}${group.to === group.from ? '' : ` – ${formatAnalyticsDate(group.to)}`} · ${formatAmount(String(group.amount))} · ${formatCount(group.units)} units`}
             />
@@ -58,7 +60,7 @@ function FundingChart({ daily }: Pick<AnalyticsMetrics, 'daily'>) {
             </tbody>
           </table>
         </div>
-      </details>
+      </details></>}
     </section>
   );
 }
@@ -77,9 +79,7 @@ function CampaignComparison({ campaigns, snapshot }: { campaigns: AnalyticsMetri
             </div>
             <div className="min-w-0 text-sm tabular-nums">
               <p className="wrap-anywhere"><strong>{campaign.fundedPercent}% funded</strong> · {formatAmount(campaign.funded)} of {formatAmount(campaign.target)}</p>
-              <div aria-hidden="true" className="mt-2 h-2 rounded-sm bg-canvas ring-1 ring-divider">
-                <div className="h-full rounded-sm bg-primary" style={{ width: `${Math.min(100, campaign.fundedPercent)}%` }} />
-              </div>
+              <div className="mt-2"><FundingBar percent={campaign.fundedPercent} /></div>
               <p className="mt-1.5 text-muted">{campaign.elapsedPercent === null ? 'Funding window has no dates' : `${campaign.elapsedPercent}% of funding window elapsed`}</p>
               {campaign.elapsedPercent !== null && <div aria-hidden="true" className="mt-2 h-1 rounded-sm bg-canvas ring-1 ring-divider">
                 <div className="h-full rounded-sm bg-[#768278]" style={{ width: `${campaign.elapsedPercent}%` }} />

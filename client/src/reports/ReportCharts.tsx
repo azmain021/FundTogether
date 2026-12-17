@@ -1,4 +1,5 @@
 import type { InvestmentDay, ReportStatus } from '../api/reports';
+import FundingBar from '../funding/FundingBar';
 import { formatVirtualTaka, numberFormat, reportLabel } from './report-format';
 
 export function StatusChart({ rows, empty }: { rows: ReportStatus[]; empty: string }) {
@@ -7,9 +8,7 @@ export function StatusChart({ rows, empty }: { rows: ReportStatus[]; empty: stri
   return <ul className="mt-4 space-y-3">
     {rows.map(row => <li key={row.status}>
       <div className="mb-1 flex justify-between gap-3 text-sm"><span>{reportLabel(row.status)}</span><strong>{numberFormat.format(row.count)}</strong></div>
-      <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-[#E6EEF2]">
-        <div className="h-full rounded-full bg-[#059669]" style={{ width: `${row.count / total * 100}%` }} />
-      </div>
+      <FundingBar percent={row.count / total * 100} />
     </li>)}
   </ul>;
 }

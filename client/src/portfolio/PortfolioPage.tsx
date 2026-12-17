@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { getPortfolio, type PortfolioResponse } from '../api/portfolio';
-import AccountLinks from '../auth/AccountLinks';
+import SiteHeader from '../layout/SiteHeader';
+import FundingBar from '../funding/FundingBar';
 import { formatTaka } from '../wallet/format-taka';
 
 const dateFormat = new Intl.DateTimeFormat('en-BD', { year: 'numeric', month: 'short', day: 'numeric' });
@@ -20,20 +21,15 @@ export default function PortfolioPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#F6F9FB] text-[#102A43]">
-      <header className="border-b border-[#DCE5EB] bg-white">
-        <div className="page-container flex min-h-16 flex-wrap items-center justify-between gap-4 py-3">
-          <Link to="/" className="text-xl font-bold">Fund<span className="text-[#059669]">Together</span></Link>
-          <AccountLinks />
-        </div>
-      </header>
-      <main className="page-container py-10">
-        <Link to="/investor" className="text-sm font-semibold text-[#047857]">Back to investor account</Link>
-        <h1 className="mt-3 text-3xl font-bold">My portfolio</h1>
-        <p className="mt-2 text-sm text-[#526B82]">Your holdings are shown at the virtual purchase cost. No market value or returns are calculated.</p>
+    <div className="min-h-screen bg-canvas text-ink">
+      <SiteHeader />
+      <main id="main-content" tabIndex={-1} className="page-container py-10">
+        <Link to="/investor" className="text-sm font-semibold text-primary">Back to investor account</Link>
+        <h1 className="mt-3 capital-heading">My portfolio</h1>
+        <p className="mt-2 text-sm text-muted">Your holdings are shown at the virtual purchase cost. No market value or returns are calculated.</p>
 
         {error && <p role="alert" className="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}</p>}
-        {!data && !error && <p role="status" className="mt-6 text-sm text-[#526B82]">Loading portfolio…</p>}
+        {!data && !error && <p role="status" className="mt-6 text-sm text-muted">Loading portfolio…</p>}
 
         {data && <>
           <section className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Portfolio summary">
@@ -43,28 +39,28 @@ export default function PortfolioPage() {
               ['Units held', data.summary.totalUnits.toLocaleString('en-BD')],
               ['Wallet balance', formatTaka(data.summary.walletBalance)],
             ].map(([label, value]) => (
-              <article key={label} className="rounded-2xl border border-[#DCE5EB] bg-white p-5 shadow-sm">
+              <article key={label} className="rounded-2xl border border-divider bg-white p-5 shadow-sm">
                 <p className="text-sm text-[#627D98]">{label}</p>
                 <p className="mt-2 text-2xl font-bold tabular-nums">{value}</p>
               </article>
             ))}
           </section>
 
-          <section className="mt-7 rounded-2xl border border-[#DCE5EB] bg-white p-5 shadow-sm">
+          <section className="mt-7 rounded-2xl border border-divider bg-white p-5 shadow-sm">
             <h2 className="text-xl font-bold">Investment by sector</h2>
             {data.bySector.length === 0 ? <p className="mt-4 text-sm text-[#627D98]">Your sector distribution will appear after your first purchase.</p> : (
               <div className="mt-5 grid gap-4 sm:grid-cols-2">
                 {data.bySector.map(item => (
                   <div key={item.sector}>
-                    <div className="flex justify-between gap-3 text-sm"><span className="font-semibold">{sectorName(item.sector)}</span><span className="text-[#526B82]">{formatTaka(item.amount)} · {item.percent}%</span></div>
-                    <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#E7EDF2]"><div className="h-full rounded-full bg-[#059669]" style={{ width: `${item.percent}%` }} /></div>
+                    <div className="flex justify-between gap-3 text-sm"><span className="font-semibold">{sectorName(item.sector)}</span><span className="text-muted">{formatTaka(item.amount)} · {item.percent}%</span></div>
+                    <div className="mt-2"><FundingBar percent={item.percent} /></div>
                   </div>
                 ))}
               </div>
             )}
           </section>
 
-          <section className="mt-7 rounded-2xl border border-[#DCE5EB] bg-white p-5 shadow-sm">
+          <section className="mt-7 rounded-2xl border border-divider bg-white p-5 shadow-sm">
             <h2 className="text-xl font-bold">Holdings</h2>
             {data.holdings.length === 0 ? (
               <div className="py-10 text-center">
@@ -79,14 +75,14 @@ export default function PortfolioPage() {
                   </tr></thead>
                   <tbody className="divide-y divide-[#E8EEF2]">{data.holdings.map(holding => (
                     <tr key={holding.campaignId}>
-                      <td className="px-3 py-4 font-semibold"><Link className="text-[#047857] hover:underline" to={`/campaigns/${holding.campaignId}`}>{holding.title}</Link></td>
+                      <td className="px-3 py-4 font-semibold"><Link className="text-primary hover:underline" to={`/campaigns/${holding.campaignId}`}>{holding.title}</Link></td>
                       <td className="px-3 py-4 capitalize">{holding.status.replaceAll('_', ' ')}</td>
                       <td className="px-3 py-4">{sectorName(holding.sector)}</td>
                       <td className="px-3 py-4 tabular-nums">{holding.units.toLocaleString('en-BD')}</td>
                       <td className="px-3 py-4 tabular-nums">{formatTaka(holding.totalCost)}</td>
                       <td className="px-3 py-4 tabular-nums">{formatTaka(holding.averageUnitPrice)}</td>
                       <td className="px-3 py-4 tabular-nums">{holding.percentFunded}%</td>
-                      <td className="px-3 py-4 text-xs text-[#526B82]">{dateFormat.format(new Date(holding.firstPurchase))}<br />{dateFormat.format(new Date(holding.lastPurchase))}</td>
+                      <td className="px-3 py-4 text-xs text-muted">{dateFormat.format(new Date(holding.firstPurchase))}<br />{dateFormat.format(new Date(holding.lastPurchase))}</td>
                     </tr>
                   ))}</tbody>
                 </table>

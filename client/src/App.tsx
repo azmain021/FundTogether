@@ -1,459 +1,214 @@
-import { useState, type ReactNode } from "react";
-import AccountLinks from "./auth/AccountLinks";
-import { useSession } from "./auth/session";
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
+import { listPublishedCampaigns } from './api/campaigns';
+import type { PublishedCampaign } from './api/types';
+import { useSession } from './auth/session';
+import { fundingPercent } from './campaigns/campaign-display';
+import AllocationBar from './funding/AllocationBar';
+import FundingBar from './funding/FundingBar';
+import { sample, sampleBudget } from './funding/sample';
+import PublicFooter from './layout/PublicFooter';
+import SiteHeader from './layout/SiteHeader';
+import { formatTaka } from './wallet/format-taka';
 
-type IconProps = { className?: string };
+const maximumUnits = 20;
 
-const ArrowRight = ({ className = "h-5 w-5" }: IconProps) => (
-  <svg
-    className={className}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    aria-hidden="true"
-  >
-    <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14m-5-5 5 5-5 5" />
-  </svg>
-);
+function DemoTicket() {
+  const [units, setUnits] = useState(5);
+  const amount = units * sample.unitPrice;
 
-const ChevronDown = ({ className = "h-4 w-4" }: IconProps) => (
-  <svg
-    className={className}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    aria-hidden="true"
-  >
-    <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
-  </svg>
-);
-
-const Check = ({ className = "h-5 w-5" }: IconProps) => (
-  <svg
-    className={className}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.3"
-    aria-hidden="true"
-  >
-    <path strokeLinecap="round" strokeLinejoin="round" d="m5 12 4 4L19 6" />
-  </svg>
-);
-
-const Search = ({ className = "h-6 w-6" }: IconProps) => (
-  <svg
-    className={className}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    aria-hidden="true"
-  >
-    <circle cx="11" cy="11" r="7" />
-    <path strokeLinecap="round" d="m16 16 4 4" />
-  </svg>
-);
-
-const PieChart = ({ className = "h-6 w-6" }: IconProps) => (
-  <svg
-    className={className}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    aria-hidden="true"
-  >
-    <path strokeLinecap="round" strokeLinejoin="round" d="M11 3a9 9 0 1 0 9 9h-9V3Z" />
-    <path strokeLinecap="round" strokeLinejoin="round" d="M15 3.9A9 9 0 0 1 20.1 9H15V3.9Z" />
-  </svg>
-);
-
-const TrendUp = ({ className = "h-6 w-6" }: IconProps) => (
-  <svg
-    className={className}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    aria-hidden="true"
-  >
-    <path strokeLinecap="round" strokeLinejoin="round" d="m4 17 6-6 4 4 6-8" />
-    <path strokeLinecap="round" strokeLinejoin="round" d="M15 7h5v5" />
-  </svg>
-);
-
-const Shield = ({ className = "h-5 w-5" }: IconProps) => (
-  <svg
-    className={className}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.9"
-    aria-hidden="true"
-  >
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      d="M12 3 5 6v5c0 4.6 2.9 8.1 7 10 4.1-1.9 7-5.4 7-10V6l-7-3Z"
-    />
-    <path strokeLinecap="round" strokeLinejoin="round" d="m9 12 2 2 4-4" />
-  </svg>
-);
-
-const Menu = ({ className = "h-6 w-6" }: IconProps) => (
-  <svg
-    className={className}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    aria-hidden="true"
-  >
-    <path strokeLinecap="round" d="M4 7h16M4 12h16M4 17h16" />
-  </svg>
-);
-
-const Close = ({ className = "h-6 w-6" }: IconProps) => (
-  <svg
-    className={className}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    aria-hidden="true"
-  >
-    <path strokeLinecap="round" d="M6 6l12 12M18 6 6 18" />
-  </svg>
-);
-
-function Logo({ inverse = false }: { inverse?: boolean }) {
   return (
-    <a href="#top" className="inline-flex items-center gap-2.5" aria-label="FundTogether home">
-      <span className="relative grid h-9 w-9 place-items-center rounded-xl bg-[#059669] shadow-[0_6px_18px_rgba(5,150,105,.22)]">
-        <span className="absolute left-[9px] h-[18px] w-[7px] rounded-[3px] bg-white/85 -rotate-12" />
-        <span className="absolute right-[9px] h-[18px] w-[7px] rounded-[3px] bg-white rotate-12" />
-      </span>
-      <span
-        className={`text-[19px] font-bold tracking-[-0.04em] ${inverse ? "text-white" : "text-[#102A43]"}`}
-      >
-        Fund<span className="text-[#059669]">Together</span>
-      </span>
-    </a>
+    <section className="demo-ticket" aria-labelledby="demo-ticket-title">
+      <div className="demo-ticket-heading">
+        <div>
+          <h2 id="demo-ticket-title">Try virtual funding</h2>
+          <p>{sample.name} · Sample campaign</p>
+        </div>
+        <Link className="capital-link demo-details" to={`${sample.href}?amount=${amount}`}>Open sample</Link>
+      </div>
+      <div className="demo-ticket-body">
+        <div className="demo-quote">
+          <div className="min-w-0">
+            <label htmlFor="demo-units" className="demo-label">Virtual units <strong aria-hidden="true">{units}</strong></label>
+            <div className="demo-slider">
+              <FundingBar percent={(units - 1) / (maximumUnits - 1) * 100} />
+              <input id="demo-units" type="range" min="1" max={maximumUnits} value={units}
+                aria-valuetext={`${units} virtual units`}
+                onChange={event => setUnits(Number(event.target.value))} />
+            </div>
+          </div>
+          <div className="demo-total">
+            <span>Example cost</span>
+            <output htmlFor="demo-units" className="demo-amount">{formatTaka(amount)}</output>
+            <span className="demo-unit-price">{formatTaka(sample.unitPrice)} per unit</span>
+          </div>
+        </div>
+        <section className="demo-budget" aria-labelledby="demo-budget-title">
+          <h3 id="demo-budget-title">Where it goes</h3>
+          <AllocationBar amount={amount} maximum={maximumUnits * sample.unitPrice} />
+          <dl className="allocation-legend">
+            {sample.allocations.map(({ key, name, share }) => (
+              <div key={key}>
+                <dt><span aria-hidden="true" className={`allocation-dot allocation-${key}`} />{name}</dt>
+                <dd>{formatTaka(amount * share / 100)} <span>{share}%</span></dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      </div>
+    </section>
   );
 }
 
-function Button({
-  children,
-  href,
-  variant = "primary",
-  className = "",
-}: {
-  children: ReactNode;
-  href: string;
-  variant?: "primary" | "secondary" | "light";
-  className?: string;
-}) {
-  const styles = {
-    primary: "bg-[#059669] text-white shadow-[0_10px_24px_rgba(5,150,105,.2)] hover:bg-[#047857]",
-    secondary:
-      "border border-[#CBD5E1] bg-white text-[#102A43] hover:border-[#94A3B8] hover:bg-[#F8FAFC]",
-    light: "bg-white text-[#102A43] shadow-[0_10px_28px_rgba(7,30,53,.16)] hover:bg-[#F0FDF8]",
-  };
+function PublishedCampaigns() {
+  const [requestId, setRequestId] = useState(0);
+  const [result, setResult] = useState<{ requestId: number; items?: PublishedCampaign[] }>();
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    listPublishedCampaigns({ limit: 3, sort: 'newest' }, controller.signal)
+      .then(data => {
+        if (!controller.signal.aborted) setResult({ requestId, items: data.items });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setResult({ requestId });
+      });
+    return () => controller.abort();
+  }, [requestId]);
+
+  const resolved = result?.requestId === requestId ? result : undefined;
+
   return (
-    <a
-      href={href}
-      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 ${styles[variant]} ${className}`}
-    >
-      {children}
-    </a>
+    <section className="home-market" aria-labelledby="published-campaigns">
+      <div className="page-container">
+        <div className="home-section-heading">
+          <h2 id="published-campaigns" ref={heading} tabIndex={-1}>Published campaigns</h2>
+          <Link to="/marketplace" className="capital-button">View marketplace</Link>
+        </div>
+        {!resolved && <p role="status" className="home-feed-note">Loading campaigns…</p>}
+        {resolved && !resolved.items && <div className="home-feed-note">
+          <p role="alert">Campaigns are temporarily unavailable.</p>
+          <button className="capital-link" type="button" onClick={() => {
+            heading.current?.focus({ preventScroll: true });
+            setRequestId(id => id + 1);
+          }}>Try again</button>
+        </div>}
+        {resolved?.items?.length === 0 && <div className="home-feed-note">
+          <div><strong>No campaigns published yet</strong><p>Approved campaigns will appear here.</p></div>
+          <Link className="capital-link" to={sample.href}>Explore the sample</Link>
+        </div>}
+        {!!resolved?.items?.length && (
+          <ul className="home-campaign-list" role="list">
+            {resolved.items.map(campaign => {
+              const progress = fundingPercent(campaign.totalUnits, campaign.remainingUnits);
+              const raised = Math.max(0, campaign.totalUnits - campaign.remainingUnits) * campaign.unitPrice;
+              const business = campaign.businessSnapshot;
+              const businessName = business?.name.trim();
+              const location = business?.district || business?.division;
+              const metadata = [
+                businessName?.toLowerCase() !== campaign.title.trim().toLowerCase() && businessName,
+                location,
+              ].filter(Boolean).join(' · ');
+
+              return (
+                <li className="home-campaign" key={campaign._id}>
+                  <div className="home-campaign-identity">
+                    <h3><Link className="home-campaign-name" to={`/campaigns/${campaign._id}`}>{campaign.title}</Link></h3>
+                    {metadata && <p>{metadata}</p>}
+                  </div>
+                  <div className="home-campaign-funding">
+                    <dl className="home-funding-amounts">
+                      <div><dt>Virtual raised</dt><dd>{formatTaka(raised)}</dd></div>
+                      <div><dt>Virtual target</dt><dd>{formatTaka(campaign.fundingTarget)}</dd></div>
+                      <div><dt>Per virtual unit</dt><dd>{formatTaka(campaign.unitPrice)}</dd></div>
+                    </dl>
+                    <div className="home-campaign-progress">
+                      <FundingBar percent={progress} />
+                      <p>{progress}% funded</p>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
+
+const steps = [
+  { title: 'Set a target', description: 'The business explains what funding would cover and sets a virtual target and unit price.', label: 'Virtual target', value: formatTaka(sample.target) },
+  { title: 'Review the campaign', description: 'An administrator checks the submission before it appears in the marketplace.', label: 'Publication', value: 'Approval required' },
+  { title: 'Try buying units', description: 'Investors use a virtual balance and can track purchases in their account.', label: 'Per virtual unit', value: formatTaka(sample.unitPrice) },
+];
+
+function FundingWorkflow() {
+  const { units } = sampleBudget(sample.target);
+
+  return (
+    <section className="home-workflow" aria-labelledby="how-it-works">
+      <div className="page-container home-workflow-layout">
+        <div className="home-section-heading home-workflow-heading">
+          <h2 id="how-it-works" tabIndex={-1}>How funding works</h2>
+          <div className="workflow-unit-count">
+            <p><strong>{units.toLocaleString('en-BD')}</strong> virtual units</p>
+            <p>Shobuj Bazar’s example target divided by its unit price.</p>
+          </div>
+        </div>
+        <div className="workflow-example">
+          <div className="workflow-example-label"><strong>{sample.name}</strong><span>Sample campaign</span></div>
+          <ol className="home-workflow-steps" role="list">
+            {steps.map(({ title, description, label, value }, index) => (
+              <li key={title}>
+                <span aria-hidden="true" className="workflow-position">{index + 1}</span>
+                <div className="workflow-step-copy"><h3>{title}</h3><p>{description}</p></div>
+                <dl className="workflow-step-value"><div><dt>{label}</dt><dd>{value}</dd></div></dl>
+              </li>
+            ))}
+          </ol>
+          <div className="workflow-example-action"><Link to={sample.href} className="capital-button capital-action">Try the sample</Link></div>
+        </div>
+      </div>
+    </section>
   );
 }
 
 export default function App() {
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const { user, loading, error } = useSession();
-  const showFunding = !loading && !error && (!user || user.role === "business_owner");
-
-  const closeMenu = () => setMobileOpen(false);
+  const { user } = useSession();
+  const isOwner = user?.role === 'business_owner';
 
   return (
-    <div id="top" className="min-h-screen overflow-x-hidden bg-white text-[#102A43]">
-      <header className="relative z-50 border-b border-[#E7EDF2] bg-white/95 backdrop-blur">
-        <div className="page-container flex h-[76px] items-center justify-between">
-          <Logo />
-          <nav className="hidden items-center gap-9 lg:flex" aria-label="Primary navigation">
-            <a href="/marketplace" className="nav-link inline-flex items-center gap-1.5">
-              Explore <ChevronDown />
-            </a>
-            <a href="#how-it-works" className="nav-link">
-              How It Works
-            </a>
-            <a href="#about" className="nav-link">
-              About
-            </a>
-          </nav>
-          <div className="hidden items-center gap-5 lg:flex">
-            <AccountLinks />
+    <div className="capital-site">
+      <SiteHeader />
+      <main id="main-content" tabIndex={-1}>
+        <section className="page-container capital-hero">
+          <div className="capital-hero-copy">
+            <h1>See capital <span>at work.</span></h1>
+            <p>Explore how Bangladeshi businesses get funded. Create a campaign or learn to invest using virtual taka.</p>
+            <div className="capital-hero-actions">
+              <Link className="capital-button capital-action" to="/marketplace">Explore campaigns</Link>
+              <Link className="capital-button capital-action" to={isOwner ? '/business' : '/business/register'}>
+                {isOwner ? 'Manage campaigns' : 'Start a campaign'}
+              </Link>
+            </div>
           </div>
-          <button
-            type="button"
-            className="grid h-10 w-10 place-items-center rounded-lg border border-[#D9E2EC] lg:hidden"
-            onClick={() => setMobileOpen(!mobileOpen)}
-            aria-label="Toggle navigation menu"
-            aria-expanded={mobileOpen}
-          >
-            {mobileOpen ? <Close /> : <Menu />}
-          </button>
-        </div>
-        {mobileOpen && (
-          <nav
-            className="absolute inset-x-0 top-[76px] border-y border-[#E7EDF2] bg-white p-5 shadow-xl lg:hidden"
-            aria-label="Mobile navigation"
-          >
-            <div className="mx-auto flex max-w-[1240px] flex-col gap-1">
-              {[
-                ["Explore", "/marketplace"],
-                ["How It Works", "#how-it-works"],
-                ["About", "#about"],
-              ].map(([label, href]) => (
-                <a
-                  key={label}
-                  href={href}
-                  onClick={closeMenu}
-                  className="rounded-lg px-3 py-3 text-sm font-semibold hover:bg-[#F4F8FA]"
-                >
-                  {label}
-                </a>
-              ))}
-              <AccountLinks mobile />
+          <div className="capital-hero-stage">
+            <div className="shop-portrait">
+              <img src="/images/shobuj-bazar-model.webp"
+                srcSet="/images/shobuj-bazar-model-small.webp 720w, /images/shobuj-bazar-model.webp 1280w"
+                sizes="(min-width: 1300px) 710px, (min-width: 960px) 54vw, 100vw"
+                alt="Illustrative miniature of the fictional Shobuj Bazar produce and grocery shop"
+                width="1280" height="853" fetchPriority="high" />
             </div>
-          </nav>
-        )}
-      </header>
-
-      <main>
-        <section className="hero-grid relative overflow-hidden bg-[#F7FAFC]">
-          <div className="absolute -right-20 top-10 h-[460px] w-[460px] rounded-full bg-[#DDF6EC]/60 blur-3xl" />
-          <div className="page-container relative py-16 text-center sm:py-20 lg:py-24">
-            <div className="mx-auto max-w-[720px]">
-              <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-[#CDEEE1] bg-[#EDFBF6] px-3.5 py-2 text-xs font-semibold text-[#047857]">
-                <span className="h-2 w-2 rounded-full bg-[#10B981] shadow-[0_0_0_4px_rgba(16,185,129,.12)]" />
-                A clearer way to discover growing businesses
-              </div>
-              <h1 className="text-[48px] font-bold leading-[1.06] tracking-[-0.055em] text-[#102A43] sm:text-[60px] lg:text-[68px]">
-                Big opportunities. <span className="text-[#059669]">Smaller investments.</span>
-              </h1>
-              <p className="mx-auto mt-7 max-w-[590px] text-[17px] leading-[1.75] text-[#526B82]">
-                Explore business campaigns and learn how to invest in fractional units using a Virtual Balance.
-              </p>
-              <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
-                <Button href="/marketplace">
-                  Explore Opportunities <ArrowRight />
-                </Button>
-                {showFunding && <Button href="/business/register" variant="secondary">
-                  Raise Funding
-                </Button>}
-              </div>
-              <div className="mt-9 flex flex-wrap justify-center gap-x-7 gap-y-3 text-xs font-medium text-[#526B82]">
-                <span className="inline-flex items-center gap-2">
-                  <Check className="h-4 w-4 text-[#059669]" /> Virtual Balance
-                </span>
-                <span className="inline-flex items-center gap-2">
-                  <Check className="h-4 w-4 text-[#059669]" /> No real transactions
-                </span>
-              </div>
-            </div>
+            <DemoTicket />
           </div>
         </section>
-
-        <section id="how-it-works" className="scroll-mt-20 bg-white py-24">
-          <div className="page-container">
-            <div className="mx-auto max-w-[650px] text-center">
-              <p className="eyebrow">Simple by design</p>
-              <h2 className="section-title mt-3">How FundTogether works</h2>
-              <p className="mt-4 text-[15px] leading-7 text-[#64748B]">
-                Learn how to evaluate opportunities and build a Simulated Investment portfolio using
-                a Virtual Balance.
-              </p>
-            </div>
-            <div className="relative mt-16 grid gap-8 lg:grid-cols-3">
-              <div className="absolute left-[16%] right-[16%] top-8 hidden border-t border-dashed border-[#B8C8D5] lg:block" />
-              {[
-                {
-                  icon: <Search />,
-                  number: "01",
-                  title: "Explore business campaigns",
-                  text: "Browse the marketplace to compare sectors, funding goals and unit prices.",
-                },
-                {
-                  icon: <PieChart />,
-                  number: "02",
-                  title: "Use your Virtual Balance",
-                  text: "Choose fractional units using a Virtual Balance. No real money is deposited or transferred.",
-                },
-                {
-                  icon: <TrendUp />,
-                  number: "03",
-                  title: "Track Simulated Investments",
-                  text: "Follow campaign progress and understand how your simulated selections change over time.",
-                },
-              ].map((step) => (
-                <article
-                  key={step.number}
-                  className="relative z-10 rounded-[20px] border border-[#E3EAF0] bg-white p-8 text-center shadow-[0_8px_26px_rgba(16,42,67,.05)]"
-                >
-                  <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl border-8 border-white bg-[#E8F8F2] text-[#059669] shadow-[0_5px_18px_rgba(16,42,67,.08)]">
-                    {step.icon}
-                  </div>
-                  <p className="mt-6 text-[11px] font-bold uppercase tracking-[.14em] text-[#059669]">
-                    Step {step.number}
-                  </p>
-                  <h3 className="mt-2 text-lg font-bold tracking-[-0.02em] text-[#102A43]">
-                    {step.title}
-                  </h3>
-                  <p className="mt-3 text-sm leading-6 text-[#64748B]">{step.text}</p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section id="about" className="bg-[#F2F7F9] py-24">
-          <div className="page-container grid items-center gap-14 lg:grid-cols-2">
-            <div className="relative">
-              <div className="overflow-hidden rounded-[24px] shadow-[0_24px_55px_rgba(16,42,67,.14)]">
-                <img
-                  src="https://images.unsplash.com/photo-1587241321921-91a834d6d191?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwyfHxzbWFsbCUyMGJ1c2luZXNzJTIwb3duZXJzJTIwc2hvcCUyMHJlc3RhdXJhbnQlMjBiYWtlcnklMjByZW5ld2FibGUlMjBlbmVyZ3klMjBzb2xhciUyMHByb2Zlc3Npb25hbHxlbnwxfHx8fDE3OTQ2NTYzODN8MA&ixlib=rb-4.1.0&q=80&w=1080"
-                  alt="Independent business owner in his shop"
-                  className="h-[460px] w-full object-cover"
-                />
-              </div>
-            </div>
-            <div className="lg:pl-8">
-              <p className="eyebrow">Built for shared growth</p>
-              <h2 className="section-title mt-3">
-                Making Business Investment More Accessible to Everyone
-              </h2>
-              <p className="mt-5 text-[15px] leading-7 text-[#526B82]">
-                FundTogether introduces curious individuals to Bangladesh-based businesses
-                through transparent campaign stories and fractional simulations.
-              </p>
-              <div className="mt-7 space-y-5">
-                {[
-                  [
-                    "Transparent campaign information",
-                    "Review business goals, use of funds and simulated progress.",
-                  ],
-                  [
-                    "Opportunities across diverse business sectors",
-                    "Discover businesses across sectors such as food, retail and renewable energy.",
-                  ],
-                  [
-                    "Risk-free simulated investment experience",
-                    "Explore investment concepts with a Virtual Balance. No real money is deposited or transferred.",
-                  ],
-                ].map(([title, text]) => (
-                  <div key={title} className="flex gap-4">
-                    <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#DDF6EC] text-[#059669]">
-                      <Check className="h-4 w-4" />
-                    </span>
-                    <div>
-                      <h3 className="text-sm font-bold text-[#102A43]">{title}</h3>
-                      <p className="mt-1 text-sm leading-6 text-[#64748B]">{text}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {showFunding && <section id="raise-funding" className="scroll-mt-20 bg-white py-24">
-          <div className="page-container">
-            <div className="cta-pattern relative overflow-hidden rounded-[28px] bg-[#102A43] px-7 py-14 sm:px-14 lg:px-20 lg:py-16">
-              <div className="absolute -right-16 -top-24 h-80 w-80 rounded-full border-[55px] border-white/[.035]" />
-              <div className="relative grid items-center gap-10 lg:grid-cols-[1fr_auto]">
-                <div className="max-w-[720px]">
-                  <p className="text-xs font-bold uppercase tracking-[.16em] text-[#5EE0B5]">
-                    For founders and operators
-                  </p>
-                  <h2 className="mt-4 text-3xl font-bold leading-tight tracking-[-0.04em] text-white sm:text-[40px]">
-                    Ready to fund your next chapter?
-                  </h2>
-                  <p className="mt-4 max-w-[650px] text-[15px] leading-7 text-[#B7C9D8]">
-                    Create a campaign to share your business goals and explain how you would use the funds.
-                  </p>
-                  <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3 text-xs font-medium text-[#D8E5EE]">
-                    <span className="inline-flex items-center gap-2">
-                      <Check className="h-4 w-4 text-[#5EE0B5]" /> Guided application
-                    </span>
-                    <span className="inline-flex items-center gap-2">
-                      <Check className="h-4 w-4 text-[#5EE0B5]" /> Campaign review
-                    </span>
-                    <span className="inline-flex items-center gap-2">
-                      <Check className="h-4 w-4 text-[#5EE0B5]" /> Clear presentation
-                    </span>
-                  </div>
-                </div>
-                <Button href="/business/register" variant="light" className="w-fit">
-                  Start your application <ArrowRight />
-                </Button>
-              </div>
-            </div>
-          </div>
-        </section>}
+        <FundingWorkflow />
+        <PublishedCampaigns />
       </main>
-
-      <footer className="bg-[#0B2135] pt-16 text-[#B7C9D8]">
-        <div className="page-container">
-          <div className="grid gap-12 border-b border-white/10 pb-14 md:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
-            <div>
-              <Logo inverse />
-              <p className="mt-5 max-w-[330px] text-sm leading-6 text-[#92A9BA]">
-                Bringing people and growing businesses together through a transparent, educational
-                simulation platform.
-              </p>
-            </div>
-            {[
-              ["Platform", ["Explore", "How It Works", ...(showFunding ? ["Raise Funding"] : [])]],
-              ["Company", ["About Us", "Our Approach", "Contact"]],
-              ["Legal", ["Privacy", "Terms", "Risk Information"]],
-            ].map(([heading, links]) => (
-              <div key={heading as string}>
-                <h3 className="text-sm font-bold text-white">{heading}</h3>
-                <ul className="mt-5 space-y-3.5">
-                  {(links as string[]).map((link) => (
-                    <li key={link}>
-                      <a href={link === "Explore" ? "/marketplace" : link === "Raise Funding" ? "#raise-funding" : "#disclaimer"} className="text-sm transition-colors hover:text-white">
-                        {link}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-          <div id="disclaimer" className="scroll-mt-20 border-b border-white/10 py-6">
-            <div className="flex items-start gap-3 rounded-xl bg-white/[.04] px-4 py-4">
-              <Shield className="mt-0.5 h-5 w-5 shrink-0 text-[#5EE0B5]" />
-              <p className="text-[11px] leading-5 text-[#92A9BA]">
-                <strong className="font-semibold text-[#C8D6E0]">Simulation notice:</strong>{" "}
-                FundTogether is a demonstration platform for educational exploration. No real
-                investments, banking integrations, financial transactions, guaranteed returns or
-                guaranteed business verification are offered. All campaigns, Virtual Balances,
-                progress and BDT amounts shown are illustrative, and no real money is transferred.
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-col items-center justify-between gap-4 py-7 text-xs sm:flex-row">
-            <p>© 2025 FundTogether. All rights reserved.</p>
-            <p>Built for opportunity. Designed for clarity.</p>
-          </div>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

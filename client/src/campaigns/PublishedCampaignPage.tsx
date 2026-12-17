@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { getPublishedCampaign } from "../api/campaigns";
 import type { PublishedCampaignDetail } from "../api/types";
-import AccountLinks from "../auth/AccountLinks";
+import FundingBar from "../funding/FundingBar";
+import PublicFooter from "../layout/PublicFooter";
+import SiteHeader from "../layout/SiteHeader";
 import { useSession } from "../auth/session";
 import WatchlistButton from "../watchlists/WatchlistButton";
 import { useWatchlist } from "../watchlists/use-watchlist";
@@ -56,27 +58,14 @@ function CampaignPage({ id }: { id: string }) {
   const acceptingInvestments = !reachedDeadline && !!campaign?.acceptingInvestments;
 
   return (
-    <div className="min-h-screen bg-[#F6F9FB] text-[#102A43]">
-      <header className="border-b border-[#DCE5EB] bg-white">
-        <div className="page-container flex min-h-16 flex-wrap items-center justify-between gap-4 py-3">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            <Link to="/" className="text-xl font-bold">
-              Fund<span className="text-[#059669]">Together</span>
-            </Link>
-            <Link to="/marketplace" className="text-sm font-semibold text-[#047857] hover:underline">
-              Explore
-            </Link>
-          </div>
-          <AccountLinks />
-        </div>
-      </header>
-
-      <main className="page-container py-10">
+    <div className="capital-site">
+      <SiteHeader />
+      <main id="main-content" className="page-container py-7 md:py-10" tabIndex={-1}>
         <Link
           to="/marketplace"
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-4 text-sm font-bold text-[#047857] hover:bg-[#ECFDF5]"
+          className="capital-link inline-flex min-h-11 items-center text-sm"
         >
-          <span aria-hidden="true">←</span> Back to Marketplace
+          Back to marketplace
         </Link>
 
         {error && (
@@ -98,7 +87,7 @@ function CampaignPage({ id }: { id: string }) {
         )}
 
         {campaign && (
-          <div className="mt-5 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]">
+          <div className="capital-arrive mt-5 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]">
             <article className="min-w-0 rounded-2xl border border-[#DCE5EB] bg-white p-6 sm:p-8">
               <p className="text-sm font-semibold text-[#047857]">
                 {status && campaignStatusLabels[status]}
@@ -106,7 +95,7 @@ function CampaignPage({ id }: { id: string }) {
 
               <div className="mt-2 flex items-start justify-between gap-4">
                 <div>
-                  <h1 className="break-words text-3xl font-bold">
+                  <h1 className="capital-heading capital-public-title">
                     {campaign.title}
                   </h1>
 
@@ -133,18 +122,25 @@ function CampaignPage({ id }: { id: string }) {
                 <CampaignDeadline deadline={campaign.endsAt} seconds={seconds} />
               </p>}
               <div className="mt-3">
-                <div className="flex justify-between text-sm font-semibold text-[#216246]">
+                <div className="flex flex-wrap justify-between gap-2 text-sm font-semibold text-primary tabular-nums">
                   <span>{campaign.fundingStats.percentFunded}% funded{status !== 'active' && ' · Final outcome'}</span>
                   <span>{campaign.fundingStats.purchasedUnits.toLocaleString('en-BD')} units purchased</span>
                 </div>
-                <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#E7EDF2]">
-                  <div className="h-full rounded-full bg-[#059669]" style={{ width: `${campaign.fundingStats.percentFunded}%` }} />
-                </div>
+                <div className="mt-2"><FundingBar percent={campaign.fundingStats.percentFunded} showScale /></div>
                 <p className="mt-2 text-xs text-[#627D98]">
-                  {campaign.fundingStats.uniqueInvestorCount} investors · {campaign.fundingStats.daysLeft} days left
+                  {campaign.fundingStats.uniqueInvestorCount} investors
                 </p>
               </div>
               {status === 'expired' && <p className="mt-2 text-sm text-[#485751]">The funding deadline has passed. Investors keep their purchased units and receipts.</p>}
+
+              {acceptingInvestments && !sessionLoading && (!user || user.role === 'investor') && (
+                <a className="capital-link mt-4 inline-flex min-h-11 items-center lg:hidden" href="#campaign-checkout" onClick={event => {
+                  const checkout = document.getElementById('campaign-checkout');
+                  if (!checkout) return;
+                  event.preventDefault();
+                  checkout.focus();
+                }}>{user ? 'Go to virtual purchase' : 'How to buy virtual units'}</a>
+              )}
 
               <p className="mt-5 whitespace-pre-wrap break-words leading-7 text-[#334E68]">
                 {campaign.description}
@@ -160,7 +156,7 @@ function CampaignPage({ id }: { id: string }) {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-sm text-[#526B82]">Unit price</dt>
+                  <dt className="text-sm text-[#526B82]">Per virtual unit</dt>
                   <dd className="mt-1 font-bold">
                     {formatTaka(campaign.unitPrice)}
                   </dd>
@@ -239,10 +235,10 @@ function CampaignPage({ id }: { id: string }) {
             )}
 
             {!sessionLoading && !user && acceptingInvestments && (
-              <aside className="rounded-2xl border border-[#DCE5EB] bg-white p-6">
+              <aside id="campaign-checkout" tabIndex={-1} className="rounded-xl border border-divider bg-capital-quiet p-6">
                 <h2 className="text-xl font-bold">Buy virtual units</h2>
                 <Link
-                  to={`/login?next=${encodeURIComponent(`/campaigns/${id}`)}`}
+                  to="/login"
                   className="mt-4 inline-block font-semibold text-[#047857]"
                 >
                   Log in as an investor
@@ -252,6 +248,7 @@ function CampaignPage({ id }: { id: string }) {
           </div>
         )}
       </main>
+      <PublicFooter />
     </div>
   );
 }

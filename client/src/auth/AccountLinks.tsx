@@ -5,7 +5,7 @@ import NotificationBell from "../notifications/NotificationBell";
 import { signalNotificationSessionChanged } from "../notifications/notification-session";
 import { useSession } from "./session";
 
-export default function AccountLinks({ mobile = false }: { mobile?: boolean }) {
+export default function AccountLinks({ mobile = false, showNotifications = true }: { mobile?: boolean; showNotifications?: boolean }) {
   const { user, loading } = useSession();
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState("");
@@ -42,13 +42,13 @@ export default function AccountLinks({ mobile = false }: { mobile?: boolean }) {
     >
       {user ? (
         <>
-          <NotificationBell mobile={mobile} />
+          {showNotifications && <NotificationBell mobile={mobile} />}
           <a
-            href={user.role === "business_owner" ? "/business/profile" : accountHome[user.role]}
-            className="text-sm font-semibold text-[#047857]"
+            href={accountHome[user.role]}
+            className="text-sm font-semibold text-primary wrap-anywhere"
           >
             {user.role === "business_owner"
-              ? "Profile"
+              ? "Business account"
               : user.displayName}
           </a>
 
@@ -105,7 +105,7 @@ export default function AccountLinks({ mobile = false }: { mobile?: boolean }) {
 
           <a
             href="/register"
-            className="rounded-xl bg-[#059669] px-5 py-3 text-sm font-bold text-white hover:bg-[#047857]"
+            className="capital-button bg-primary text-white hover:bg-ink hover:text-white"
           >
             Create Account
           </a>

@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { decideCampaign, getCampaign, getCampaignReviewQueue, getCampaignRevisionDiff } from '../api/campaigns';
 import { ApiError } from '../api/client';
 import type { AdminCampaignStatus, Campaign, CampaignQueueItem, CampaignRevisionDiff } from '../api/types';
-import AccountLinks from '../auth/AccountLinks';
+import SiteHeader from '../layout/SiteHeader';
 import AuditRecordTabs from '../audit/AuditRecordTabs';
 import { formatTaka } from '../wallet/format-taka';
 import { campaignErrorMessage, campaignStatusLabels, formatCampaignDate, useSecondsUntil } from './campaign-display';
@@ -96,24 +96,24 @@ function ReviewDetails({ campaign, onConflict }: { campaign: Campaign; onConflic
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="mt-3 break-words text-2xl font-bold">{source.title}</h2>
-          <p className="mt-2 text-sm text-[#526B82]">Version {version}{campaign.submittedAt && ` · Submitted ${formatCampaignDate(campaign.submittedAt)}`}</p>
+          <p className="mt-2 text-sm text-muted">Version {version}{campaign.submittedAt && ` · Submitted ${formatCampaignDate(campaign.submittedAt)}`}</p>
         </div>
         <span className="rounded-full bg-[#EDF2F7] px-3 py-1 text-xs font-bold">{campaignStatusLabels[status]}</span>
       </div>
       <dl className="mt-6 grid gap-4 rounded-xl bg-[#F1F5F9] p-4 sm:grid-cols-4">
-        <div><dt className="text-xs text-[#526B82]">Virtual funding target</dt><dd className="mt-1 font-bold">{formatTaka(source.fundingTarget)}</dd></div>
-        <div><dt className="text-xs text-[#526B82]">Virtual unit price</dt><dd className="mt-1 font-bold">{formatTaka(source.unitPrice)}</dd></div>
-        <div><dt className="text-xs text-[#526B82]">Total units</dt><dd className="mt-1 font-bold">{source.totalUnits.toLocaleString('en-BD')}</dd></div>
-        <div><dt className="text-xs text-[#526B82]">Duration</dt><dd className="mt-1 font-bold">{source.durationDays} days</dd></div>
+        <div><dt className="text-xs text-muted">Virtual funding target</dt><dd className="mt-1 font-bold">{formatTaka(source.fundingTarget)}</dd></div>
+        <div><dt className="text-xs text-muted">Virtual unit price</dt><dd className="mt-1 font-bold">{formatTaka(source.unitPrice)}</dd></div>
+        <div><dt className="text-xs text-muted">Total units</dt><dd className="mt-1 font-bold">{source.totalUnits.toLocaleString('en-BD')}</dd></div>
+        <div><dt className="text-xs text-muted">Duration</dt><dd className="mt-1 font-bold">{source.durationDays} days</dd></div>
       </dl>
       <dl className="mt-6 space-y-4 break-words text-sm leading-6">
-        <div><dt className="font-bold">Description</dt><dd className="whitespace-pre-wrap text-[#526B82]">{source.description}</dd></div>
-        <div><dt className="font-bold">Funding purpose</dt><dd className="whitespace-pre-wrap text-[#526B82]">{source.purpose}</dd></div>
-        <div><dt className="font-bold">Use of funds</dt><dd className="whitespace-pre-wrap text-[#526B82]">{source.useOfFunds}</dd></div>
-        {campaign.businessVerificationStatus && <div><dt className="font-bold">Business verification</dt><dd className="capitalize text-[#526B82]">{campaign.businessVerificationStatus.replaceAll('_', ' ')}</dd></div>}
+        <div><dt className="font-bold">Description</dt><dd className="whitespace-pre-wrap text-muted">{source.description}</dd></div>
+        <div><dt className="font-bold">Funding purpose</dt><dd className="whitespace-pre-wrap text-muted">{source.purpose}</dd></div>
+        <div><dt className="font-bold">Use of funds</dt><dd className="whitespace-pre-wrap text-muted">{source.useOfFunds}</dd></div>
+        {campaign.businessVerificationStatus && <div><dt className="font-bold">Business verification</dt><dd className="capitalize text-muted">{campaign.businessVerificationStatus.replaceAll('_', ' ')}</dd></div>}
         {campaign.latestReview && !comparison?.diff?.previousReview && <div>
           <dt className="font-bold">Latest decision · Version {campaign.latestReview.version}</dt>
-          <dd className="whitespace-pre-wrap break-words text-[#526B82]">{campaign.latestReview.feedback || campaign.latestReview.decision}</dd>
+          <dd className="whitespace-pre-wrap break-words text-muted">{campaign.latestReview.feedback || campaign.latestReview.decision}</dd>
         </div>}
       </dl>
       {pending && !snapshot && <p role="alert" className="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-800">This campaign has no saved submission for review.</p>}
@@ -166,19 +166,14 @@ export default function AdminCampaignReview() {
 
   const current = result?.key === key ? result : undefined;
   return (
-    <div className="min-h-screen bg-[#F6F9FB] text-[#102A43]">
-      <header className="border-b border-[#DCE5EB] bg-white">
-        <div className="page-container flex min-h-16 flex-wrap items-center justify-between gap-4 py-3">
-          <Link to="/admin" className="text-xl font-bold">Fund<span className="text-[#059669]">Together</span></Link>
-          <AccountLinks />
-        </div>
-      </header>
-      <main className="page-container py-10 sm:py-14">
-        <Link to={id ? `${queuePath}?status=${selected}` : '/admin'} className="mb-4 inline-flex text-sm font-bold text-[#047857] hover:underline">
+    <div className="min-h-screen bg-canvas text-ink">
+      <SiteHeader />
+      <main id="main-content" tabIndex={-1} className="page-container py-10 sm:py-14">
+        <Link to={id ? `${queuePath}?status=${selected}` : '/admin'} className="mb-4 inline-flex text-sm font-bold text-primary hover:underline">
           {id ? '← Back to campaigns' : '← Back to administrator account'}
         </Link>
-        <h1 className="text-3xl font-bold tracking-tight">{id ? 'Campaign details' : 'Campaigns'}</h1>
-        <section className="mt-6 rounded-3xl border border-[#DCE5EB] bg-white p-5 sm:p-7">
+        <h1 className="capital-heading">{id ? 'Campaign details' : 'Campaigns'}</h1>
+        <section className="mt-6 rounded-3xl border border-divider bg-white p-5 sm:p-7">
           {!id && <div className="mb-4">
             <label htmlFor="admin-campaign-status" className="text-sm font-semibold">Status</label>
             <select id="admin-campaign-status" value={selected} onChange={event => setSearch({ status: event.target.value })}
@@ -187,7 +182,7 @@ export default function AdminCampaignReview() {
             </select>
           </div>}
           {!id && location.state?.decisionMessage && <p role="status" className="mb-5 rounded-xl bg-[#ECFDF5] p-4 text-sm text-[#065F46]">{location.state.decisionMessage}</p>}
-          {!current && <p role="status" className="text-sm text-[#526B82]">Loading campaign review…</p>}
+          {!current && <p role="status" className="text-sm text-muted">Loading campaign review…</p>}
           {current?.error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">
             {current.error}{' '}<button type="button" onClick={() => setRetry(value => value + 1)} className="font-bold underline">Try again</button>
           </p>}
@@ -203,18 +198,18 @@ export default function AdminCampaignReview() {
                 <li key={campaign._id} className="flex flex-wrap items-center justify-between gap-4 py-4 first:pt-0 last:pb-0">
                   <div className="min-w-0">
                     <h2 className="break-words font-bold">{campaign.title}</h2>
-                    <p className="mt-1 text-sm text-[#526B82]">
+                    <p className="mt-1 text-sm text-muted">
                       {campaign.businessId?.officialName ?? 'Business unavailable'} · {campaignStatusLabels[campaign.status]}
                       {selected === 'pending_review' && ` · Version ${campaign.version}`}
                       {campaign.submittedAt && ` · ${formatCampaignDate(campaign.submittedAt)}`}
                       {selected === 'active' && campaign.endsAt && ` · Deadline ${formatCampaignDate(campaign.endsAt)} Dhaka`}
                     </p>
                   </div>
-                  <Link to={`${queuePath}/${campaign._id}?status=${selected}`} aria-label={`${selected === 'pending_review' ? 'Review' : 'View'} ${campaign.title}`} className="rounded-xl border border-[#CBD5E1] px-4 py-2 text-sm font-bold text-[#047857]">{selected === 'pending_review' ? 'Review' : 'View'}</Link>
+                  <Link to={`${queuePath}/${campaign._id}?status=${selected}`} aria-label={`${selected === 'pending_review' ? 'Review' : 'View'} ${campaign.title}`} className="rounded-xl border border-[#CBD5E1] px-4 py-2 text-sm font-bold text-primary">{selected === 'pending_review' ? 'Review' : 'View'}</Link>
                 </li>
               ))}
             </ul>
-          ) : <p className="text-sm text-[#526B82]">{selected === 'pending_review' ? 'No campaigns are waiting for review.' : 'No campaigns have this status.'}</p>)}
+          ) : <p className="text-sm text-muted">{selected === 'pending_review' ? 'No campaigns are waiting for review.' : 'No campaigns have this status.'}</p>)}
         </section>
       </main>
     </div>
