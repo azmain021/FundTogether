@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { listPublishedCampaigns } from './api/campaigns';
 import type { PublishedCampaign } from './api/types';
+import { returnRateLabel } from './campaigns/repayment-display';
 import { useSession } from './auth/session';
 import { fundingPercent } from './campaigns/campaign-display';
 import AllocationBar from './funding/AllocationBar';
@@ -116,6 +117,7 @@ function PublishedCampaigns() {
                   <div className="home-campaign-identity">
                     <h3><Link className="home-campaign-name" to={`/campaigns/${campaign._id}`}>{campaign.title}</Link></h3>
                     {metadata && <p>{metadata}</p>}
+                    {campaign.repaymentAgreement && <p>{returnRateLabel(campaign.repaymentAgreement.annualReturnRateBps)} agreed annual rate · {campaign.repaymentAgreement.investmentDurationMonths} months</p>}
                   </div>
                   <div className="home-campaign-funding">
                     <dl className="home-funding-amounts">

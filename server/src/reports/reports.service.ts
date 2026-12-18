@@ -9,6 +9,7 @@ import { Investment } from '../investments/schemas/investment.schema';
 import { BusinessApplication } from '../onboarding/schemas/onboarding.schema';
 import type { ReportRangeDto } from './dto/report-range.dto';
 import { dateBounds, dateFilter, reportRange, reviewRates, statusBreakdown, type ReportRange } from './report-calculations';
+import { FinancialOverviewService } from './financial-overview.service';
 
 type CountGroup = { _id: string; count: number };
 type Volume = { amount: string; count: number };
@@ -47,7 +48,7 @@ function investmentPipeline(range: ReportRange, campaignCollection: string, busi
   // Stored purchase costs are whole taka. Preserve integer precision before summing.
   const amount = { $sum: { $toDecimal: { $toLong: '$totalCost' } } };
   return [
-    { $match: { status: InvestmentStatus.Confirmed, ...dateFilter('createdAt', range) } },
+    { $match: { status: { $in: [InvestmentStatus.Confirmed, InvestmentStatus.Refunded, InvestmentStatus.FullyRepaid] }, ...dateFilter('createdAt', range) } },
     { $facet: {
       totals: [
         { $group: { _id: null, amount, count: { $sum: 1 } } },
@@ -85,6 +86,7 @@ export class ReportsService {
     @InjectModel(Campaign.name) private readonly campaigns: Model<Campaign>,
     @InjectModel(CampaignReview.name) private readonly reviews: Model<CampaignReview>,
     @InjectModel(Investment.name) private readonly investments: Model<Investment>,
+    private readonly financial: FinancialOverviewService,
   ) {}
 
   async overview(query: ReportRangeDto) {
@@ -115,6 +117,7 @@ export class ReportsService {
       });
       const oldestAges = pendingRows.flatMap(row => row.oldestAgeMs === null ? [] : [row.oldestAgeMs]);
       return {
+        financial: await this.financial.activity(range, session),
         generatedAt: generatedAt.toISOString(),
         range: { from: range.from?.toISOString() ?? null, to: range.to?.toISOString() ?? null },
         businesses: statusBreakdown(Object.values(VerificationStatus), businessStatuses),

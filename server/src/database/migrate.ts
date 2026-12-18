@@ -1,9 +1,35 @@
 import { Connection, mongo, Types } from 'mongoose';
 import { User } from '../users/schemas/user.schema';
+import { Wallet } from '../wallets/schemas/wallet.schema';
+import { Transaction } from '../wallets/schemas/transaction.schema';
+import { CampaignFinancialModel, WalletAccountType } from '../common/enums';
+import { Campaign } from '../campaigns/schemas/campaign.schema';
+import { Investment } from '../investments/schemas/investment.schema';
 
 const legacyIndexName = 'googleSub_1';
 
-export async function verifyDatabaseIndexes(connection: Connection) {
+// Validate the known legacy definitions before removing them. New partial unique
+// indexes are created first, while the old uniqueness protections are still in force.
+async function legacyWalletIndexes(connection: Connection) {
+  const collections = new Set((await connection.listCollections()).map(({ name }) => name));
+  const obsolete: { modelName: string; name: string }[] = [];
+  for (const [modelName, field, name] of [[Wallet.name, 'userId', 'userId_1'], [Transaction.name, 'investmentId', 'investmentId_1']]) {
+    const model = connection.model(modelName);
+    if (!collections.has(model.collection.name)) continue;
+    const index = (await model.listIndexes()).find(entry => entry.name === name);
+    if (!index) continue;
+    const partial = index.partialFilterExpression;
+    const expected = modelName === Wallet.name ? !partial :
+      Object.keys(partial ?? {}).length === 1 && partial?.investmentId?.$type === 'objectId';
+    if (!index.unique || Object.keys(index.key).length !== 1 || index.key[field] !== 1 || !expected) {
+      throw new Error(`Unexpected legacy index ${name}; review it before migrating.`);
+    }
+    obsolete.push({ modelName, name });
+  }
+  return obsolete;
+}
+
+export async function verifyDatabaseIndexes(connection: Connection, allowLegacyWalletIndexes = false) {
   const missing: string[] = [];
   for (const model of Object.values(connection.models)) {
     const { toCreate } = await model.diffIndexes();
@@ -12,9 +38,13 @@ export async function verifyDatabaseIndexes(connection: Connection) {
     }
   }
   if (missing.length) throw new Error(`Missing or mismatched indexes: ${missing.join('; ')}. Run db:migrate.`);
+  if (!allowLegacyWalletIndexes && (await legacyWalletIndexes(connection)).length) {
+    throw new Error('Obsolete wallet or investment indexes remain. Run db:migrate.');
+  }
 }
 
 export async function migrateDatabase(connection: Connection) {
+  const obsoleteWalletIndexes = await legacyWalletIndexes(connection);
   const userModel = connection.model<User>(User.name);
   const usersExist = (await connection.listCollections()).some(({ name }) => name === 'users');
   let hasLegacyIndex = false;
@@ -56,6 +86,42 @@ export async function migrateDatabase(connection: Connection) {
     const { toCreate } = await model.diffIndexes({ indexOptionsToCreate: true });
     for (const [fields, options] of toCreate) {
       await model.collection.createIndex(fields, options);
+    }
+  }
+  await verifyDatabaseIndexes(connection, true);
+
+  const walletModel = connection.model<Wallet>(Wallet.name);
+  // Historical wallets were exclusively investor accounts. No balance or ledger
+  // is changed, and an interrupted migration can safely be repeated.
+  const unclassified = { accountType: { $exists: false } };
+  if (await walletModel.collection.findOne({ ...unclassified, $or: [
+    { userId: { $not: { $type: 'objectId' } } }, { businessId: { $exists: true } }, { campaignId: { $exists: true } },
+  ] })) throw new Error('Unclassified wallet has unexpected ownership. Review before migration.');
+  await walletModel.collection.updateMany(unclassified, { $set: { accountType: WalletAccountType.Investor } });
+
+  // Preexisting campaigns and purchases have no escrow backing. Classify only
+  // missing model fields; preserve all balances, lifecycle and receipt records.
+  const campaigns = connection.model(Campaign.name).collection;
+  const investments = connection.model(Investment.name).collection;
+  const unclassifiedFinancial = { financialModel: { $exists: false } };
+  if (await campaigns.findOne({ ...unclassifiedFinancial, $or: [
+    { settlementStatus: { $exists: true } }, { settlementTransferId: { $exists: true } }, { refundedAmount: { $exists: true } },
+    { repaymentAgreement: { $exists: true } }, { repaymentSchedule: { $exists: true } },
+  ] }) || await investments.findOne({ ...unclassifiedFinancial, $or: [
+    { purchaseTransferId: { $exists: true } }, { refundTransferId: { $exists: true } },
+    { repaymentAgreement: { $exists: true } },
+  ] })) throw new Error('Unclassified financial records contain escrow or refund data. Review before migration.');
+  await campaigns.updateMany(unclassifiedFinancial, { $set: { financialModel: CampaignFinancialModel.Legacy } });
+  await investments.updateMany(unclassifiedFinancial, { $set: { financialModel: CampaignFinancialModel.Legacy } });
+  await campaigns.updateMany({ financialModel: CampaignFinancialModel.Repayment, settlementStatus: 'settled',
+    'repaymentSchedule.installments.0.dueDate': { $exists: true }, repaymentPaidInstallments: { $exists: false } },
+  [{ $set: { repaymentPaidInstallments: 0, nextRepaymentAt: { $arrayElemAt: ['$repaymentSchedule.installments.dueDate', 0] } } }]);
+
+  for (const { modelName, name } of obsoleteWalletIndexes) {
+    try {
+      await connection.model(modelName).collection.dropIndex(name);
+    } catch (error) {
+      if (!(error instanceof mongo.MongoServerError) || error.code !== 27) throw error;
     }
   }
   await verifyDatabaseIndexes(connection);

@@ -1,7 +1,7 @@
 import { apiRequest } from './client';
-import type { CampaignStatus, BusinessSector } from './types';
+import type { CampaignStatus, BusinessSector, CampaignFinancialState } from './types';
 
-export type PortfolioHolding = {
+export type PortfolioHolding = CampaignFinancialState & {
   campaignId: string;
   title: string;
   sector: BusinessSector;
@@ -20,8 +20,11 @@ export type PortfolioResponse = {
     campaignCount: number;
     totalUnits: number;
     walletBalance: number;
+    totalRefunded?: number;
   };
   holdings: PortfolioHolding[];
+  refundedCampaigns?: Array<{ campaignId: string; title: string; totalRefunded: number }>;
+  repaidCampaigns?: Array<{ campaignId: string; title: string }>;
   bySector: Array<{ sector: BusinessSector; amount: number; percent: number }>;
 };
 

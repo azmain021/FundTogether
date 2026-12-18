@@ -11,6 +11,8 @@ import { useWatchlist } from "../watchlists/use-watchlist";
 import { formatTaka } from "../wallet/format-taka";
 import InvestmentCheckout from "./InvestmentCheckout";
 import CampaignDeadline from "./CampaignDeadline";
+import CampaignSettlementPanel from "./CampaignSettlementPanel";
+import { RepaymentScheduleTable, RepaymentTerms } from "./RepaymentTerms";
 import { campaignStatusLabels, useSecondsUntil } from "./campaign-display";
 
 function CampaignPage({ id }: { id: string }) {
@@ -123,7 +125,7 @@ function CampaignPage({ id }: { id: string }) {
               </p>}
               <div className="mt-3">
                 <div className="flex flex-wrap justify-between gap-2 text-sm font-semibold text-primary tabular-nums">
-                  <span>{campaign.fundingStats.percentFunded}% funded{status !== 'active' && ' · Final outcome'}</span>
+                  <span>{campaign.fundingStats.percentFunded}% {campaign.settlementStatus === 'refund_pending' || campaign.settlementStatus === 'refunded' ? 'originally funded' : 'funded'}{status !== 'active' && ' · Final outcome'}</span>
                   <span>{campaign.fundingStats.purchasedUnits.toLocaleString('en-BD')} units purchased</span>
                 </div>
                 <div className="mt-2"><FundingBar percent={campaign.fundingStats.percentFunded} showScale /></div>
@@ -131,7 +133,15 @@ function CampaignPage({ id }: { id: string }) {
                   {campaign.fundingStats.uniqueInvestorCount} investors
                 </p>
               </div>
-              {status === 'expired' && <p className="mt-2 text-sm text-muted">The funding deadline has passed. Investors keep their purchased units and receipts.</p>}
+              {status === 'expired' && campaign.financialModel !== 'repayment' && <p className="mt-2 text-sm text-muted">The funding deadline has passed. Investors keep their purchased units and receipts.</p>}
+              {status === 'active' && campaign.financialModel === 'repayment' && !acceptingInvestments && <p className="mt-2 text-sm text-muted">Investments will open when the repayment agreement and schedule are ready.</p>}
+              <CampaignSettlementPanel campaign={campaign} />
+              {campaign.repaymentAgreement && <section className="mt-5 rounded-xl border border-divider bg-white p-4" aria-label="Repayment agreement">
+                <h2 className="mb-3 font-bold">Repayment agreement</h2>
+                <RepaymentTerms agreement={campaign.repaymentAgreement} />
+                <p className="mt-3 text-sm text-muted">The investment term starts after successful funding settlement. Returns are expected virtual payments subject to available business funds.</p>
+                {campaign.repaymentSchedule && <RepaymentScheduleTable preview={campaign.repaymentSchedule} actualDates />}
+              </section>}
 
               {acceptingInvestments && !sessionLoading && (!user || user.role === 'investor') && (
                 <a className="capital-link mt-4 inline-flex min-h-11 items-center lg:hidden" href="#campaign-checkout" onClick={event => {

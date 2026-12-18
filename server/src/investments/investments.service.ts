@@ -7,10 +7,14 @@ import { Business } from '../businesses/schemas/business.schema';
 import { CampaignLifecycleDelivery } from '../campaigns/campaign-lifecycle-delivery.service';
 import { CampaignLifecycleService } from '../campaigns/campaign-lifecycle.service';
 import { Campaign } from '../campaigns/schemas/campaign.schema';
-import { AuditAction, InvestmentStatus, TransactionType, UserRole } from '../common/enums';
+import { AuditAction, CampaignFinancialModel, InvestmentStatus, TransactionType, UserRole } from '../common/enums';
 import { campaignStatusAt } from '../campaigns/campaign-status';
 import { Transaction } from '../wallets/schemas/transaction.schema';
 import { WalletsService } from '../wallets/wallets.service';
+import { WalletAccountsService } from '../wallets/wallet-accounts.service';
+import { WalletTransferService } from '../wallets/wallet-transfer.service';
+import { agreementSnapshot, validRepaymentAgreement } from '../repayments/repayment-calculator';
+import { RepaymentScheduleService } from '../repayments/repayment-schedule.service';
 import type { CreateInvestmentDto } from './dto/create-investment.dto';
 import type { ListInvestmentsDto } from './dto/list-investments.dto';
 import { InvestmentDelivery } from './investment-delivery.service';
@@ -30,6 +34,9 @@ export class InvestmentsService {
     private readonly audit: AuditWriter,
     private readonly delivery: InvestmentDelivery,
     private readonly lifecycleDelivery: CampaignLifecycleDelivery,
+    private readonly accounts: WalletAccountsService,
+    private readonly transfers: WalletTransferService,
+    private readonly schedules: RepaymentScheduleService,
   ) {}
 
   async listMine(investorId: Types.ObjectId, query: ListInvestmentsDto) {
@@ -47,7 +54,8 @@ export class InvestmentsService {
           { $unwind: { path: '$campaign', preserveNullAndEmptyArrays: true } },
           { $project: {
             _id: 1, receiptNumber: 1, units: 1, unitPriceAtPurchase: 1,
-            totalCost: 1, createdAt: 1, status: 1,
+            totalCost: 1, createdAt: 1, status: 1, financialModel: 1, refundedAt: 1,
+            settlementStatus: '$campaign.settlementStatus',
             campaign: { _id: '$campaign._id', title: '$campaign.title' },
           } },
         ],
@@ -59,19 +67,22 @@ export class InvestmentsService {
 
   async getReceipt(investorId: Types.ObjectId, investmentId: Types.ObjectId) {
     const investment = await this.investments.findOne({
-      _id: investmentId, investorId, status: InvestmentStatus.Confirmed,
-    }).select('_id campaignId units unitPriceAtPurchase totalCost receiptNumber createdAt').lean().exec();
+      _id: investmentId, investorId,
+    }).select('_id campaignId investorId units unitPriceAtPurchase totalCost receiptNumber createdAt status financialModel repaymentAgreement refundedAt refundTransferId').lean().exec();
     if (!investment) throw new NotFoundException('Investment receipt not found');
     const [campaign, transaction] = await Promise.all([
-      this.campaigns.findById(investment.campaignId).select('title').lean().exec(),
+      this.campaigns.findById(investment.campaignId).select('title settlementStatus repaymentSchedule').lean().exec(),
       this.transactions.findOne({
         investmentId: investment._id, userId: investorId, type: TransactionType.InvestmentDebit,
       }).select('balanceAfter').lean().exec(),
     ]);
     if (!transaction) throw new NotFoundException('Investment receipt not found');
+    const { investorId: _investorId, ...receipt } = investment;
     return {
-      ...investment,
+      ...receipt,
       campaign: { _id: investment.campaignId, title: campaign?.title ?? 'Campaign no longer available' },
+      settlementStatus: campaign?.settlementStatus,
+      repaymentSchedule: investment.financialModel === CampaignFinancialModel.Repayment ? await this.schedules.readInvestmentSchedule(investment, campaign) : undefined,
       balanceAfter: transaction.balanceAfter,
       simulated: true,
     };
@@ -87,7 +98,7 @@ export class InvestmentsService {
   }
 
   private investmentHistoryFilter(investorId: Types.ObjectId, query: ListInvestmentsDto) {
-    const filter: Record<string, unknown> = { investorId, status: InvestmentStatus.Confirmed };
+    const filter: Record<string, unknown> = { investorId };
     if (query.campaignId) filter.campaignId = new Types.ObjectId(query.campaignId);
     if (query.from || query.to) {
       const createdAt: Record<string, Date> = {};
@@ -108,14 +119,17 @@ export class InvestmentsService {
   }
 
   async getPortfolio(investorId: Types.ObjectId) {
-    const [wallet, records] = await Promise.all([
-      this.wallets.getOrCreateWallet(investorId),
-      this.investments.aggregate<Record<string, any>>([
+    await this.wallets.getOrCreateWallet(investorId);
+    const [wallet, records, refundedCampaigns, repaidCampaigns] = await this.connection.transaction(async session => {
+      const wallet = await this.wallets.getWallet(investorId, session);
+      if (!wallet) throw new NotFoundException('Wallet not found');
+      const records = await this.investments.aggregate<Record<string, any>>([
         { $match: { investorId, status: InvestmentStatus.Confirmed } },
         { $group: {
           _id: '$campaignId',
           units: { $sum: '$units' },
           totalCost: { $sum: '$totalCost' },
+            repaymentAgreement: { $first: '$repaymentAgreement' },
           firstPurchase: { $min: '$createdAt' },
           lastPurchase: { $max: '$createdAt' },
         } },
@@ -133,6 +147,9 @@ export class InvestmentsService {
           campaignId: '$campaign._id',
           title: '$campaign.title',
           status: '$campaign.status',
+          financialModel: '$campaign.financialModel',
+          settlementStatus: '$campaign.settlementStatus',
+            repaymentAgreement: 1,
           endsAt: '$campaign.endsAt',
           totalUnits: '$campaign.totalUnits',
           remainingUnits: '$campaign.remainingUnits',
@@ -143,8 +160,21 @@ export class InvestmentsService {
           sector: { $ifNull: ['$business.sector', 'other'] },
         } },
         { $sort: { lastPurchase: -1, campaignId: 1 } },
-      ]).exec(),
-    ]);
+      ]).session(session).exec();
+      const refundedCampaigns = await this.investments.aggregate<{ campaignId: Types.ObjectId; title: string; totalRefunded: number }>([
+        { $match: { investorId, status: InvestmentStatus.Refunded } },
+        { $group: { _id: '$campaignId', totalRefunded: { $sum: '$totalCost' } } },
+        { $lookup: { from: 'campaigns', localField: '_id', foreignField: '_id', as: 'campaign' } },
+        { $project: { _id: 0, campaignId: '$_id', totalRefunded: 1, title: { $ifNull: [{ $arrayElemAt: ['$campaign.title', 0] }, 'Campaign unavailable'] } } },
+      ]).session(session).exec();
+      const repaidCampaigns = await this.investments.aggregate<{ campaignId: Types.ObjectId; title: string }>([
+        { $match: { investorId, status: InvestmentStatus.FullyRepaid } },
+        { $group: { _id: '$campaignId' } },
+        { $lookup: { from: 'campaigns', localField: '_id', foreignField: '_id', as: 'campaign' } },
+        { $project: { _id: 0, campaignId: '$_id', title: { $ifNull: [{ $arrayElemAt: ['$campaign.title', 0] }, 'Campaign unavailable'] } } },
+      ]).session(session).exec();
+      return [wallet, records, refundedCampaigns, repaidCampaigns] as const;
+    }, { readConcern: { level: 'snapshot' } });
 
     const now = new Date();
     const holdings = records.map(record => {
@@ -164,6 +194,9 @@ export class InvestmentsService {
           record as Pick<Campaign, 'remainingUnits' | 'endsAt' | 'status'>,
           now,
         ),
+        financialModel: record.financialModel,
+        settlementStatus: record.settlementStatus,
+        repaymentAgreement: record.repaymentAgreement,
         percentFunded,
       };
     });
@@ -181,8 +214,11 @@ export class InvestmentsService {
         campaignCount: holdings.length,
         totalUnits,
         walletBalance: wallet.balance,
+        totalRefunded: refundedCampaigns.reduce((sum, campaign) => sum + campaign.totalRefunded, 0),
       },
       holdings,
+      refundedCampaigns,
+      repaidCampaigns,
       bySector: [...sectors.entries()]
         .map(([sector, amount]) => ({
           sector,
@@ -194,7 +230,7 @@ export class InvestmentsService {
   }
 
   async purchase(investorId: Types.ObjectId, dto: CreateInvestmentDto) {
-    await Promise.all([this.investments.init(), this.wallets.prepareWalletWrites()]);
+    await Promise.all([this.investments.init(), this.transfers.prepare(), this.schedules.prepare()]);
     const campaignId = new Types.ObjectId(dto.campaignId);
     const investmentId = new Types.ObjectId();
     const ownerNotificationId = new Types.ObjectId();
@@ -216,15 +252,31 @@ export class InvestmentsService {
         throw new ConflictException({ code: 'CAMPAIGN_NOT_ACTIVE', message: 'This campaign is unavailable for investment.' });
       }
 
-      await this.wallets.ensureWallet(investorId, session);
-      const wallet = await this.wallets.debit(investorId, totalCost, investmentId, session);
+      const investorWallet = await this.wallets.ensureWallet(investorId, session);
+      let walletBalance: number;
+      let purchaseTransferId: Types.ObjectId | undefined;
+      if (campaign.financialModel === CampaignFinancialModel.Repayment) {
+        const escrow = await this.accounts.ensureEscrowWallet(campaignId, session);
+        const transfer = await this.transfers.transfer({ reference: `investment:${investmentId.toHexString()}:purchase`,
+          sourceWalletId: investorWallet._id, destinationWalletId: escrow._id, amount: totalCost, investmentId }, session);
+        purchaseTransferId = transfer._id;
+        const debit = await this.transactions.findOne({ investmentId, type: TransactionType.InvestmentDebit }).session(session).exec();
+        if (!debit) throw new ConflictException('Purchase ledger entry is missing');
+        walletBalance = debit.balanceAfter;
+      } else {
+        walletBalance = (await this.wallets.debit(investorId, totalCost, investmentId, session)).balance;
+      }
       const [investment] = await this.investments.create([{
         ...identity, _id: investmentId, campaignId, units: dto.units,
         unitPriceAtPurchase: campaign.unitPrice, totalCost,
         receiptNumber: `FT-${now.getUTCFullYear()}-${investmentId.toHexString().toUpperCase()}`,
         campaignRemainingUnitsAfter: campaign.remainingUnits,
+        financialModel: campaign.financialModel ?? CampaignFinancialModel.Legacy,
+        ...(campaign.financialModel === CampaignFinancialModel.Repayment && validRepaymentAgreement(campaign.repaymentAgreement) ? { repaymentAgreement: agreementSnapshot(campaign.repaymentAgreement) } : {}),
+        purchaseTransferId,
         pendingNotifications: { ownerId, campaignTitle: campaign.title, ownerNotificationId },
       }], { session });
+      if (campaign.financialModel === CampaignFinancialModel.Repayment) await this.schedules.ensureInvestmentSchedule(investment, campaign, session);
 
       if (!campaign.firstInvestmentAt) {
         await this.campaigns.updateOne(
@@ -240,7 +292,7 @@ export class InvestmentsService {
         entityType: 'investment',
         entityId: investmentId,
       }, session);
-      return { replayed: false, receipt: this.receipt(investment, wallet.balance, campaign.remainingUnits), funded };
+      return { replayed: false, receipt: this.receipt(investment, walletBalance, campaign.remainingUnits), funded };
     });
 
     let result;
@@ -249,7 +301,8 @@ export class InvestmentsService {
         result = await transact();
       } catch (error) {
         // A wallet read or purchase for another campaign can initialize this wallet first.
-        if (!(error instanceof mongo.MongoServerError && error.code === 11000 && error.keyPattern?.userId === 1)) throw error;
+        if (!(error instanceof mongo.MongoServerError && error.code === 11000 &&
+          (error.keyPattern?.userId === 1 || error.keyPattern?.businessId === 1 || error.keyPattern?.campaignId === 1))) throw error;
         result = await transact();
       }
     } catch (error) {
@@ -292,9 +345,9 @@ export class InvestmentsService {
     walletBalance: number,
     campaignRemainingUnits: number,
   ) {
-    const { _id, campaignId, units, unitPriceAtPurchase, totalCost, createdAt, status, receiptNumber } = investment;
+    const { _id, campaignId, units, unitPriceAtPurchase, totalCost, createdAt, status, receiptNumber, repaymentAgreement } = investment;
     return {
-      investment: { _id, campaignId, units, unitPriceAtPurchase, totalCost, createdAt, status },
+      investment: { _id, campaignId, units, unitPriceAtPurchase, totalCost, createdAt, status, repaymentAgreement },
       receiptNumber, walletBalance, campaignRemainingUnits,
     };
   }

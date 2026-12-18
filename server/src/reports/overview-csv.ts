@@ -30,6 +30,7 @@ export function overviewCsv(report: ReportsOverview): string {
     rows.push(['investments_daily', 'purchases', day.date, day.count, 'count']);
   }
   for (const item of report.topSectors) rows.push(['funding_by_sector', 'volume', item.sector, item.amount, 'virtual_taka']);
+  for (const [metric, amount] of Object.entries(report.financial ?? {})) rows.push(['financial', metric, '', String(amount), 'virtual_taka']);
   return rows.map(row => row.map(value => {
     const cell = String(value ?? '');
     return /[",\r\n]/.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell;

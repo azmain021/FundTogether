@@ -12,7 +12,11 @@ export const revisionFieldLabels: Record<SnapshotField, string> = {
   useOfFunds: 'Use of funds',
   fundingTarget: 'Virtual funding target',
   unitPrice: 'Virtual unit price',
-  durationDays: 'Duration',
+  durationDays: 'Fundraising duration',
+  'repaymentAgreement.annualReturnRateBps': 'Annual simple return',
+  'repaymentAgreement.investmentDurationMonths': 'Investment duration',
+  'repaymentAgreement.repaymentFrequencyMonths': 'Repayment frequency',
+  'repaymentAgreement.principalRepaymentType': 'Principal repayment',
   totalUnits: 'Total units',
   remainingUnits: 'Remaining units',
 };
@@ -25,9 +29,11 @@ export function formatCampaignDate(date: string) {
 
 export function formatRevisionValue(field: SnapshotField, value: string | number | null) {
   if (value === null) return 'Unavailable';
-  if (typeof value === 'string') return value;
+  if (typeof value === 'string') return field === 'repaymentAgreement.principalRepaymentType' && value === 'at_maturity' ? 'At maturity' : value;
   if (field === 'fundingTarget' || field === 'unitPrice') return formatTaka(value);
   if (field === 'durationDays') return `${value} days`;
+  if (field === 'repaymentAgreement.annualReturnRateBps') return `${(value / 100).toFixed(2)}%`;
+  if (field === 'repaymentAgreement.investmentDurationMonths' || field === 'repaymentAgreement.repaymentFrequencyMonths') return `${value} months`;
   return value.toLocaleString('en-BD');
 }
 
@@ -39,6 +45,7 @@ export const campaignStatusLabels: Record<CampaignStatus, string> = {
   active: 'Active',
   funded: 'Funded',
   expired: 'Expired',
+  cancelled: 'Cancelled',
   closed: 'Closed',
 };
 

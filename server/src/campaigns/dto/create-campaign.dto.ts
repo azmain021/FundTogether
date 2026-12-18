@@ -1,5 +1,7 @@
-import { IsInt, IsMongoId, IsNotEmpty, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsInt, IsMongoId, IsNotEmpty, IsObject, IsString, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
 import { Trim } from '../../common/transforms';
+import { RepaymentAgreementDto } from '../../repayments/dto/repayment-agreement.dto';
 
 // Request shape for POST /api/campaigns. totalUnits, remainingUnits, status and
 // version are computed by CampaignsService and rejected if sent.
@@ -47,4 +49,10 @@ export class CreateCampaignDto {
   @Min(7)
   @Max(90)
   durationDays: number;
+
+  @ValidateIf((_, value: unknown) => value !== undefined)
+  @IsObject()
+  @ValidateNested()
+  @Type(() => RepaymentAgreementDto)
+  repaymentAgreement?: RepaymentAgreementDto;
 }

@@ -31,7 +31,7 @@ function RevisionSnapshot({ id, version }: { id: string; version: number }) {
         <button type="button" className={actionClass} onClick={() => setRequest(value => value + 1)}>Retry version {version}</button>
       </div>}
       {snapshot && <dl className="mt-3 divide-y divide-divider">
-        {fields.map(field => <div key={field} className="grid gap-1 py-2 sm:grid-cols-[minmax(8rem,1fr)_minmax(0,2fr)] sm:gap-4">
+        {fields.filter(field => Object.hasOwn(snapshot, field)).map(field => <div key={field} className="grid gap-1 py-2 sm:grid-cols-[minmax(8rem,1fr)_minmax(0,2fr)] sm:gap-4">
           <dt className="font-semibold">{revisionFieldLabels[field]}</dt>
           <dd className="whitespace-pre-wrap wrap-anywhere text-muted tabular-nums">{formatRevisionValue(field, snapshot[field])}</dd>
         </div>)}

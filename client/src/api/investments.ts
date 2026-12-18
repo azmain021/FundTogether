@@ -1,4 +1,5 @@
 import { apiRequest, API_BASE_URL } from './client';
+import type { InvestmentRepaymentSchedule, RepaymentAgreement } from './repayments';
 
 export type InvestmentReceipt = {
   investment: {
@@ -8,7 +9,8 @@ export type InvestmentReceipt = {
     unitPriceAtPurchase: number;
     totalCost: number;
     createdAt: string;
-    status: 'confirmed';
+    status: 'confirmed' | 'refunded' | 'fully_repaid';
+    repaymentAgreement?: RepaymentAgreement;
   };
   receiptNumber: string;
   walletBalance: number;
@@ -22,7 +24,10 @@ export type InvestmentHistoryItem = {
   unitPriceAtPurchase: number;
   totalCost: number;
   createdAt: string;
-  status: 'confirmed';
+  status: 'confirmed' | 'refunded' | 'fully_repaid';
+  financialModel?: 'legacy' | 'repayment';
+  settlementStatus?: 'escrow' | 'settled' | 'refund_pending' | 'refunded';
+  refundedAt?: string;
   campaign: { _id: string; title: string } | null;
 };
 
@@ -34,10 +39,13 @@ export type InvestmentHistory = {
   hasNext: boolean;
 };
 
-export type InvestmentReceiptDetails = Omit<InvestmentHistoryItem, 'campaign' | 'status'> & {
+export type InvestmentReceiptDetails = Omit<InvestmentHistoryItem, 'campaign'> & {
   campaign: { _id: string; title: string };
   balanceAfter: number;
   simulated: boolean;
+  refundTransferId?: string;
+  repaymentAgreement?: RepaymentAgreement;
+  repaymentSchedule?: InvestmentRepaymentSchedule | null;
 };
 
 export type InvestmentHistoryFilters = { from?: string; to?: string; campaignId?: string; page?: number };

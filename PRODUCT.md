@@ -16,7 +16,7 @@ Teach how business funding works through a simulated marketplace. A visitor can 
 
 ## Capabilities and constraints
 
-Amounts and transactions are virtual. Each published campaign sets its funding target, unit price, and available units. Campaigns and reviews follow their existing role and state rules. Use published data for marketplace records and identify fictional amounts and visuals clearly.
+Amounts and transactions are virtual. New campaigns use simulated debt-based funding, escrow settlement, agreed return installments, principal repayment at maturity and administrator-approved simulated business funding. Expected returns depend on available virtual business funds. Each published campaign sets its funding target, unit price, and available units. Campaigns and reviews follow their existing role and state rules. Use published data for marketplace records and identify fictional amounts and visuals clearly.
 
 ## Brand commitments
 

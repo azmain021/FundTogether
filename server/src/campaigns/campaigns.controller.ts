@@ -6,13 +6,15 @@ import { SessionGuard } from '../auth/session.guard';
 import { SessionOriginGuard } from '../auth/session-origin.guard';
 import { ParseObjectIdPipe } from '@nestjs/mongoose';
 import { Types } from 'mongoose';
-import { UserRole } from '../common/enums';
+import { CampaignFinancialModel, UserRole } from '../common/enums';
 import { CampaignsService } from './campaigns.service';
 import { CampaignReviewService } from './campaign-review.service';
 import { CampaignLifecycleService } from './campaign-lifecycle.service';
 import { CreateCampaignDto } from './dto/create-campaign.dto';
 import { UpdateCampaignDto } from './dto/update-campaign.dto';
 import { ListCampaignsDto } from './dto/list-campaigns.dto';
+import { CancelCampaignDto } from './dto/cancel-campaign.dto';
+import { RepaymentPreviewDto } from '../repayments/dto/repayment-agreement.dto';
 
 @Controller('campaigns')
 @UseGuards(SessionGuard)
@@ -28,6 +30,15 @@ export class CampaignsController {
   @UseGuards(SessionOriginGuard)
   create(@Body() dto: CreateCampaignDto, @CurrentUser() user: CurrentAccount) {
     return this.campaignsService.create(dto, user);
+  }
+
+  @Post('repayment-preview')
+  @HttpCode(200)
+  @Roles(UserRole.BusinessOwner, UserRole.Investor, UserRole.Admin)
+  @UseGuards(SessionOriginGuard)
+  @Header('Cache-Control', 'no-store')
+  previewRepayment(@Body() dto: RepaymentPreviewDto) {
+    return CampaignsService.repaymentPreview(dto.principal, dto.agreement);
   }
 
   @Get(['mine', ''])
@@ -49,6 +60,28 @@ export class CampaignsController {
   async close(@Param('id', ParseObjectIdPipe) id: Types.ObjectId, @CurrentUser() user: CurrentAccount) {
     await this.campaignsService.findForUser(id, user);
     return this.lifecycle.close(id, { id: new Types.ObjectId(user.id), role: user.role });
+  }
+
+  @Post(':id/cancel')
+  @HttpCode(200)
+  @Roles(UserRole.Admin)
+  @UseGuards(SessionOriginGuard)
+  cancel(@Param('id', ParseObjectIdPipe) id: Types.ObjectId, @Body() dto: CancelCampaignDto, @CurrentUser() user: CurrentAccount) {
+    return this.lifecycle.cancel(id, { id: new Types.ObjectId(user.id), role: user.role }, dto.reason);
+  }
+
+  @Get(':id/settlement')
+  @Roles(UserRole.BusinessOwner, UserRole.Admin)
+  @Header('Cache-Control', 'no-store')
+  async settlement(@Param('id', ParseObjectIdPipe) id: Types.ObjectId, @CurrentUser() user: CurrentAccount) {
+    const campaign = await this.campaignsService.findForUser(id, user);
+    if (campaign.financialModel !== CampaignFinancialModel.Repayment) return { financialModel: CampaignFinancialModel.Legacy };
+    const collected = (campaign.totalUnits - campaign.remainingUnits) * campaign.unitPrice;
+    const settledAmount = campaign.settledAmount ?? 0;
+    const refundedAmount = campaign.refundedAmount ?? 0;
+    return { financialModel: campaign.financialModel, settlementStatus: campaign.settlementStatus,
+      escrowAmount: collected - settledAmount - refundedAmount, settledAmount, refundedAmount,
+      settledAt: campaign.settledAt, refundCompletedAt: campaign.refundCompletedAt, cancellationReason: campaign.cancellationReason };
   }
 
   @Get(':id/timeline')

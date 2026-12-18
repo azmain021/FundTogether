@@ -71,6 +71,7 @@ const appPaths = new Set([
   "/business/review-status",
   "/business/campaigns",
   "/business/analytics",
+  "/business/wallet",
   "/investor",
   "/investor/wallet",
   "/investor/portfolio",
@@ -244,6 +245,15 @@ export default function AppRouter() {
         element={
           <SessionGate roles={["business_owner"]}>
             <BusinessAnalytics />
+          </SessionGate>
+        }
+      />
+
+      <Route
+        path="/business/wallet"
+        element={
+          <SessionGate roles={["business_owner"]}>
+            <WalletLedgerPage business />
           </SessionGate>
         }
       />

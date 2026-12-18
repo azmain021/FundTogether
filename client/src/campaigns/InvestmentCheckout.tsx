@@ -2,11 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router';
 import { ApiError } from '../api/client';
+import { createRequestId } from '../api/request-id';
 import { purchaseInvestment } from '../api/investments';
 import type { InvestmentReceipt } from '../api/investments';
 import type { PublishedCampaignDetail } from '../api/types';
 import { getWallet } from '../api/wallet';
 import { formatTaka } from '../wallet/format-taka';
+import { RepaymentScheduleTable, RepaymentTerms } from './RepaymentTerms';
+import { useRepaymentPreview } from './repayment-display';
 
 type Attempt = { units: number; idempotencyKey: string };
 const primary = 'capital-button capital-action';
@@ -47,6 +50,7 @@ export default function InvestmentCheckout({ campaign, investorId, onRefresh }: 
   const [receipt, setReceipt] = useState<InvestmentReceipt>();
   const dialog = useRef<HTMLDialogElement>(null);
   const canBuy = campaign.acceptingInvestments;
+  const repaymentPreview = useRepaymentPreview(campaign.repaymentAgreement, review ? review.units * campaign.unitPrice : undefined);
 
   useEffect(() => {
     if (!canBuy) return;
@@ -75,7 +79,7 @@ export default function InvestmentCheckout({ campaign, investorId, onRefresh }: 
     event.preventDefault();
     if (!pending && !canReview) return;
     setError('');
-    setReview(pending ?? { units, idempotencyKey: crypto.randomUUID() });
+    setReview(pending ?? { units, idempotencyKey: createRequestId() });
   }
 
   function closeReview() {
@@ -94,7 +98,7 @@ export default function InvestmentCheckout({ campaign, investorId, onRefresh }: 
 
   async function confirm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!review || saving || (!pending && !canBuy)) return;
+    if (!review || saving || (!pending && (!canBuy || (campaign.repaymentAgreement && !repaymentPreview.preview)))) return;
     setSaving(true);
     setError('');
     persistAttempt(storageKey, review);
@@ -154,10 +158,10 @@ export default function InvestmentCheckout({ campaign, investorId, onRefresh }: 
             {pending ? 'Review previous purchase' : 'Review purchase'}
           </button>
         </form>
-      ) : <p className="mt-5 text-sm text-muted">This campaign is closed to purchases.</p>}
+      ) : <p className="mt-5 text-sm text-muted">{campaign.financialModel === 'repayment' && campaign.status === 'active' ? 'Purchases are awaiting repayment agreement availability.' : 'This campaign is closed to purchases.'}</p>}
       {receipt && (
         <section aria-labelledby="purchase-confirmed" className="mt-6 rounded-xl border border-[#A7F3D0] bg-capital-quiet p-4">
-          <h3 id="purchase-confirmed" className="font-bold text-primary">Purchase confirmed</h3>
+          <h3 id="purchase-confirmed" className="font-bold text-primary">{receipt.investment.status === 'refunded' ? 'Purchase refunded' : 'Purchase confirmed'}</h3>
           <dl className="mt-2 space-y-2 break-words text-sm">
             <div><dt>Receipt number</dt><dd className="font-semibold">{receipt.receiptNumber}</dd></div>
             <div><dt>{receipt.investment.units} virtual units</dt><dd className="font-semibold">{formatTaka(receipt.investment.totalCost)}</dd></div>
@@ -171,7 +175,7 @@ export default function InvestmentCheckout({ campaign, investorId, onRefresh }: 
       )}
       <dialog ref={dialog} aria-labelledby="purchase-review-title"
         onCancel={event => { event.preventDefault(); if (!saving) closeReview(); }}
-        className="checkout-dialog m-auto w-[min(92vw,28rem)] rounded-2xl border border-divider bg-white p-6 text-ink shadow-xl backdrop:bg-ink/50">
+        className="checkout-dialog m-auto max-h-[90vh] w-[min(92vw,32rem)] overflow-y-auto rounded-2xl border border-divider bg-white p-5 text-ink shadow-xl backdrop:bg-ink/50 sm:p-6">
         {review && (
           <form onSubmit={confirm}>
             <h2 id="purchase-review-title" className="text-xl font-bold">{pending ? 'Check your purchase' : 'Confirm purchase'}</h2>
@@ -184,11 +188,18 @@ export default function InvestmentCheckout({ campaign, investorId, onRefresh }: 
                 <div><dt>Projected virtual balance</dt><dd>{formatTaka(walletBalance - review.units * campaign.unitPrice)}</dd></div>
               )}
             </dl>
+            {campaign.repaymentAgreement && <section className="mb-4 border-t border-divider pt-3">
+              <h3 className="mb-3 font-bold">Agreed repayment terms</h3>
+              <RepaymentTerms agreement={campaign.repaymentAgreement} />
+              {repaymentPreview.loading && <p role="status" className="mt-3 text-sm text-muted">Calculating expected payments…</p>}
+              {repaymentPreview.error && <p role="alert" className="mt-3 text-sm text-error-text">{repaymentPreview.error}</p>}
+              {repaymentPreview.preview && <RepaymentScheduleTable preview={repaymentPreview.preview} />}
+            </section>}
             {error && <p role="alert" className="mb-4 text-sm text-red-700">{error}</p>}
             {!pending && !canBuy && <p role="status" className="mb-4 text-sm text-muted">This campaign has stopped accepting purchases.</p>}
             <div className="flex flex-wrap justify-end gap-3">
               <button type="button" disabled={saving} onClick={closeReview} className="capital-button">Close</button>
-              <button className={primary} disabled={saving || (!pending && !canBuy)}>{saving ? 'Submitting…' : pending ? 'Retry purchase' : 'Confirm purchase'}</button>
+              <button className={primary} disabled={saving || (!pending && (!canBuy || (!!campaign.repaymentAgreement && !repaymentPreview.preview)))}>{saving ? 'Submitting…' : pending ? 'Retry purchase' : 'Confirm purchase'}</button>
             </div>
           </form>
         )}

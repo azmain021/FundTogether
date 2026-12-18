@@ -93,6 +93,13 @@ function ReportDocument({ report }: { report: ReportsOverview }) {
       <dl className="report-figures">
         {figures.map(([label, value, detail]) => <div key={label}><dt>{label}</dt><dd className="report-figure-value">{value}</dd><dd className="report-figure-detail">{detail}</dd></div>)}
       </dl>
+      {report.financial && <dl className="report-figures mt-4">
+        {([
+          ['Settled funding', report.financial.settledFunding], ['Refunded principal', report.financial.refundedPrincipal],
+          ['Recovered principal', report.financial.recoveredPrincipal], ['Actual investment returns', report.financial.actualReturns],
+          ['Approved simulated deposits', report.financial.approvedDeposits],
+        ]).map(([label, value]) => <div key={label}><dt>{label}</dt><dd className="report-figure-value">{formatVirtualTaka(value)}</dd></div>)}
+      </dl>}
     </section>
 
     <section className="report-section" aria-labelledby="report-volume">

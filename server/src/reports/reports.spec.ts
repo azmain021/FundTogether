@@ -25,6 +25,7 @@ describe('Platform report calculations', () => {
 
   it('exports the same exact currency, counts, durations, percentages, and bounds', () => {
     const report: ReportsOverview = {
+      financial: { settledFunding: '1000', refundedPrincipal: '100', recoveredPrincipal: '300', actualReturns: '36', approvedDeposits: '120' },
       generatedAt: '2026-03-02T00:00:00.000Z', range: { from: '2026-03-01T00:00:00.000Z', to: null },
       businesses: [{ status: 'approved', count: 1 }], campaigns: [{ status: 'funded', count: 1 }],
       backlog: { pendingCount: 0, oldestPendingAgeMs: null, averageTurnaroundMs: 3_600_000, decidedCount: 1,
@@ -38,6 +39,7 @@ describe('Platform report calculations', () => {
       'applications,average_turnaround,,3600000,milliseconds', 'campaign_reviews,approval_rate,,100,percent',
       'investments,active_investors,,2,count', 'investments_daily,purchases,2026-03-01,2,count',
       'investments_daily,volume,2026-03-01,9007199254740993,virtual_taka', 'funding_by_sector,volume,agriculture,9007199254740993,virtual_taka',
+        'financial,actualReturns,,36,virtual_taka',
     ]));
   });
 });

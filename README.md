@@ -11,7 +11,7 @@ pnpm install
 cp server/.env.example server/.env
 ```
 
-Set `MONGODB_URI` in `server/.env` to your MongoDB Atlas connection string, then:
+For development, use the isolated local replica-set setup in [the final demonstration guide](docs/Financial%20Demonstration%20Guide.md). Set `MONGODB_URI` and `MONGODB_DATABASE` explicitly, then:
 
 ```bash
 pnpm dev
@@ -48,7 +48,7 @@ Shared enums live in `server/src/common/enums.ts` and are mirrored for the clien
 in `client/src/api/types.ts`. In development, Vite proxies `/api` to the NestJS
 server, so the client needs no extra configuration.
 
-**Implemented so far:** Business profile CRUD (`/api/businesses`) and campaign
+**Original platform features:** Business profile CRUD (`/api/businesses`) and campaign
 draft CRUD (`/api/campaigns`) persist to MongoDB, and the business profile page
 saves to and reloads from the API. A campaign can only be created for a business
 whose `verificationStatus` is `approved`. The demo seed provisions an approved
@@ -61,6 +61,12 @@ corrections, and approve or reject applications. Approved owners can open campai
 creation from their profile, documents or application-status page.
 See [Authentication](docs/Authentication.md) for sign-in and instant password
 recovery using a saved code.
+
+## Simulated pseudo-banking
+
+New repayment-model campaigns fund through campaign escrow, then settle to a zero-initial-balance business account. Immutable agreements specify simple annual returns and principal due at maturity. The scheduler reserves complete installments, credits investors and retries overdue obligations. Businesses can request simulated deposits that only administrators can approve. Investor, owner and administrator dashboards distinguish virtual principal, refunds, expected returns and posted returns.
+
+Use [the final demo guide](docs/Financial%20Demonstration%20Guide.md) for local replica-set, migration, seed, test and demonstration commands. See [the developer viva guide](docs/Financial%20Developer%20Viva%20Guide.md) for the transaction logic.
 
 ## MongoDB Atlas
 

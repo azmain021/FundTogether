@@ -58,6 +58,9 @@ export const getCampaignTimeline = (id: string, signal?: AbortSignal) =>
 export const closeCampaign = (id: string) =>
   apiRequest<Campaign>(`/campaigns/${encodeURIComponent(id)}/close`, { method: 'POST' });
 
+export const cancelCampaign = (id: string, reason: string) =>
+  apiRequest<Campaign>(`/campaigns/${encodeURIComponent(id)}/cancel`, { method: 'POST', body: { reason } });
+
 export const getCampaignReviewQueue = (status: AdminCampaignStatus, signal?: AbortSignal) =>
   apiRequest<CampaignQueueItem[]>(`/admin/campaigns?status=${status}`, {
     signal,

@@ -1,9 +1,10 @@
 import { NotFoundException } from '@nestjs/common';
 import { Model, Types } from 'mongoose';
 import { Campaign } from '../campaigns/schemas/campaign.schema';
-import { CampaignStatus } from '../common/enums';
+import { CampaignFinancialModel, CampaignStatus } from '../common/enums';
 import { Watchlist } from './schemas/watchlist.schema';
 import { WatchlistsService } from './watchlists.service';
+import { approvedRepaymentFilter } from '../campaigns/repayment-campaign-gate';
 
 describe('WatchlistsService', () => {
   const investorId = new Types.ObjectId();
@@ -60,8 +61,8 @@ describe('WatchlistsService', () => {
       _id: campaignId,
       deletedAt: null,
       $or: [
-        { status: CampaignStatus.Active, endsAt: { $gt: expect.any(Date) }, remainingUnits: { $gt: 0 } },
-        { $or: [{ status: CampaignStatus.Funded }, { status: CampaignStatus.Active, remainingUnits: 0 }] },
+        { status: CampaignStatus.Active, endsAt: { $gt: expect.any(Date) }, remainingUnits: { $gt: 0 }, $or: [{ financialModel: { $ne: CampaignFinancialModel.Repayment } }, approvedRepaymentFilter] },
+        { $or: [{ status: CampaignStatus.Funded }, { status: CampaignStatus.Active, remainingUnits: 0, financialModel: { $ne: CampaignFinancialModel.Repayment } }] },
       ],
     });
 

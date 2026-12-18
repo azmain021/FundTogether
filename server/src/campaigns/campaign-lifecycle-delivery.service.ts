@@ -5,7 +5,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { Model, Types } from 'mongoose';
 import type { QueryFilter } from 'mongoose';
 import { Business } from '../businesses/schemas/business.schema';
-import { CampaignStatus, InvestmentStatus, NotificationType } from '../common/enums';
+import { CampaignStatus, NotificationType } from '../common/enums';
 import { Investment } from '../investments/schemas/investment.schema';
 import { NotificationWriter } from '../notifications/notification-writer.service';
 import { CampaignLifecycleNotification } from './schemas/campaign-lifecycle-notification.schema';
@@ -14,6 +14,7 @@ import { Campaign } from './schemas/campaign.schema';
 const messages = {
   [CampaignStatus.Funded]: { type: NotificationType.CampaignFunded, title: 'Campaign funded', outcome: 'reached its virtual funding target' },
   [CampaignStatus.Expired]: { type: NotificationType.CampaignExpired, title: 'Campaign expired', outcome: 'reached its funding deadline' },
+  [CampaignStatus.Cancelled]: { type: NotificationType.CampaignCancelled, title: 'Campaign cancelled', outcome: 'was cancelled by an administrator' },
   [CampaignStatus.Closed]: { type: NotificationType.CampaignClosed, title: 'Campaign closed', outcome: 'was closed' },
 };
 
@@ -50,7 +51,7 @@ export class CampaignLifecycleDelivery {
         if (!campaign) throw new Error('Campaign missing');
         const ownerId = campaign.ownerId ?? (await this.businesses.findById(campaign.businessId).select('ownerId').lean().exec())?.ownerId;
         const recipients = await this.investments.distinct('investorId', {
-          campaignId: event.campaignId, status: InvestmentStatus.Confirmed,
+          campaignId: event.campaignId,
         }).exec();
         if (ownerId && !recipients.some(recipient => recipient.equals(ownerId))) recipients.push(ownerId);
         const { title, type, outcome } = messages[event.status];

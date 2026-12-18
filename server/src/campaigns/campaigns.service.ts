@@ -3,7 +3,9 @@ import { InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Model, PipelineStage, Types } from 'mongoose';
 import type { CurrentAccount } from '../auth/current-user.decorator';
 import { BusinessesService } from '../businesses/businesses.service';
-import { CampaignStatus, InvestmentStatus, UserRole } from '../common/enums';
+import { CampaignFinancialModel, CampaignSettlementStatus, CampaignStatus, InvestmentStatus, UserRole } from '../common/enums';
+import { calculateRepayment, validRepaymentAgreement } from '../repayments/repayment-calculator';
+import type { RepaymentAgreement } from '../repayments/repayment-calculator';
 import { Investment } from '../investments/schemas/investment.schema';
 import { acceptingInvestmentsFilter, campaignStatusAt, campaignStatusFilter } from './campaign-status';
 import { CreateCampaignDto } from './dto/create-campaign.dto';
@@ -35,10 +37,20 @@ export class CampaignsService {
     return totalUnits;
   }
 
+  static repaymentPreview(principal: number, agreement: RepaymentAgreement) {
+    try {
+      return calculateRepayment(principal, agreement);
+    } catch (error) {
+      if (error instanceof RangeError) throw new BadRequestException(error.message);
+      throw error;
+    }
+  }
+
   async create(dto: CreateCampaignDto, user: CurrentAccount): Promise<CampaignDocument> {
     this.assertBusinessOwner(user);
     const business = await this.businessesService.assertApproved(new Types.ObjectId(dto.businessId), user);
     const totalUnits = CampaignsService.calculateTotalUnits(dto.fundingTarget, dto.unitPrice);
+    if (dto.repaymentAgreement) CampaignsService.repaymentPreview(dto.fundingTarget, dto.repaymentAgreement);
 
     return this.campaignModel.create({
       title: dto.title,
@@ -53,6 +65,7 @@ export class CampaignsService {
       totalUnits,
       remainingUnits: totalUnits,
       status: CampaignStatus.Draft,
+      ...(dto.repaymentAgreement ? { financialModel: CampaignFinancialModel.Repayment, repaymentAgreement: dto.repaymentAgreement } : {}),
     });
   }
 
@@ -166,7 +179,8 @@ if (search) {
                 unitPrice: 1,
                 totalUnits: 1,
                 remainingUnits: 1,
-                status: { $cond: [{ $eq: ['$remainingUnits', 0] }, CampaignStatus.Funded, '$status'] },
+                status: { $cond: [{ $and: [{ $eq: ['$remainingUnits', 0] }, { $ne: [{ $ifNull: ['$financialModel', CampaignFinancialModel.Legacy] }, CampaignFinancialModel.Repayment] }] }, CampaignStatus.Funded, '$status'] },
+                financialModel: 1, settlementStatus: 1, repaymentAgreement: 1,
                 startsAt: 1,
                 endsAt: 1,
                 'businessSnapshot.name': 1,
@@ -201,7 +215,7 @@ if (search) {
           $or: [
             { status: { $in: [CampaignStatus.Active, CampaignStatus.Funded] } },
             {
-              status: { $in: [CampaignStatus.Expired, CampaignStatus.Closed] },
+              status: { $in: [CampaignStatus.Expired, CampaignStatus.Cancelled, CampaignStatus.Closed] },
               $or: [{ startsAt: { $type: 'date' } }, { endsAt: { $type: 'date' } }],
             },
           ],
@@ -248,7 +262,7 @@ if (search) {
           pipeline: [
             { $match: { $expr: { $and: [
               { $eq: ['$campaignId', '$$campaignId'] },
-              { $eq: ['$status', InvestmentStatus.Confirmed] },
+              { $in: ['$status', [InvestmentStatus.Confirmed, InvestmentStatus.Refunded, InvestmentStatus.FullyRepaid]] },
             ] } } },
             { $group: {
               _id: null,
@@ -264,6 +278,9 @@ if (search) {
           title: 1, description: 1, purpose: 1, useOfFunds: 1,
           fundingTarget: 1, unitPrice: 1, totalUnits: 1, remainingUnits: 1,
           status: 1, startsAt: 1, endsAt: 1, businessSnapshot: 1,
+          financialModel: 1, settlementStatus: 1, settledAmount: 1, settledAt: 1, refundedAmount: 1, refundCompletedAt: 1,
+          repaymentAgreement: 1, repaymentAgreementApprovedAt: 1, repaymentSchedule: 1,
+          repaymentPaidInstallments: 1, nextRepaymentAt: 1, repaymentsCompletedAt: 1,
           businessProfile: 1,
           verifiedDocumentTypes: '$verifiedDocuments.type',
           uniqueInvestorCount: { $ifNull: [{ $arrayElemAt: ['$investmentStats.uniqueInvestorCount', 0] }, 0] },
@@ -283,8 +300,9 @@ if (search) {
     return {
       ...campaign,
       status,
-      acceptingInvestments: status === CampaignStatus.Active && campaign.remainingUnits > 0 &&
-        !!campaign.endsAt && campaign.endsAt > now,
+      acceptingInvestments: status === CampaignStatus.Active && campaign.remainingUnits > 0 && !!campaign.endsAt && campaign.endsAt > now &&
+        (campaign.financialModel !== CampaignFinancialModel.Repayment || (
+          campaign.settlementStatus === CampaignSettlementStatus.Escrow && !!campaign.repaymentAgreementApprovedAt && validRepaymentAgreement(campaign.repaymentAgreement))),
       verification: {
         verifiedAt: campaign.businessProfile?.verifiedAt ?? null,
         verifiedDocumentTypes: campaign.verifiedDocumentTypes ?? [],
@@ -323,6 +341,15 @@ if (search) {
     if (!EDITABLE_STATUSES.includes(campaign.status)) {
       throw new ConflictException(`A campaign cannot be edited while it is ${campaign.status}`);
     }
+    if (campaign.firstInvestmentAt || campaign.remainingUnits !== campaign.totalUnits) throw new ConflictException('Campaign terms are locked after investment');
+    if (dto.repaymentAgreement !== undefined && campaign.financialModel !== CampaignFinancialModel.Repayment) {
+      throw new ConflictException('Legacy campaigns retain their original financial model');
+    }
+    if (campaign.financialModel === CampaignFinancialModel.Repayment) {
+      const agreement = dto.repaymentAgreement ?? campaign.repaymentAgreement;
+      if (!agreement) throw new BadRequestException('A repayment agreement is required');
+      CampaignsService.repaymentPreview(dto.fundingTarget ?? campaign.fundingTarget, agreement);
+    }
     await this.businessesService.assertApproved(campaign.businessId, user);
 
     const fields = {
@@ -333,6 +360,7 @@ if (search) {
       fundingTarget: dto.fundingTarget,
       unitPrice: dto.unitPrice,
       durationDays: dto.durationDays,
+      ...(dto.repaymentAgreement !== undefined ? { repaymentAgreement: dto.repaymentAgreement } : {}),
     };
     if (Object.values(fields).every(value => value === undefined)) {
       throw new BadRequestException('Provide at least one field to update');
@@ -362,7 +390,7 @@ if (search) {
   }
 
   private async updatePublished(campaign: CampaignDocument, dto: UpdateCampaignDto, user: CurrentAccount) {
-    if (dto.fundingTarget !== undefined || dto.unitPrice !== undefined || dto.durationDays !== undefined) {
+    if (dto.fundingTarget !== undefined || dto.unitPrice !== undefined || dto.durationDays !== undefined || dto.repaymentAgreement !== undefined) {
       throw new ConflictException('Funding terms are locked after approval.');
     }
     const now = new Date();

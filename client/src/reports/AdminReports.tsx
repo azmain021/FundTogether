@@ -5,6 +5,7 @@ import { getReportsOverview, overviewCsvUrl, type ReportsOverview } from '../api
 import SiteHeader from '../layout/SiteHeader';
 import { InvestmentChart, StatusChart } from './ReportCharts';
 import { formatAge, formatPercent, formatVirtualTaka, numberFormat, reportLabel } from './report-format';
+import { FinancialActivityStats } from './FinancialOverview';
 
 const panel = 'min-w-0 workspace-card';
 const dateInput = 'mt-2 block w-full rounded-xl border border-divider bg-white px-3 py-2.5 font-normal';
@@ -28,6 +29,7 @@ function Overview({ report }: { report: ReportsOverview }) {
         <dd className="mt-2 break-words text-xl font-bold text-ink sm:text-2xl">{item.value}</dd>
       </div>)}
     </dl>
+      {report.financial && <section className="mt-5 workspace-card"><h2 className="text-lg font-bold">Virtual financial activity in selected date range</h2><FinancialActivityStats activity={report.financial} /></section>}
     <div className="mt-5 grid gap-5 lg:grid-cols-2">
       <section className={panel} aria-labelledby="report-backlog">
         <div className="flex flex-wrap items-center justify-between gap-3">

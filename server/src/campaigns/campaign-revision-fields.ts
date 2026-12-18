@@ -1,16 +1,23 @@
-export const revisionFields = [
+const basicRevisionFields = [
   'title', 'description', 'purpose', 'useOfFunds', 'fundingTarget', 'unitPrice', 'durationDays',
 ] as const;
+const agreementRevisionFields = [
+  'repaymentAgreement.annualReturnRateBps', 'repaymentAgreement.investmentDurationMonths',
+  'repaymentAgreement.repaymentFrequencyMonths', 'repaymentAgreement.principalRepaymentType',
+] as const;
+export const revisionFields = [...basicRevisionFields, ...agreementRevisionFields] as const;
 
 type SnapshotField = typeof revisionFields[number] | 'totalUnits' | 'remainingUnits';
 
 function fieldValue(snapshot: Record<string, unknown>, field: SnapshotField) {
-  const value = snapshot[field];
+  const [parent, child] = field.split('.');
+  const nested = snapshot[parent];
+  const value = child && nested && typeof nested === 'object' ? (nested as Record<string, unknown>)[child] : snapshot[field];
   return typeof value === 'string' || typeof value === 'number' ? value : null;
 }
 
 export function submittedFields(snapshot: Record<string, unknown>) {
-  const fields = [...revisionFields, 'totalUnits', 'remainingUnits'] as const;
+  const fields = [...basicRevisionFields, ...(snapshot.repaymentAgreement ? agreementRevisionFields : []), 'totalUnits', 'remainingUnits'] as const;
   return Object.fromEntries(fields.map(field => [field, fieldValue(snapshot, field)]));
 }
 

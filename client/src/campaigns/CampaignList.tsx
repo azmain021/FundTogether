@@ -10,7 +10,7 @@ import StatusChip from './StatusChip';
 import FundingBar from '../funding/FundingBar';
 import { formatTaka } from '../wallet/format-taka';
 
-const live = new Set<CampaignStatus>(['active', 'funded', 'expired', 'closed']);
+const live = new Set<CampaignStatus>(['active', 'funded', 'expired', 'cancelled', 'closed']);
 
 
 type ListState = {
@@ -90,7 +90,7 @@ export default function CampaignList() {
                 </div>
                 <div className="campaign-row-progress">
                   {live.has(campaign.status) ? <>
-                    <p className="flex justify-between gap-3 text-sm"><span className="font-bold tabular-nums">{Math.round(percent)}% funded</span><span className="text-muted tabular-nums">{formatTaka(sold * campaign.unitPrice)}</span></p>
+                    <p className="flex flex-wrap justify-between gap-3 text-sm"><span className="font-bold tabular-nums">{Math.round(percent)}% {campaign.settlementStatus === 'refund_pending' || campaign.settlementStatus === 'refunded' ? 'originally funded' : 'funded'}</span><span className="text-muted tabular-nums">{formatTaka(sold * campaign.unitPrice)}</span></p>
                     <FundingBar percent={percent} />
                   </> : <p className="text-sm text-muted">{campaign.status === 'draft' ? 'Not submitted yet' : campaign.status === 'rejected' ? 'Needs changes before resubmitting' : 'Awaiting review'}</p>}
                 </div>

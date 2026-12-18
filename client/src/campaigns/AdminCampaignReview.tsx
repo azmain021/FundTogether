@@ -8,13 +8,15 @@ import AuditRecordTabs from '../audit/AuditRecordTabs';
 import { formatTaka } from '../wallet/format-taka';
 import { campaignErrorMessage, campaignStatusLabels, formatCampaignDate, useSecondsUntil } from './campaign-display';
 import CampaignLifecyclePanel from './CampaignLifecyclePanel';
+import { RepaymentScheduleTable, RepaymentTerms } from './RepaymentTerms';
+import { useRepaymentPreview } from './repayment-display';
 import CampaignRevisionComparison from './CampaignRevisionComparison';
 import StatusChip from './StatusChip';
 import FundingBar from '../funding/FundingBar';
 import { verificationLabel } from '../reports/dashboard-data';
 
 const queuePath = '/admin/campaigns';
-const adminStatuses: AdminCampaignStatus[] = ['all', 'pending_review', 'rejected', 'active', 'funded', 'expired', 'closed'];
+const adminStatuses: AdminCampaignStatus[] = ['all', 'pending_review', 'rejected', 'active', 'funded', 'expired', 'cancelled', 'closed'];
 const adminStatusLabel = (status: AdminCampaignStatus) => status === 'all' ? 'All statuses' : campaignStatusLabels[status];
 
 function DecisionForm({ campaign, onConflict }: { campaign: Campaign; onConflict: () => void }) {
@@ -78,6 +80,7 @@ function ReviewDetails({ campaign, onConflict }: { campaign: Campaign; onConflic
   const status = current.status === 'active' && seconds === 0 ? 'expired' : current.status;
   const snapshot = campaign.submittedSnapshot;
   const source = snapshot ?? campaign;
+  const repaymentPreview = useRepaymentPreview(current.repaymentSchedule ? undefined : source.repaymentAgreement, source.fundingTarget);
   const { _id: id, version } = campaign;
   const pending = campaign.status === 'pending_review';
   const canCompare = pending && !!snapshot;
@@ -98,9 +101,10 @@ function ReviewDetails({ campaign, onConflict }: { campaign: Campaign; onConflic
   }, [canCompare, id, version, retry]);
 
   const comparison = canCompare && result?.retry === retry ? result : undefined;
-  const live = ['active', 'funded', 'expired', 'closed'].includes(status);
+  const live = ['active', 'funded', 'expired', 'cancelled', 'closed'].includes(status);
   const sold = current.totalUnits - current.remainingUnits;
   const fundedPercent = current.totalUnits ? sold / current.totalUnits * 100 : 0;
+  const refundOutcome = current.settlementStatus === 'refund_pending' || current.settlementStatus === 'refunded';
   return (
     <>
       <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
@@ -114,12 +118,21 @@ function ReviewDetails({ campaign, onConflict }: { campaign: Campaign; onConflic
         <div><dt>Virtual funding target</dt><dd className="dashboard-stat-value">{formatTaka(source.fundingTarget)}</dd></div>
         <div><dt>Virtual unit price</dt><dd className="dashboard-stat-value">{formatTaka(source.unitPrice)}</dd></div>
         <div><dt>{live ? 'Units sold' : 'Total units'}</dt><dd className="dashboard-stat-value">{live ? `${sold.toLocaleString('en-BD')} of ${source.totalUnits.toLocaleString('en-BD')}` : source.totalUnits.toLocaleString('en-BD')}</dd></div>
-        <div><dt>Duration</dt><dd className="dashboard-stat-value">{source.durationDays} days</dd>{current.endsAt && live && <dd className="dashboard-stat-detail">Ends {formatCampaignDate(current.endsAt)}</dd>}</div>
+        <div><dt>Fundraising duration</dt><dd className="dashboard-stat-value">{source.durationDays} days</dd>{current.endsAt && live && <dd className="dashboard-stat-detail">Ends {formatCampaignDate(current.endsAt)}</dd>}</div>
       </dl>
       {live && <div className="mt-3 grid gap-1.5">
-        <p className="flex justify-between text-sm"><span className="font-bold">{Math.round(fundedPercent)}% funded</span><span className="text-muted">{formatTaka(sold * source.unitPrice)} raised</span></p>
+        <p className="flex flex-wrap justify-between gap-2 text-sm"><span className="font-bold">{Math.round(fundedPercent)}% {refundOutcome ? 'originally funded' : 'funded'}</span><span className="text-muted">{formatTaka(sold * source.unitPrice)} {refundOutcome ? 'originally collected' : 'raised'}</span></p>
         <FundingBar percent={fundedPercent} />
       </div>}
+      {source.repaymentAgreement && <section className="mt-5 border-t border-divider pt-4">
+        <h3 className="mb-3 font-bold">Repayment agreement</h3>
+        <RepaymentTerms agreement={source.repaymentAgreement} />
+        {current.repaymentSchedule ? <RepaymentScheduleTable preview={current.repaymentSchedule} actualDates /> : <>
+          {repaymentPreview.loading && <p role="status" className="mt-3 text-sm text-muted">Calculating repayment obligations…</p>}
+          {repaymentPreview.error && <p role="alert" className="mt-3 text-sm text-error-text">{repaymentPreview.error}</p>}
+          {repaymentPreview.preview && <RepaymentScheduleTable preview={repaymentPreview.preview} title="Expected full-target repayment preview" campaignEstimate />}
+        </>}
+      </section>}
       <dl className="mt-5 grid gap-4 break-words text-sm leading-6 lg:grid-cols-2">
         <div><dt className="font-bold">Description</dt><dd className="whitespace-pre-wrap text-muted">{source.description}</dd></div>
         <div><dt className="font-bold">Funding purpose</dt><dd className="whitespace-pre-wrap text-muted">{source.purpose}</dd></div>
@@ -142,8 +155,7 @@ function ReviewDetails({ campaign, onConflict }: { campaign: Campaign; onConflic
         <button type="button" className="min-h-11 font-semibold text-primary underline focus-visible:outline-2 focus-visible:outline-focus" onClick={onConflict}>Load latest campaign</button>
       </div>}
       {comparison && !comparison.stale && <DecisionForm campaign={campaign} onConflict={onConflict} />}
-      {(status === 'active' || status === 'funded' || status === 'expired' || status === 'closed') &&
-        <CampaignLifecyclePanel campaign={current} onClosed={setClosed} />}
+      {live && <CampaignLifecyclePanel campaign={current} onClosed={setClosed} admin />}
     </>
   );
 }
@@ -220,8 +232,8 @@ export default function AdminCampaignReview() {
                     </p>
                   </div>
                   <div className="campaign-row-progress">
-                    {['active', 'funded', 'expired', 'closed'].includes(campaign.status) ? <>
-                      <p className="flex justify-between gap-3 text-sm"><span className="font-bold tabular-nums">{Math.round(percent)}% funded</span><span className="text-muted tabular-nums">{formatTaka(campaign.fundingTarget)} target</span></p>
+                    {['active', 'funded', 'expired', 'cancelled', 'closed'].includes(campaign.status) ? <>
+                      <p className="flex flex-wrap justify-between gap-3 text-sm"><span className="font-bold tabular-nums">{Math.round(percent)}% {campaign.settlementStatus === 'refund_pending' || campaign.settlementStatus === 'refunded' ? 'originally funded' : 'funded'}</span><span className="text-muted tabular-nums">{formatTaka(campaign.fundingTarget)} target</span></p>
                       <FundingBar percent={percent} />
                     </> : <p className="text-sm text-muted">{formatTaka(campaign.fundingTarget)} target · {campaign.totalUnits.toLocaleString('en-BD')} units</p>}
                   </div>

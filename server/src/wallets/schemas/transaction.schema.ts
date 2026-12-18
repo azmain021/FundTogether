@@ -10,13 +10,15 @@ export class Transaction {
   @Prop({ type: Types.ObjectId, ref: Wallet.name, required: true })
   walletId: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: User.name, required: true })
-  userId: Types.ObjectId;
+  @Prop({ type: Types.ObjectId, ref: User.name, required(this: Transaction) {
+    return this.type === TransactionType.StarterCredit || this.type === TransactionType.InvestmentDebit;
+  } })
+  userId?: Types.ObjectId;
 
   @Prop({ type: String, enum: Object.values(TransactionType), required: true })
   type: TransactionType;
 
-  // Both transaction types store a positive amount. The type determines its direction.
+  // All entries store a positive amount. The type determines its direction.
   @Prop({ required: true, min: 1, validate: Number.isSafeInteger })
   amount: number;
 
@@ -27,10 +29,20 @@ export class Transaction {
     type: Types.ObjectId,
     ref: Investment.name,
     required(this: Transaction) {
-      return this.type === TransactionType.InvestmentDebit;
+      return this.type === TransactionType.InvestmentDebit || this.type === TransactionType.RepaymentCredit;
     },
   })
   investmentId?: Types.ObjectId;
+
+  @Prop({ type: Types.ObjectId, ref: 'WalletTransfer', immutable: true, required(this: Transaction) {
+    return this.type === TransactionType.TransferDebit || this.type === TransactionType.TransferCredit || this.type === TransactionType.RepaymentCredit;
+  } })
+  transferId?: Types.ObjectId;
+
+  @Prop({ trim: true, maxlength: 200, immutable: true, required(this: Transaction) {
+    return this.type === TransactionType.TransferDebit || this.type === TransactionType.TransferCredit || this.type === TransactionType.RepaymentCredit || this.type === TransactionType.FixtureIncome || this.type === TransactionType.BusinessDeposit;
+  } })
+  reference?: string;
 }
 
 export const TransactionSchema = SchemaFactory.createForClass(Transaction);
@@ -42,5 +54,14 @@ TransactionSchema.index(
 );
 TransactionSchema.index(
   { investmentId: 1 },
-  { unique: true, partialFilterExpression: { investmentId: { $type: 'objectId' } } },
+  { name: 'investment_debit_unique', unique: true, partialFilterExpression: { investmentId: { $type: 'objectId' }, type: TransactionType.InvestmentDebit } },
 );
+TransactionSchema.index({ transferId: 1, type: 1 }, {
+  unique: true, partialFilterExpression: { transferId: { $type: 'objectId' } },
+});
+TransactionSchema.index({ reference: 1 }, {
+  name: 'fixture_income_reference_unique', unique: true, partialFilterExpression: { type: TransactionType.FixtureIncome },
+});
+TransactionSchema.index({ reference: 1 }, {
+  name: 'business_deposit_reference_unique', unique: true, partialFilterExpression: { type: TransactionType.BusinessDeposit },
+});

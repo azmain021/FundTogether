@@ -1,10 +1,12 @@
 import { apiRequest, API_BASE_URL } from './client';
+import type { FinancialActivity } from '../reports/FinancialOverview';
 
 export type ReportStatus = { status: string; count: number };
 export type PendingStatus = ReportStatus & { oldestAgeMs: number | null };
 export type InvestmentDay = { date: string; amount: string; count: number };
 
 export type ReportsOverview = {
+  financial?: FinancialActivity;
   generatedAt: string;
   range: { from: string | null; to: string | null };
   businesses: ReportStatus[];

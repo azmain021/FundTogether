@@ -11,6 +11,7 @@ import { documentLabel } from '../onboarding/document-options';
 import { CampaignProgressList, DailyVolumeChart, DashboardPanel, PanelMessage, RankedBars, StatStrip, type Stat } from '../reports/DashboardCharts';
 import { RECENT_DAYS, changeText, datesBetween, previousWindow, type RankedRow } from '../reports/dashboard-data';
 import { formatVirtualTaka, numberFormat, reportLabel } from '../reports/report-format';
+import FinancialOverview from '../reports/FinancialOverview';
 
 const nextStep = {
   draft: { status: 'Draft', to: '/business/documents', label: 'Continue verification' },
@@ -194,6 +195,7 @@ function OwnerDashboard({ workspace, range }: { workspace: Workspace; range: { f
 
   return <>
     <StatStrip label="Business figures" stats={stats} />
+    <FinancialOverview role="business_owner" />
 
     <div className="dashboard-grid">
       <DashboardPanel id="owner-volume" title={`Funds raised, last ${RECENT_DAYS} days`} span={2} link={{ to: '/business/analytics', label: 'Analytics' }}>

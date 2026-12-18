@@ -2,11 +2,13 @@ import { apiRequest } from './client';
 
 export type WalletTransaction = {
   _id: string;
-  type: 'starter_credit' | 'investment_debit';
+  type: 'starter_credit' | 'investment_debit' | 'transfer_debit' | 'transfer_credit' | 'repayment_credit' | 'fixture_income' | 'business_deposit';
   amount: number;
   balanceAfter: number;
   createdAt: string;
   investmentId?: string;
+  transferId?: string;
+  reference?: string;
 };
 
 export type WalletSummary = {
@@ -21,12 +23,12 @@ export type WalletLedger = {
   transactions: WalletTransaction[];
 };
 
-export function getWallet(signal?: AbortSignal) {
-  return apiRequest<WalletSummary>('/wallet/me', { signal });
+export function getWallet(signal?: AbortSignal, business = false) {
+  return apiRequest<WalletSummary>(business ? '/business/wallet/me' : '/wallet/me', { signal });
 }
 
-export function getWalletLedger(page: number, signal?: AbortSignal) {
-  return apiRequest<WalletLedger>(`/wallet/me/ledger?page=${page}`, { signal });
+export function getWalletLedger(page: number, signal?: AbortSignal, business = false) {
+  return apiRequest<WalletLedger>(`${business ? '/business/wallet' : '/wallet'}/me/ledger?page=${page}`, { signal });
 }
 
 export function getTransactions(page: number, type?: WalletTransaction['type'] | '', signal?: AbortSignal) {

@@ -14,6 +14,11 @@ import { CampaignReviewService } from './campaign-review.service';
 import { CampaignReviewDelivery } from './campaign-review-delivery.service';
 import { AdminCampaignsController } from './admin-campaigns.controller';
 import { MarketplaceCampaignsController } from './marketplace-campaigns.controller';
+import { WalletsModule } from '../wallets/wallets.module';
+import { CampaignSettlementService } from './campaign-settlement.service';
+import { RepaymentScheduleService } from '../repayments/repayment-schedule.service';
+import { RepaymentProcessingService } from '../repayments/repayment-processing.service';
+import { RepaymentsController } from '../repayments/repayments.controller';
 
 @Module({
   imports: [
@@ -22,9 +27,10 @@ import { MarketplaceCampaignsController } from './marketplace-campaigns.controll
     BusinessesModule,
     FeatureModelsModule,
     NotificationsModule,
+    WalletsModule,
   ],
-  controllers: [CampaignsController, AdminCampaignsController, MarketplaceCampaignsController],
-  providers: [CampaignsService, CampaignLifecycleService, CampaignLifecycleDelivery, CampaignReviewService, CampaignReviewDelivery, AuditWriter],
-  exports: [CampaignLifecycleService, CampaignLifecycleDelivery],
+  controllers: [CampaignsController, AdminCampaignsController, MarketplaceCampaignsController, RepaymentsController],
+  providers: [CampaignsService, CampaignLifecycleService, CampaignLifecycleDelivery, CampaignReviewService, CampaignReviewDelivery, CampaignSettlementService, RepaymentScheduleService, RepaymentProcessingService, AuditWriter],
+  exports: [CampaignLifecycleService, CampaignLifecycleDelivery, RepaymentScheduleService],
 })
 export class CampaignsModule {}

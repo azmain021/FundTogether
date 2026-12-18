@@ -3,14 +3,14 @@ import { Types } from 'mongoose';
 import { CampaignStatus } from '../../common/enums';
 import { Campaign } from './campaign.schema';
 
-export type CampaignOutcome = CampaignStatus.Funded | CampaignStatus.Expired | CampaignStatus.Closed;
+export type CampaignOutcome = CampaignStatus.Funded | CampaignStatus.Expired | CampaignStatus.Cancelled | CampaignStatus.Closed;
 
 @Schema({ collection: 'campaign_lifecycle_notifications', timestamps: true, versionKey: false })
 export class CampaignLifecycleNotification {
   @Prop({ type: Types.ObjectId, ref: Campaign.name, required: true })
   campaignId: Types.ObjectId;
 
-  @Prop({ type: String, enum: [CampaignStatus.Funded, CampaignStatus.Expired, CampaignStatus.Closed], required: true })
+  @Prop({ type: String, enum: [CampaignStatus.Funded, CampaignStatus.Expired, CampaignStatus.Cancelled, CampaignStatus.Closed], required: true })
   status: CampaignOutcome;
 }
 

@@ -9,7 +9,7 @@
 
 > The [Feature Plan](./FundTogether%20Feature%20Plan.md#3-shared-infrastructure-phase-0--not-counted) defines the current Phase 0 scope. It requires email/password accounts with password reset and the full database build. Email verification is deferred. The Google sign-in references and Phase 0 roadmap below reflect the earlier design.
 
-> **Safety and scope boundary:** Every balance, purchase, funding target, transaction and performance statistic on FundTogether is **simulated**. There is no real-money transfer, banking connection, payment gateway, legal investment issuance, settlement, guaranteed return or entitlement to business profits. UI text, API responses and demonstrations must not suggest otherwise.
+> **Safety and scope boundary:** Every balance, purchase, funding target, transaction and performance statistic on FundTogether is **simulated**. There is no real-money transfer, banking connection, payment gateway, legal investment issuance, guaranteed return or entitlement to business profits. Virtual escrow settlement and scheduled debt-based repayments are simulated. UI text, API responses and demonstrations must not suggest otherwise.
 
 ## 1. Executive summary
 
@@ -1130,5 +1130,17 @@ For milestone testing before auth integration, document that owner checks are pe
 10. **Verify demonstration evidence:** API response + MongoDB persistence + refreshed UI + negative security case, not screenshots of static prototype alone.
 
 ## Conclusion
+
+### Final pseudo-banking specification (F21–F25)
+
+The new campaign model represents simulated debt-based funding. Investors buy virtual units whose purchase costs form their agreed principal. Each campaign records annual simple return in integer basis points, separate fundraising and investment durations, installment frequency and full principal repayment at maturity. Repayment terms are immutable after investment. Original preexisting campaigns retain legacy behavior.
+
+Purchases reserve units and transfer virtual investor funds into campaign escrow atomically. Successful funding settles the escrow to the business and activates every investor's immutable dated repayment schedule. Failed or administrator-cancelled unsettled campaigns refund the original purchase amounts through the internal bank. Each business account begins at zero. Investor starter credits are issued once; business owners may request simulated external deposits which only an administrator can approve. All approvals, settlements, refunds and payments have traceable virtual ledger entries.
+
+The scheduler processes the oldest unpaid installment per settled campaign. It first reserves the full installment amount if sufficient business balance exists. Small installments fit within one transaction; large installments distribute the fully backed amount in bounded, recoverable batches. Actual credits are visible as posted, and installment completion requires full reconciliation. Insufficient funds create an overdue obligation, persistent notification and automatic retry. Administrators can record a documented default without erasing the debt. Final principal repayment completes the investment; a successfully funded campaign can close only after every obligation is paid.
+
+Role-scoped dashboards and reports distinguish historic purchases, original refunds, expected returns, actual returns, recovered principal and simulated business income. They do not promise repayment. Production data migration requires separate authorization and verification. All development tests and fixtures use an isolated local MongoDB replica set.
+
+The final API, local setup, demonstration and security test procedures are documented in [Financial Demonstration Guide](./Financial%20Demonstration%20Guide.md). The [Developer Viva Guide](./Financial%20Developer%20Viva%20Guide.md) explains the financial transaction paths.
 
 FundTogether is an **educational virtual fractional business funding simulation**, built around three roles and a review-controlled campaign lifecycle. Its proposed architecture is a React view layer calling NestJS REST controllers and services, which persist data via Mongoose models into MongoDB. The **first deliverable** is real Business Profile & Classification CRUD and Campaign Creation CRUD; the **full vision** adds shared Google authentication, secure business verification, campaign approval, a published marketplace, virtual wallets/investments, portfolio records and end-state reporting. The architectural and product decisions marked **OD** must remain explicit until the team or faculty resolves them.

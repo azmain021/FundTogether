@@ -1,8 +1,11 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
-import { BusinessSector, CampaignStatus } from '../../common/enums';
+import { BusinessSector, CampaignFinancialModel, CampaignSettlementStatus, CampaignStatus } from '../../common/enums';
 import { Business } from '../../businesses/schemas/business.schema';
 import { User } from '../../users/schemas/user.schema';
+import type { RepaymentAgreement } from '../../repayments/repayment-calculator';
+import { RepaymentAgreementSchema } from '../../repayments/schemas/repayment-agreement.schema';
+import { CampaignRepaymentSchedule, CampaignRepaymentScheduleSchema } from '../../repayments/schemas/repayment-schedule.schema';
 
 @Schema({ _id: false })
 class CampaignBusinessSnapshot {
@@ -81,6 +84,48 @@ export class Campaign {
   @Prop({ type: String, enum: Object.values(CampaignStatus), default: CampaignStatus.Draft })
   status: CampaignStatus;
 
+  @Prop({ type: String, enum: Object.values(CampaignFinancialModel), default: CampaignFinancialModel.Legacy, immutable: true })
+  financialModel: CampaignFinancialModel;
+
+  @Prop({ type: RepaymentAgreementSchema })
+  repaymentAgreement?: RepaymentAgreement;
+
+  @Prop()
+  repaymentAgreementApprovedAt?: Date;
+
+  @Prop({ type: CampaignRepaymentScheduleSchema })
+  repaymentSchedule?: CampaignRepaymentSchedule;
+
+  @Prop({ min: 0, validate: Number.isSafeInteger })
+  repaymentPaidInstallments?: number;
+
+  @Prop({ type: Date })
+  nextRepaymentAt?: Date;
+
+  @Prop({ type: Date })
+  repaymentsCompletedAt?: Date;
+
+  @Prop({ type: String, enum: Object.values(CampaignSettlementStatus) })
+  settlementStatus?: CampaignSettlementStatus;
+
+  @Prop({ min: 0, validate: Number.isSafeInteger })
+  settledAmount?: number;
+
+  @Prop({ type: Types.ObjectId, ref: 'WalletTransfer' })
+  settlementTransferId?: Types.ObjectId;
+
+  @Prop()
+  settledAt?: Date;
+
+  @Prop({ min: 0, validate: Number.isSafeInteger })
+  refundedAmount?: number;
+
+  @Prop()
+  refundCompletedAt?: Date;
+
+  @Prop({ trim: true, maxlength: 1000 })
+  cancellationReason?: string;
+
   @Prop({ default: 1, min: 1, validate: Number.isSafeInteger })
   version: number;
 
@@ -99,4 +144,6 @@ CampaignSchema.index({ status: 1, createdAt: -1 });
 CampaignSchema.index({ status: 1, submittedAt: 1, _id: 1 });
 CampaignSchema.index({ ownerId: 1, status: 1, createdAt: -1 });
 CampaignSchema.index({ status: 1, endsAt: 1 });
+CampaignSchema.index({ settlementStatus: 1, updatedAt: 1 });
+CampaignSchema.index({ status: 1, nextRepaymentAt: 1 });
 CampaignSchema.index({ title: 'text', description: 'text', 'businessSnapshot.name': 'text' });

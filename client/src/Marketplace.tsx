@@ -16,6 +16,7 @@ import CampaignDeadline from "./campaigns/CampaignDeadline";
 import { campaignStatusLabels, fundingPercent, useSecondsUntil } from "./campaigns/campaign-display";
 import WatchlistButton from "./watchlists/WatchlistButton";
 import { useWatchlist } from "./watchlists/use-watchlist";
+import { returnRateLabel } from "./campaigns/repayment-display";
 
 const sectors: Array<{ value: BusinessSector; label: string }> = [
   { value: "grocery_retail", label: "Grocery / Retail" },
@@ -119,6 +120,7 @@ function CampaignCard({
       <div className="market-record-identity">
         <h2><Link to={campaignUrl} className="home-campaign-name">{campaign.title}</Link></h2>
         <p>{[showBusiness && business.name, formatSector(business?.sector), location].filter(Boolean).join(' · ')}</p>
+        {campaign.repaymentAgreement && <p className="mt-1 text-sm text-muted">{returnRateLabel(campaign.repaymentAgreement.annualReturnRateBps)} agreed annual rate · {campaign.repaymentAgreement.investmentDurationMonths} months</p>}
       </div>
       <div className="min-w-0">
         <p className="home-progress-label text-sm"><strong>{progress}% funded</strong>

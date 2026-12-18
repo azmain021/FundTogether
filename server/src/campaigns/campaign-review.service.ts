@@ -6,7 +6,8 @@ import { Connection, Model, Types } from 'mongoose';
 import { AuditWriter } from '../audit/audit-writer.service';
 import type { CurrentAccount } from '../auth/current-user.decorator';
 import { BusinessesService } from '../businesses/businesses.service';
-import { AuditAction, CampaignStatus, ReviewDecision, UserRole } from '../common/enums';
+import { AuditAction, CampaignFinancialModel, CampaignSettlementStatus, CampaignStatus, ReviewDecision, UserRole } from '../common/enums';
+import { agreementSnapshot, validRepaymentAgreement } from '../repayments/repayment-calculator';
 import { CampaignReviewDelivery } from './campaign-review-delivery.service';
 import { compareRevisions, revisionFields, submittedFields } from './campaign-revision-fields';
 import { CampaignsService } from './campaigns.service';
@@ -118,7 +119,7 @@ export class CampaignReviewService {
     const filter = all ? { status: { $ne: CampaignStatus.Draft } } : campaignStatusFilter(status, now);
     const order = all ? -1 : 1;
     const campaigns = await this.campaigns.find({ ...filter, deletedAt: null })
-      .select('title businessId version submittedAt fundingTarget unitPrice totalUnits remainingUnits status endsAt')
+      .select('title businessId version submittedAt fundingTarget unitPrice totalUnits remainingUnits status endsAt financialModel settlementStatus settledAmount refundedAmount repaymentAgreement')
       .populate<{ businessId: { officialName: string } | null }>('businessId', 'officialName')
       .sort({ submittedAt: order, _id: order }).lean().exec();
     return campaigns.map(campaign => ({ ...campaign, status: all ? campaignStatusAt(campaign, now) : status }));
@@ -174,12 +175,20 @@ export class CampaignReviewService {
 
       let changes: Partial<Campaign> = { status: CampaignStatus.Rejected };
       if (approved) {
+        if (campaign.financialModel === CampaignFinancialModel.Repayment) {
+          const input = await this.validateDraft(campaign);
+          if (compareRevisions(revision.snapshot, input).length) throw reviewConflict();
+        }
         const business = await this.businesses.lockApprovedForCampaign(campaign.businessId, campaign.ownerId, session);
         const startsAt = new Date();
         const endsAt = new Date(startsAt.getTime() + campaign.durationDays * 86_400_000);
         changes = { status: CampaignStatus.Active, startsAt, endsAt, businessSnapshot: {
           name: business.officialName, sector: business.sector, division: business.division, district: business.district,
         } };
+        if (campaign.financialModel === CampaignFinancialModel.Repayment) {
+          changes.repaymentAgreementApprovedAt = startsAt;
+          changes.settlementStatus = CampaignSettlementStatus.Escrow;
+        }
       }
       const updated = await this.campaigns.findOneAndUpdate(
         { _id: id, deletedAt: null, status: CampaignStatus.PendingReview, version: dto.version },
@@ -203,15 +212,19 @@ export class CampaignReviewService {
   }
 
   private async validateDraft(campaign: CampaignDocument) {
+    const repayment = campaign.financialModel === CampaignFinancialModel.Repayment;
+    if (repayment && !validRepaymentAgreement(campaign.repaymentAgreement)) throw new BadRequestException('A valid repayment agreement is required');
     const fields = {
       businessId: campaign.businessId.toString(),
       title: campaign.title, description: campaign.description, purpose: campaign.purpose, useOfFunds: campaign.useOfFunds,
       fundingTarget: campaign.fundingTarget, unitPrice: campaign.unitPrice, durationDays: campaign.durationDays,
+      ...(repayment && campaign.repaymentAgreement ? { repaymentAgreement: agreementSnapshot(campaign.repaymentAgreement) } : {}),
     };
     const input = plainToInstance(CreateCampaignDto, fields);
     const errors = await validate(input);
     if (errors.length) throw new BadRequestException(errors.flatMap(error => Object.values(error.constraints ?? {})));
     const units = CampaignsService.calculateTotalUnits(input.fundingTarget, input.unitPrice);
+    if (input.repaymentAgreement) CampaignsService.repaymentPreview(input.fundingTarget, input.repaymentAgreement);
     if (campaign.totalUnits !== units || campaign.remainingUnits !== units) {
       throw new BadRequestException('Save the draft funding amounts again before submitting');
     }

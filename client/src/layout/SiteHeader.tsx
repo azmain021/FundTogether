@@ -8,7 +8,7 @@ import NotificationBell from '../notifications/NotificationBell';
 const destinations = {
   business_owner: [
     ['/business', 'Overview'], ['/business/profile', 'Profile'], ['/business/review-status', 'Application'],
-    ['/business/campaigns', 'Campaigns'], ['/business/analytics', 'Analytics'],
+    ['/business/campaigns', 'Campaigns'], ['/business/analytics', 'Analytics'], ['/business/wallet', 'Wallet'],
   ],
   investor: [
     ['/investor', 'Overview'], ['/investor/portfolio', 'Portfolio'], ['/investor/history', 'History'],

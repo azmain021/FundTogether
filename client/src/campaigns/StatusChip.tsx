@@ -3,7 +3,7 @@ import { campaignStatusLabels } from './campaign-display';
 
 const tones: Record<CampaignStatus, 'positive' | 'attention' | 'waiting' | 'neutral'> = {
   draft: 'neutral', pending_review: 'waiting', rejected: 'attention', approved: 'positive',
-  active: 'positive', funded: 'positive', expired: 'neutral', closed: 'neutral',
+  active: 'positive', funded: 'positive', expired: 'neutral', cancelled: 'attention', closed: 'neutral',
 };
 
 /** Campaign status as a labelled chip; the tone supports the label and never replaces it. */

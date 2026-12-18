@@ -8,6 +8,9 @@ import OnboardingLayout from '../onboarding/OnboardingLayout';
 import { campaignErrorMessage, campaignStatusLabels, isApprovedEditWindow, isDraftEditable, useSecondsUntil } from './campaign-display';
 import CampaignLifecyclePanel from './CampaignLifecyclePanel';
 import CampaignRevisionHistory from './CampaignRevisionHistory';
+import { RepaymentScheduleTable } from './RepaymentTerms';
+import { equalTerms, frequencyLabels, useRepaymentPreview, validTerms } from './repayment-display';
+import type { RepaymentAgreement } from '../api/repayments';
 
 const listPath = '/business/campaigns';
 const inputClass = 'mt-2 w-full rounded-xl border border-divider bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-focus/20 read-only:bg-canvas';
@@ -21,11 +24,13 @@ const textFields = [
 const numericFields = [
   { name: 'fundingTarget', label: 'Funding target (৳)', min: 1, max: Number.MAX_SAFE_INTEGER },
   { name: 'unitPrice', label: 'Price per unit (৳)', min: 1, max: Number.MAX_SAFE_INTEGER },
-  { name: 'durationDays', label: 'Duration (days)', min: 7, max: 90 },
+  { name: 'durationDays', label: 'Fundraising duration (days)', min: 7, max: 90 },
 ] as const;
 
 type DraftFields = Omit<CampaignInput, 'businessId'>;
-type DraftForm = Record<keyof DraftFields, string>;
+type DraftForm = Record<keyof Omit<DraftFields, 'repaymentAgreement'>, string> & {
+  annualReturnRate: string; investmentDurationMonths: string; repaymentFrequencyMonths: string;
+};
 
 function draftValues(campaign: Campaign | null): DraftForm {
   return {
@@ -36,6 +41,9 @@ function draftValues(campaign: Campaign | null): DraftForm {
     fundingTarget: campaign ? String(campaign.fundingTarget) : '',
     unitPrice: campaign ? String(campaign.unitPrice) : '',
     durationDays: campaign ? String(campaign.durationDays) : '30',
+    annualReturnRate: campaign ? (campaign.repaymentAgreement ? String(campaign.repaymentAgreement.annualReturnRateBps / 100) : '') : '12',
+    investmentDurationMonths: campaign ? String(campaign.repaymentAgreement?.investmentDurationMonths ?? '') : '12',
+    repaymentFrequencyMonths: campaign ? String(campaign.repaymentAgreement?.repaymentFrequencyMonths ?? '') : '3',
   };
 }
 
@@ -57,14 +65,22 @@ function CampaignForm({ business, initialCampaign }: { business: Business | null
     (!campaign || ((canArchive || canEditPublished) && campaign.businessId === business._id));
   const canSubmit = canEdit && campaign?.status === 'draft';
   const savedFields = draftValues(campaign);
-  const hasChanges = (Object.keys(values) as (keyof DraftFields)[]).some(key => values[key] !== savedFields[key]);
+  const hasChanges = (Object.keys(values) as (keyof DraftForm)[]).some(key => values[key] !== savedFields[key]);
   const target = Number(values.fundingTarget);
   const price = Number(values.unitPrice);
   const validAmounts = Number.isSafeInteger(target) && Number.isSafeInteger(price) && target > 0 && price > 0;
   const units = validAmounts ? target / price : NaN;
   const validUnits = Number.isInteger(units) && units >= 1 && units <= 100_000;
+  const repayment = !campaign || campaign.financialModel === 'repayment';
+  const editableTerms = repayment && canEdit && !canEditPublished;
+  const agreement: RepaymentAgreement | undefined = repayment ? {
+    annualReturnRateBps: /^\d{1,2}(?:\.\d{1,2})?$/.test(values.annualReturnRate) ? Math.round(Number(values.annualReturnRate) * 100) : NaN,
+    investmentDurationMonths: Number(values.investmentDurationMonths),
+    repaymentFrequencyMonths: Number(values.repaymentFrequencyMonths), principalRepaymentType: 'at_maturity',
+  } : undefined;
+  const repaymentPreview = useRepaymentPreview(campaign?.repaymentSchedule ? undefined : agreement, validUnits ? target : undefined);
 
-  function setField(name: keyof DraftFields, value: string) {
+  function setField(name: keyof DraftForm, value: string) {
     setValues(previous => ({ ...previous, [name]: value }));
     setError('');
     setSuccess('');
@@ -84,6 +100,13 @@ function CampaignForm({ business, initialCampaign }: { business: Business | null
       setError('Enter a whole-taka target and price that produce between 1 and 100,000 whole units.');
       return;
     }
+    if (editableTerms) {
+      if (!validTerms(agreement)) {
+        setError('Enter a rate from 0% to 30% with up to two decimal places, a 3–36 month investment duration, and a frequency that divides the duration exactly.');
+        return;
+      }
+      fields.repaymentAgreement = agreement;
+    }
     const invalidText = textFields.find(field => fields[field.name].length < field.min);
     if (invalidText) {
       setError(`${invalidText.label} must contain at least ${invalidText.min} characters.`);
@@ -93,7 +116,7 @@ function CampaignForm({ business, initialCampaign }: { business: Business | null
     try {
       if (campaign) {
         const changes = Object.fromEntries(Object.entries(fields).filter(([key, value]) =>
-          campaign[key as keyof DraftFields] !== value,
+          key === 'repaymentAgreement' ? !equalTerms(campaign.repaymentAgreement, fields.repaymentAgreement) : campaign[key as keyof DraftFields] !== value,
         )) as Partial<DraftFields>;
         if (Object.keys(changes).length === 0) {
           setSuccess('No changes to save.');
@@ -182,7 +205,7 @@ function CampaignForm({ business, initialCampaign }: { business: Business | null
           </>}
       </p>}
       {(canEdit || campaign) && <form onSubmit={save} className="mt-6" aria-busy={busy}>
-        <fieldset disabled={busy} className="grid gap-5">
+        <fieldset disabled={busy} className="grid min-w-0 grid-cols-1 gap-5">
           {textFields.map(field => <label key={field.name} className="block text-sm font-semibold">
             {field.label}
             {field.name === 'title'
@@ -200,6 +223,22 @@ function CampaignForm({ business, initialCampaign }: { business: Business | null
             {' · '}
             {!canEdit && campaign ? unitsFormatter.format(campaign.totalUnits) : validUnits ? unitsFormatter.format(units) : 'Enter a target and price that divide into 1–100,000 whole units.'}
           </div>
+          {repayment && <section className="min-w-0 border-t border-divider pt-5">
+            <h2 className="text-lg font-bold">Investment repayment agreement</h2>
+            <p className="mt-1 text-sm text-muted">The investment duration starts when funding is settled. Financial terms lock at approval.</p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-3">
+              <label className="block text-sm font-semibold">Annual simple return (%)<input className={inputClass} type="number" min={0} max={30} step={0.01} required={editableTerms} readOnly={!editableTerms} value={values.annualReturnRate} onChange={event => setField('annualReturnRate', event.target.value)} /></label>
+              <label className="block text-sm font-semibold">Investment duration (months)<input className={inputClass} type="number" min={3} max={36} step={1} required={editableTerms} readOnly={!editableTerms} value={values.investmentDurationMonths} onChange={event => setField('investmentDurationMonths', event.target.value)} /></label>
+              <label className="block text-sm font-semibold">Repayment frequency<select className={`${inputClass} capital-select`} required={editableTerms} disabled={!editableTerms} value={values.repaymentFrequencyMonths} onChange={event => setField('repaymentFrequencyMonths', event.target.value)}><option value="">Select frequency</option>{[1, 3, 6, 12].map(frequency => <option key={frequency} value={frequency}>{frequencyLabels[frequency]}</option>)}</select></label>
+            </div>
+            <p className="mt-3 text-sm text-muted">Full principal is due in the final installment. Returns use simple, non-compounding calculations.</p>
+            {editableTerms && !validTerms(agreement) && <p role="status" className="mt-2 text-sm text-error-text">Choose valid terms so the duration is exactly divisible by the repayment frequency.</p>}
+            {campaign?.repaymentSchedule ? <RepaymentScheduleTable preview={campaign.repaymentSchedule} actualDates /> : <>
+              {repaymentPreview.loading && <p role="status" className="mt-3 text-sm text-muted">Calculating repayment preview…</p>}
+              {repaymentPreview.error && <p role="alert" className="mt-3 text-sm text-error-text">{repaymentPreview.error}</p>}
+              {repaymentPreview.preview && <RepaymentScheduleTable preview={repaymentPreview.preview} title="Expected full-target repayment preview" campaignEstimate />}
+            </>}
+          </section>}
         </fieldset>
         {error && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}</p>}
         {success && <p role="status" className="mt-5 rounded-xl bg-capital-quiet p-4 text-sm text-primary">{success}</p>}
@@ -223,7 +262,7 @@ function CampaignForm({ business, initialCampaign }: { business: Business | null
           </div>
         </div>}
       </form>}
-      {campaign && (status === 'active' || status === 'funded' || status === 'expired' || status === 'closed') &&
+      {campaign && (status === 'active' || status === 'funded' || status === 'expired' || status === 'cancelled' || status === 'closed') &&
         <CampaignLifecyclePanel campaign={campaign} onClosed={closed => setCampaign({ ...closed, latestReview: campaign.latestReview })} />}
       {campaign && <CampaignRevisionHistory campaign={campaign} />}
     </div>
@@ -256,7 +295,7 @@ export default function CampaignDraftPage() {
 
   const result = state?.requestKey === requestKey ? state : undefined;
   return (
-    <OnboardingLayout title={id ? 'Campaign details' : 'Create campaign'} back={{ to: listPath, label: 'My campaigns' }} description="Set the funding target and unit price for your virtual campaign.">
+    <OnboardingLayout title={id ? 'Campaign details' : 'Create campaign'} back={{ to: listPath, label: 'My campaigns' }} description={id ? 'Review the funding terms and campaign status.' : 'Set the fundraising target, unit price and repayment terms for your virtual campaign.'}>
       {!result && <p role="status" className="rounded-xl border border-divider bg-white p-6 text-sm">Loading campaign…</p>}
       {result?.error && <div role="alert" className="rounded-xl border border-red-200 bg-white p-6 text-sm text-red-800">
         <p>{result.error}</p>

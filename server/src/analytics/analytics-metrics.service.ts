@@ -73,14 +73,14 @@ export class AnalyticsMetricsService {
         businessId,
         deletedAt: null,
         ...(campaignId ? { _id: campaignId } : {}),
-      }).select('title status totalUnits remainingUnits fundingTarget unitPrice startsAt endsAt')
+      }).select('title status financialModel totalUnits remainingUnits fundingTarget unitPrice startsAt endsAt')
         .sort({ _id: 1 }).session(session).lean().exec();
       if (campaignId && !campaigns.length) throw new NotFoundException('Campaign not found in this business');
 
       const ids = campaigns.map(campaign => campaign._id);
       const match = {
         campaignId: { $in: ids },
-        status: InvestmentStatus.Confirmed,
+        status: { $in: [InvestmentStatus.Confirmed, InvestmentStatus.Refunded, InvestmentStatus.FullyRepaid] },
         createdAt: { $gte: period.start, $lt: period.until },
       };
       const activity = await this.activity(match, session);
@@ -93,7 +93,7 @@ export class AnalyticsMetricsService {
           let: { investor: '$investorId', campaign: '$campaignId', saved: '$createdAt' },
           pipeline: [
             { $match: {
-              status: InvestmentStatus.Confirmed,
+              status: { $in: [InvestmentStatus.Confirmed, InvestmentStatus.Refunded, InvestmentStatus.FullyRepaid] },
               createdAt: match.createdAt,
               $expr: { $and: [
                 { $eq: ['$investorId', '$$investor'] },
@@ -118,7 +118,7 @@ export class AnalyticsMetricsService {
           entityType: 'campaign',
           entityId: { $in: ids },
           action: AuditAction.CampaignStatusChanged,
-          'changes.status.after': { $in: [CampaignStatus.Funded, CampaignStatus.Closed] },
+          'changes.status.after': { $in: [CampaignStatus.Funded, CampaignStatus.Cancelled, CampaignStatus.Closed] },
           createdAt: { $lte: now },
         } },
         { $group: { _id: '$entityId', endedAt: { $min: '$createdAt' } } },

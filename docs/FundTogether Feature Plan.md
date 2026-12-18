@@ -3,11 +3,11 @@
 **Course:** CSE470 · **Team:** four members · **Version:** 1.0 — 17 November 2026
 **Companion to:** [FundTogether Project Specification.md](./FundTogether%20Project%20Specification.md)
 
-> **Status:** This is the agreed **delivery plan**, not a progress report. As of 17 November 2026, the MVC structure is in place: Mongoose models for users, businesses and campaigns; working CRUD APIs for business profiles (most of F1) and campaign drafts (most of F6); and the business profile page connected to the API. Authentication, and therefore ownership checks, is not built yet, so **F1 and F6 are not complete**. The other React screens are still prototypes without API integration, and the remaining 18 features have not been started.
+> **Member 1 update (17 December 2026).** Business onboarding and verification (F1–F5) are implemented on `main`. Member 1 also implemented a post-approval profile change workflow and contributed shared navigation fixes. The original F1–F20 table records the team’s agreed feature allocation.
 
 > **Decisions:** The policy choices this plan depends on are recorded in Section 8.1. Feature sections apply them directly. Only the items in Section 8.2 are still open.
 
-> **Simulation boundary:** Every balance, unit, purchase and report in FundTogether is **virtual**. No real money, payment gateway, securities or returns are involved. UI text, API responses and AI output must never suggest otherwise.
+> **Simulation boundary:** Every balance, unit, purchase and report in FundTogether is **virtual**. No real money, external payment gateway or real securities are involved. Repayment-model returns and principal are simulated virtual obligations. UI text, API responses and AI output must never suggest otherwise.
 
 ---
 
@@ -25,7 +25,7 @@ Here is how we decide what counts as a feature:
 
 ---
 
-## 2. The 20 features at a glance
+## 2. The original 20 features at a glance
 
 | # | Feature | Member | Phase | Main collections |
 |---|---|---|---|---|
@@ -49,12 +49,25 @@ Here is how we decide what counts as a feature:
 | F18 | Persistent Notifications | 4 | 2 | `notifications` |
 | F19 | Administrative Audit Trail | 4 | 1 | `audit_events` |
 | F20 | Platform Administration Reports | 4 | 4 | all (aggregate) |
+| F21 | Campaign escrow, settlement and refunds | — | Pseudo-banking 3 | campaigns, investments, wallets, transfers, transactions |
+| F22 | Investment repayment agreements | — | Pseudo-banking 4 | campaigns, investments, repayment_schedules |
+| F23 | Pseudo-banking infrastructure | — | Pseudo-banking 2 | wallets, transfers, transactions |
+| F24 | Scheduled investment repayments | — | Pseudo-banking 5 | repayment_payments, repayment_credits, wallets, transfers |
+| F25 | Admin-approved simulated deposits | — | Pseudo-banking 7 | business_deposits, wallets, transactions |
+
+### Final financial feature integration
+
+F14 displays active holdings, settled principal, expected returns, actual returns, recovered principal, overdue installments and completed investments. F15 preserves original purchase receipts while showing actual refunds and repayment credits. F16 distinguishes investor, business, campaign escrow and repayment reserve accounts, with individually referenced ledger entries and reconciliation. F17 purchases repayment-model units atomically into escrow, settles successful campaigns and returns the original principal for unsuccessful ones. F18 provides durable deposit decision and repayment notifications. F19 records financial transitions, administrative decisions and installment identifiers. F20 reports historical purchase volume, settled funding, refunded principal, recovered principal, actual returns and simulated deposits independently and applies date filters to the actual event timestamps.
+
+F21–F25 are the agreed debt-based model. Legacy campaigns retain their historical behavior. New repayment-model campaigns require locked whole-taka agreements. Admin-approved deposits provide the only normal business income source outside campaign settlement; investor top-ups are excluded. Refer to the [implementation plan](./Pseudo-Banking%20Implementation%20Plan.md) and [demonstration guide](./Financial%20Demonstration%20Guide.md) for current implementation and tests.
+
+Member 1’s [post-approval profile change review](#additional-member-1-feature--post-approval-profile-change-review) is implemented and available for demonstration. Its inclusion in the assessed feature count is subject to faculty confirmation.
 
 **Load per member and phase** (each member owns one or two features per phase):
 
 | Member | Phase 0 (shared) | Phase 1 | Phase 2 | Phase 3 | Phase 4 |
 |---|---|---|---|---|---|
-| **1 — Business onboarding & verification** | Email/password auth, password reset, and sessions | F1 | F2, F3 | F4, F5 | Integration & demo data |
+| **1 — Business onboarding & verification** | Email/password auth, password reset, and sessions | F1 | F2, F3 | F4, F5 | Integration, demo data, post-approval profile changes, and shared navigation fixes |
 | **2 — Campaign management** | Roles, onboarding, guards | F6 | F7 | F8, F9 | F10 |
 | **3 — Investor discovery & records** | React shell, routing, API client | F11 | F12, F13 | F14 | F15 |
 | **4 — Transactions & oversight** | Seed script, storage helper, error envelope | F16, F19 | F18 | F17 | F20 |
@@ -96,7 +109,7 @@ Phase 0 delivers shared infrastructure and the complete MongoDB schema for all 2
 | `users` | Shared | `email`, `passwordHash`, `displayName`, `phone`, `role`, `isActive`, `credentialVersion` | unique normalized `email` |
 | `sessions` | Shared | `userId`, `tokenHash`, `expiresAt`, `credentialVersion` | unique `tokenHash`, `userId`, TTL `expiresAt` |
 | `password_resets` | Shared | `userId`, `tokenHash`, `kind`, `expiresAt?` (legacy email records only) | unique `tokenHash`, unique `userId`, TTL `expiresAt` for legacy cleanup |
-| `businesses` | F1, F5 | profile fields, `ownerId`, `verificationStatus`, `verifiedAt`, `deletedAt?` | `ownerId`, `verificationStatus` |
+| `businesses` | F1, F5, post-approval profile changes | profile fields, `ownerId`, `verificationStatus`, `verifiedAt`, `deletedAt?`, latest `profileChange?` | `ownerId`, `verificationStatus` |
 | `documents` | F2, F4 | `businessId`, `ownerId`, `type`, `storageKey`, `originalName`, `mimeType`, `sizeBytes`, `status`, `replacesDocumentId?` | `(businessId, type, createdAt)` |
 | `business_applications` | F3, F5 | `businessId`, `ownerId`, `round`, `status`, `checklist`, `submittedAt`, `decision?`, `decisionReason?`, `decidedBy?`, `decidedAt?` | `(status, submittedAt)`, `businessId` |
 | `document_reviews` | F4 | `documentId`, `applicationId`, `reviewerId`, `decision`, `note` | `documentId`, `applicationId` |
@@ -122,7 +135,7 @@ application.status           submitted → under_review → changes_requested | 
 document.status              uploaded → accepted | replacement_requested | rejected ; replaced → superseded
 campaign.status              draft → pending_review → approved → active → funded | expired → closed
                              pending_review → rejected → draft (edit) → pending_review (F8)
-transaction.type             starter_credit | investment_debit   (no refunds or top-ups, see D-06 / D-08)
+transaction.type             starter_credit | investment_debit | transfer_debit | transfer_credit | repayment_credit | business_deposit | fixture_income
 investment.status            confirmed
 analyticsReport.status       generated | failed
 ```
@@ -135,13 +148,15 @@ Each feature lists what it does, its data, its API, the backend logic, the front
 
 ### Member 1 — Business onboarding and verification
 
+Member 1 (Azmain) delivered the business-owner onboarding and administrator verification workflows in F1–F5. The main changes are recorded in the [onboarding implementation](https://github.com/azmain021/FundTogether/commit/31865f0) and the [profile review and navigation update](https://github.com/azmain021/FundTogether/commit/df112e5).
+
 #### F1 — Business Profile and Classification
 **Phase 1 · Depends on:** shared auth · **Unblocks:** F2, F3, F6, F12
 
 Business owners create, view and update their business profile and classification.
 
 - **Data (`businesses`):** `officialName`, `businessType` (legal form: `sole_proprietorship | partnership | private_limited | cooperative | other`), `sector` (grocery/retail, food, bakery, fashion, agriculture, manufacturing, renewable energy, transport/delivery, other), `size` (`micro | small | medium | large`), `establishedYear`, `operatingHistory` (text), `employeeCount`, `division`, `district`, `address`, `description`, `website?`, `businessEmail`, `contactPhone`, `ownerId`, `verificationStatus` (default `draft` until F3 submission, D-09).
-- **Required prototype change (D-02):** Business type and sector are **two separate required fields**. `BusinessRegistration.tsx` / `BusinessProfileSetup.tsx` currently merge them into one "category" field. Replace it with a *Business type* select and a *Sector* select, and add an *Operating history* text area.
+- **Classification (D-02).** The profile form has separate required *Business type* and *Sector* selections and an *Operating history* field.
 - **API:**
 
   | Method & path | Role | Purpose |
@@ -153,10 +168,10 @@ Business owners create, view and update their business profile and classificatio
   | `DELETE /businesses/:id` | owner | Soft-delete; only while `draft` and with no campaigns |
 - **Backend logic:**
   - DTOs use `@IsEnum`, `@IsEmail` and length limits. `establishedYear` must be at least 1900 and no later than the current year. `contactPhone` must match the Bangladesh format.
-  - `UpdateBusinessDto = PartialType(OmitType(CreateBusinessDto, [...]))`. It **cannot** touch `ownerId`, `verificationStatus` or the decision fields.
+  - `UpdateBusinessDto` accepts partial updates to profile fields. `ownerId`, `verificationStatus` and decision fields are controlled by the server.
   - One business per owner (D-10). Return `409` on a second create. The schema still uses `ownerId` references, so multiple businesses can be added later without migration.
-  - **Material fields are locked after approval (D-11).** While the business is `pending` or `approved`, `PATCH` on `officialName`, `businessType` or `sector` returns `409 BUSINESS_FIELD_LOCKED`. Contact details, description, website and employee count stay editable.
-- **Frontend:** Wire `BusinessRegistration.tsx` / `BusinessProfileSetup.tsx` to the API. Add a profile view page with an edit mode and show server validation errors inline.
+  - **Profile edit rules (D-11, D-13).** Direct changes to the legal name, business type, sector, division, district, street address or business phone return `409` while the business is `pending` or `approved`. An approved owner can propose a new address or phone number for administrator review. Business email, description, website and employee count can be edited directly.
+- **Frontend.** The owner’s **Profile** shows their account and saved business details. **Edit business details** opens the form and displays server validation errors inline.
 - **Done when:**
   - The profile survives a refresh.
   - A second owner gets `403` on another owner's `PATCH`.
@@ -189,7 +204,7 @@ Business owners upload, list, download and replace verification documents.
   | `POST /businesses/:id/documents` | owner | `multipart/form-data` with `type` and `file` |
   | `GET /businesses/:id/documents` | owner / admin | Metadata list (latest per type + history) |
   | `GET /documents/:id/download` | owner / admin | Authorized file stream |
-  | `DELETE /documents/:id` | owner | Only while the application is not submitted |
+  | `DELETE /documents/:id` | owner | Remove a document while onboarding is editable |
 - **Backend logic:**
   - Use the NestJS `FileInterceptor` (multer, memory storage) and enforce the D-04 limits there.
   - Check the MIME type **and** the file's magic bytes, not just the extension.
@@ -197,8 +212,7 @@ Business owners upload, list, download and replace verification documents.
   - Uploading a type that already exists creates a new document. The old one is marked `superseded`, so history is kept.
   - Downloads set `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`.
   - API responses **never** include filesystem paths.
-- **Frontend:** Wire `BusinessDocumentSubmission.tsx`. Show one upload slot per type, upload progress, current status per document and a replace button.
-- **Required prototype change (D-03):** The prototype has **no bank account evidence slot**. Add it as a required slot, and mark the tax evidence slot as required.
+- **Frontend.** The documents page shows upload slots, progress, current status, replacement controls and earlier versions. Tax evidence and bank account evidence are required. After approval, owners can submit replacement files through the post-approval review workflow.
 - **Done when:**
   - The upload is stored and its metadata appears after a refresh.
   - A `.exe` renamed to `.pdf` is rejected.
@@ -272,11 +286,36 @@ The admin makes the final eligibility decision, and that decision controls wheth
   - In one transaction, update the application (`decision`, `decisionReason`, `decidedBy`, `decidedAt`) and the business (`verificationStatus`, `verifiedAt`), then write an audit event.
   - After the commit, notify the owner.
   - **Campaign gate:** `CampaignsService` calls `BusinessesService.assertApproved(businessId)` on create, submit and publish. This replaces the Phase 1 seed fixture.
-- **Frontend:** Admin approve/reject dialog with a mandatory reason field. The owner dashboard shows the decision and the reason, and unlocks "Create campaign" only when approved.
+- **Frontend.** The admin can approve or reject the application. Rejection requires a reason. The owner sees the decision and any reason on the application status page. Approval unlocks **Create campaign**.
 - **Done when:**
   - Approving with an unreviewed document returns `422`.
   - A rejected business gets `403 BUSINESS_NOT_APPROVED` on `POST /campaigns`, even through Postman.
   - The decision appears in the F19 audit trail.
+
+#### Additional Member 1 feature — Post-approval profile change review
+
+An already-approved business can update verified information through a separate administrator decision. This gives the owner a way to keep an existing profile and its verification documents accurate after onboarding.
+
+- **Owner flow.** Enter a new division, district, street address or phone number in **Profile → Edit business details**, then save. Use **Replace a document** under **Verification details** to propose a new file for a current document. Regular editable fields can be saved in the same profile submission.
+- **Pending display.** The profile shows the approved value followed by the proposed value, for example `01712345678 (01812345678 · awaiting review)`. Address and document changes are displayed alongside their current values in the same way.
+- **Admin flow.** **Profile change requests** shows current and proposed values and provides downloads of both files for a document replacement. **Approve changes** applies the proposal. **Reject request** requires a reason that the owner can see. A rejection leaves the current profile and documents in use.
+- **Persistence and authorization.** MongoDB stores the latest request and its decision on the business record. Each business can have one pending request at a time. Only that business’s owner can submit it, and only an administrator can decide it. Approval applies contact changes and any document replacement in one transaction. The replaced document remains in history.
+
+| Method and path | Role | Purpose |
+|---|---|---|
+| `GET /businesses/:id/profile-change` | Business owner | View the latest request and decision |
+| `POST /businesses/:id/profile-change` | Business owner | Propose contact changes or upload a replacement document |
+| `GET /admin/profile-changes` | Administrator | List pending requests |
+| `GET /admin/profile-changes/:id/:changeId/document` | Administrator | Download a proposed replacement |
+| `PATCH /admin/profile-changes/:id/:changeId` | Administrator | Approve or reject the request |
+
+**Demo checks.** Submit a new phone number and refresh to show the pending value beside the approved number. Use an administrator account to approve it, then refresh the owner’s profile to show the updated number. Submit a new address and reject it with a reason to show the original address and the decision. The implementation is on `main`. The frontend and backend builds, backend test suite, and mocked request and decision checks passed. A live approval run on an isolated MongoDB database is still pending.
+
+#### Member 1 contributions to shared flows
+
+- Added **Explore** and **Back to Marketplace** on published campaign pages and removed business funding and signup prompts from the signed-in investor homepage.
+- Added Back links to the administrator dashboard and review pages and removed the **Security** button from the shared account menu for all roles.
+- Integrated registration and sessions into business onboarding. The original plan assigns authentication, password recovery and sessions to Member 1 as shared infrastructure. The [main auth and database implementation](https://github.com/azmain021/FundTogether/commit/6031f70) is attributed to Orgho in Git.
 
 ### Member 2 — Campaign management
 
@@ -371,7 +410,7 @@ Campaign states are enforced from saved data: active, funded, expired and closed
 - **Backend logic:**
   - All transitions go through one `transition(campaign, to, actor)` function with an allowed-transition map.
   - Every state change is audited and notifies the owner plus investors in the campaign.
-  - **Underfunded campaigns (D-06):** when a campaign expires with units remaining, existing investments are **kept as they are and not refunded**. Investors keep their units and records, and the campaign shows its final funded percentage. No reversal or refund code is written.
+  - **Underfunded campaigns (D-06):** legacy campaigns retain their historical purchase behavior. New repayment-model campaigns refund original virtual investment amounts from escrow on expiry or administrator cancellation. Historical receipts and funding outcomes remain available.
 - **Frontend:** Status badges and countdowns. Purchase controls disappear outside `active`, and the backend enforces this too. The owner gets a Close button.
 - **Done when:**
   - Setting `endsAt` to the past in Atlas makes the job mark the campaign `expired`.
@@ -538,7 +577,7 @@ Each investor has a virtual wallet. Every balance change is recorded in an appen
   - **There is no endpoint that sets a balance.**
 - **Backend logic:**
   - Investor onboarding (or the first wallet read) creates a wallet in one transaction: `balance = STARTER_CREDIT` plus a `starter_credit` transaction.
-  - **Starter credit (D-08):** **৳100,000 virtual**, given once per investor. There are **no top-ups**. `STARTER_CREDIT=100000` goes in `.env` so the demo can change it without a code change.
+  - **Starter credit (D-08):** **৳100,000 virtual**, given once per investor. There are **no investor top-ups**. Business deposits require administrator approval (F25). `STARTER_CREDIT=100000` goes in `.env` so the demo can change it without a code change.
   - The unique `userId` index makes double creation impossible.
   - Balances change only through `WalletService.debit()` / `.credit()`, which F17 calls inside its transaction. Each call writes a ledger row with `balanceAfter`.
   - Add a reconciliation check, `GET /admin/wallets/:userId/reconcile`, that verifies `balance == Σ credits − Σ debits`.
@@ -740,13 +779,14 @@ These decisions are adopted for the build. Feature sections apply them directly.
 | D-03 | **Required documents:** trade licence, tax evidence, owner NID, bank account evidence. **Optional:** address proof, up to 3 other supporting files. The prototype gains a bank account evidence slot. | F2, F3, F4, F5 | OD-09 (partly) |
 | D-04 | **Uploads:** PDF, JPEG or PNG only, at most 5 MB each, checked by MIME type and file signature. Stored privately in `server/storage/`. **Synthetic documents only** in demos. | F2 | OD-09 (partly) |
 | D-05 | **Campaigns** last 7–90 days. `fundingTarget` must divide exactly by `unitPrice`. Total units are between 1 and 100,000. | F6, F9 | — |
-| D-06 | **Underfunded campaigns that expire keep their investments; there are no refunds.** | F9, F16 | OD-11 |
+| D-06 | **Legacy underfunded campaigns retain historical behavior. Repayment-model campaigns automatically refund unsettled escrow upon expiry or administrator cancellation.** | F9, F16 | OD-11 |
 | D-07 | **Amounts are whole virtual taka, and units are whole integers.** | All money features | OD-14 |
-| D-08 | **Starter credit:** ৳100,000 virtual per investor, given once. No top-ups. Configured as `STARTER_CREDIT`. | F16, F17 | OD-12 |
+| D-08 | **Starter credit:** ৳100,000 virtual per investor, given once. No investor top-ups. Approved business deposits are simulated external business funding. Configured as `STARTER_CREDIT`. | F16, F17 | OD-12 |
 | D-09 | **Saving a business profile keeps it as `draft`.** It becomes `pending` only after F3 submission. | F1, F3 | OD-04 |
 | D-10 | **One active role per account and one business per owner.** Only investors can invest. | F1, F17 | OD-05, OD-06 |
-| D-11 | **Approved businesses** cannot change name, business type or sector. Contact and descriptive fields stay editable. | F1, F5 | BR-15 |
+| D-11 | **Pending and approved businesses** cannot directly change their legal name, business type or sector. Business email and descriptive fields stay editable. | F1, F5 | BR-15 |
 | D-12 | **Campaign edit locks:** financial fields lock at approval, and all fields lock at the first investment. | F6, F9 | OD-10 |
+| D-13 | **Post-approval verification changes.** An administrator must approve changes to the business address, phone number or verification documents before the proposed values take effect. | F1, F2, post-approval profile changes | — |
 
 ### 8.2 Still open
 

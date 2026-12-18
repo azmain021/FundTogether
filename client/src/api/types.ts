@@ -31,7 +31,25 @@ export type CampaignStatus =
   | "active"
   | "funded"
   | "expired"
+  | "cancelled"
   | "closed";
+
+import type { CampaignRepaymentSchedule, RepaymentAgreement } from './repayments';
+
+export type CampaignFinancialState = {
+  financialModel?: 'legacy' | 'repayment';
+  settlementStatus?: 'escrow' | 'settled' | 'refund_pending' | 'refunded';
+  settledAmount?: number;
+  settledAt?: string;
+  refundedAmount?: number;
+  refundCompletedAt?: string;
+  cancellationReason?: string;
+  repaymentAgreement?: RepaymentAgreement;
+  repaymentSchedule?: CampaignRepaymentSchedule;
+  repaymentPaidInstallments?: number;
+  nextRepaymentAt?: string;
+  repaymentsCompletedAt?: string;
+};
 
 export type BusinessInput = {
   officialName: string;
@@ -69,9 +87,10 @@ export type CampaignInput = {
   fundingTarget: number;
   unitPrice: number;
   durationDays: number;
+  repaymentAgreement?: RepaymentAgreement;
 };
 
-export type Campaign = CampaignInput & {
+export type Campaign = CampaignInput & CampaignFinancialState & {
   _id: string;
   ownerId?: string;
   totalUnits: number;
@@ -96,7 +115,7 @@ export type CampaignReview = {
   reviewedAt?: string;
 };
 
-export type AdminCampaignStatus = 'all' | 'pending_review' | 'rejected' | 'active' | 'funded' | 'expired' | 'closed';
+export type AdminCampaignStatus = 'all' | 'pending_review' | 'rejected' | 'active' | 'funded' | 'expired' | 'cancelled' | 'closed';
 
 export type CampaignLifecycleEvent = {
   id: string;
@@ -106,7 +125,7 @@ export type CampaignLifecycleEvent = {
   actorRole: 'system' | 'business_owner' | 'admin';
 };
 
-export type CampaignRevisionField = keyof Omit<CampaignInput, 'businessId'>;
+export type CampaignRevisionField = keyof Omit<CampaignInput, 'businessId' | 'repaymentAgreement'> | `repaymentAgreement.${keyof RepaymentAgreement}`;
 
 type RevisionReview = Pick<CampaignReview, 'decision'> & {
   feedback: string | null;
@@ -133,17 +152,17 @@ export type CampaignRevisionDiff = {
   changes: { field: CampaignRevisionField; before: string | number | null; after: string | number | null }[];
 };
 
-export type CampaignQueueItem = Pick<Campaign, '_id' | 'title' | 'version' | 'submittedAt' | 'endsAt' | 'fundingTarget' | 'unitPrice' | 'totalUnits' | 'remainingUnits' | 'status'> & {
+export type CampaignQueueItem = Pick<Campaign, '_id' | 'title' | 'version' | 'submittedAt' | 'endsAt' | 'fundingTarget' | 'unitPrice' | 'totalUnits' | 'remainingUnits' | 'status'> & CampaignFinancialState & {
   businessId: { officialName: string } | null;
 };
 
-export type PublishedCampaign = Pick<Campaign, '_id' | 'title' | 'fundingTarget' | 'unitPrice' | 'totalUnits' | 'remainingUnits' | 'startsAt' | 'endsAt'> & {
+export type PublishedCampaign = Pick<Campaign, '_id' | 'title' | 'fundingTarget' | 'unitPrice' | 'totalUnits' | 'remainingUnits' | 'startsAt' | 'endsAt'> & CampaignFinancialState & {
   status: 'active' | 'funded';
   businessSnapshot?: { name: string; sector: BusinessSector; division: string; district: string };
 };
 
 export type PublishedCampaignDetail = Omit<PublishedCampaign, 'status'> & Pick<Campaign, 'description' | 'purpose' | 'useOfFunds'> & {
-  status: PublishedCampaign['status'] | 'expired' | 'closed';
+  status: PublishedCampaign['status'] | 'expired' | 'cancelled' | 'closed';
   acceptingInvestments: boolean;
   businessProfile?: {
     officialName: string;

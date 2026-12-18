@@ -10,6 +10,15 @@ import { SessionGuard } from '../auth/session.guard';
 import { TransactionType, UserRole } from '../common/enums';
 import { WALLET_LEDGER_PAGE_SIZE } from './wallet.constants';
 import { WalletsService } from './wallets.service';
+import { WalletAccountsService } from './wallet-accounts.service';
+
+function ledgerPage(page: string) {
+  const pageNumber = Number(page);
+  if (typeof page !== 'string' || !/^[1-9]\d*$/.test(page) || !Number.isSafeInteger(pageNumber * WALLET_LEDGER_PAGE_SIZE)) {
+    throw new BadRequestException('page must be a positive integer within range');
+  }
+  return pageNumber;
+}
 
 @Controller(['wallet', 'wallets'])
 @UseGuards(SessionGuard)
@@ -27,11 +36,38 @@ export class WalletsController {
   @Get('me/ledger')
   @Roles(UserRole.Investor)
   getMyLedger(@CurrentUser() user: CurrentAccount, @Query('page') page = '1') {
-    const pageNumber = Number(page);
-    if (typeof page !== 'string' || !/^[1-9]\d*$/.test(page) || !Number.isSafeInteger(pageNumber * WALLET_LEDGER_PAGE_SIZE)) {
-      throw new BadRequestException('page must be a positive integer within range');
-    }
-    return this.wallets.getLedger(new Types.ObjectId(user.id), pageNumber);
+    return this.wallets.getLedger(new Types.ObjectId(user.id), ledgerPage(page));
+  }
+}
+
+@Controller('business/wallet')
+@UseGuards(SessionGuard)
+export class BusinessWalletController {
+  constructor(private readonly wallets: WalletsService, private readonly accounts: WalletAccountsService) {}
+
+  @Get('me')
+  @Roles(UserRole.BusinessOwner)
+  @Header('Cache-Control', 'no-store')
+  async getSummary(@CurrentUser() user: CurrentAccount) {
+    const wallet = await this.accounts.getBusinessWallet(new Types.ObjectId(user.id));
+    return this.wallets.getAccountSummary(wallet._id);
+  }
+
+  @Get('me/ledger')
+  @Roles(UserRole.BusinessOwner)
+  @Header('Cache-Control', 'no-store')
+  async getLedger(@CurrentUser() user: CurrentAccount, @Query('page') page = '1') {
+    const pageNumber = ledgerPage(page);
+    const wallet = await this.accounts.getBusinessWallet(new Types.ObjectId(user.id));
+    return this.wallets.getAccountLedger(wallet._id, pageNumber);
+  }
+
+  @Get('transactions/:id/receipt')
+  @Roles(UserRole.BusinessOwner)
+  @Header('Cache-Control', 'no-store')
+  async getReceipt(@CurrentUser() user: CurrentAccount, @Param('id', ParseObjectIdPipe) id: Types.ObjectId) {
+    const wallet = await this.accounts.getBusinessWallet(new Types.ObjectId(user.id));
+    return this.wallets.getAccountReceipt(wallet._id, id);
   }
 }
 
@@ -45,6 +81,13 @@ export class AdminWalletsController {
   @Roles(UserRole.Admin)
   reconcile(@Param('userId', ParseObjectIdPipe) userId: Types.ObjectId) {
     return this.wallets.reconcile(userId);
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @Get('accounts/:walletId/reconcile')
+  @Roles(UserRole.Admin)
+  reconcileAccount(@Param('walletId', ParseObjectIdPipe) walletId: Types.ObjectId) {
+    return this.wallets.reconcileAccount(walletId);
   }
 }
 
@@ -61,13 +104,18 @@ export class TransactionsController {
     @Query('type') type?: string,
     @Query('page') page = '1',
   ) {
-    const pageNumber = Number(page);
-    if (typeof page !== 'string' || !/^[1-9]\d*$/.test(page) || !Number.isSafeInteger(pageNumber * WALLET_LEDGER_PAGE_SIZE)) {
-      throw new BadRequestException('page must be a positive integer within range');
-    }
+    const pageNumber = ledgerPage(page);
     if (type && !Object.values(TransactionType).includes(type as TransactionType)) {
-      throw new BadRequestException('type must be starter_credit or investment_debit');
+      throw new BadRequestException('Unknown transaction type');
     }
     return this.wallets.getLedger(new Types.ObjectId(user.id), pageNumber, type as TransactionType | undefined);
+  }
+
+  @Get(':id/receipt')
+  @Roles(UserRole.Investor)
+  @Header('Cache-Control', 'no-store')
+  async getReceipt(@CurrentUser() user: CurrentAccount, @Param('id', ParseObjectIdPipe) id: Types.ObjectId) {
+    const wallet = await this.wallets.getOrCreateWallet(new Types.ObjectId(user.id));
+    return this.wallets.getAccountReceipt(wallet._id, id);
   }
 }

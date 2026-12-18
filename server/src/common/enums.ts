@@ -51,7 +51,20 @@ export enum CampaignStatus {
   Active = 'active',
   Funded = 'funded',
   Expired = 'expired',
+  Cancelled = 'cancelled',
   Closed = 'closed',
+}
+
+export enum CampaignFinancialModel {
+  Legacy = 'legacy',
+  Repayment = 'repayment',
+}
+
+export enum CampaignSettlementStatus {
+  Escrow = 'escrow',
+  Settled = 'settled',
+  RefundPending = 'refund_pending',
+  Refunded = 'refunded',
 }
 
 export enum DocumentStatus {
@@ -82,12 +95,26 @@ export enum DocumentReviewDecision {
 }
 
 export enum TransactionType {
+  BusinessDeposit = 'business_deposit',
+  FixtureIncome = 'fixture_income',
+  RepaymentCredit = 'repayment_credit',
   StarterCredit = 'starter_credit',
   InvestmentDebit = 'investment_debit',
+  TransferDebit = 'transfer_debit',
+  TransferCredit = 'transfer_credit',
+}
+
+export enum WalletAccountType {
+  RepaymentReserve = 'repayment_reserve',
+  Investor = 'investor',
+  Business = 'business',
+  Escrow = 'escrow',
 }
 
 export enum InvestmentStatus {
+  FullyRepaid = 'fully_repaid',
   Confirmed = 'confirmed',
+  Refunded = 'refunded',
 }
 
 export enum AnalyticsReportStatus {
@@ -97,6 +124,10 @@ export enum AnalyticsReportStatus {
 }
 
 export enum NotificationType {
+  DepositApproved = 'deposit_approved',
+  DepositRejected = 'deposit_rejected',
+  RepaymentPaid = 'repayment_paid',
+  RepaymentOverdue = 'repayment_overdue',
   ApplicationSubmitted = 'application_submitted',
   DocumentReplacementRequested = 'document_replacement_requested',
   BusinessApproved = 'business_approved',
@@ -105,12 +136,23 @@ export enum NotificationType {
   CampaignRejected = 'campaign_rejected',
   CampaignFunded = 'campaign_funded',
   CampaignExpired = 'campaign_expired',
+  CampaignCancelled = 'campaign_cancelled',
+  CampaignRefunded = 'campaign_refunded',
+  InvestmentRefunded = 'investment_refunded',
   CampaignClosed = 'campaign_closed',
   InvestmentConfirmed = 'investment_confirmed',
   NewInvestment = 'new_investment',
 }
 
 export enum AuditAction {
+  DepositRequested = 'DEPOSIT_REQUESTED',
+  DepositApproved = 'DEPOSIT_APPROVED',
+  DepositRejected = 'DEPOSIT_REJECTED',
+  RepaymentReserved = 'REPAYMENT_RESERVED',
+  RepaymentPaid = 'REPAYMENT_PAID',
+  RepaymentOverdue = 'REPAYMENT_OVERDUE',
+  RepaymentRetried = 'REPAYMENT_RETRIED',
+  RepaymentDefaulted = 'REPAYMENT_DEFAULTED',
   ApplicationSubmitted = 'APPLICATION_SUBMITTED',
   ApplicationReviewStarted = 'APPLICATION_REVIEW_STARTED',
   DocumentReviewed = 'DOCUMENT_REVIEWED',
@@ -122,6 +164,10 @@ export enum AuditAction {
   CampaignRejected = 'CAMPAIGN_REJECTED',
   CampaignStatusChanged = 'CAMPAIGN_STATUS_CHANGED',
   WalletCreated = 'WALLET_CREATED',
+  WalletTransfer = 'WALLET_TRANSFER',
+  CampaignSettled = 'CAMPAIGN_SETTLED',
+  CampaignRefunded = 'CAMPAIGN_REFUNDED',
+  InvestmentRefunded = 'INVESTMENT_REFUNDED',
   InvestmentCreated = 'INVESTMENT_CREATED',
   AdminLogin = 'ADMIN_LOGIN',
 }

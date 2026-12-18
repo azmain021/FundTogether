@@ -8,6 +8,8 @@ import { getReportsOverview, type ReportsOverview, type ReportStatus } from '../
 import { auditLabel } from '../audit/audit-label';
 import { formatCampaignDate } from '../campaigns/campaign-display';
 import SiteHeader from '../layout/SiteHeader';
+import BusinessDeposits from '../wallet/BusinessDeposits';
+import FinancialOverview from '../reports/FinancialOverview';
 import { formatAge, formatPercent, formatVirtualTaka, numberFormat } from '../reports/report-format';
 import { CampaignProgressList, DailyVolumeChart, DashboardPanel, PanelMessage, RankedBars, StatStrip, type Stat } from '../reports/DashboardCharts';
 import {
@@ -115,6 +117,8 @@ export default function AdminOverview() {
         {unavailable && <p role="alert" className="admin-overview-alert">Some dashboard data is unavailable. Refresh to try again.</p>}
 
         <StatStrip label="Platform figures" stats={stats} />
+        <BusinessDeposits admin />
+        <FinancialOverview role="admin" />
 
         <div className="dashboard-grid">
           <DashboardPanel id="purchase-volume" title={`Virtual purchases, last ${RECENT_DAYS} days`} span={2} link={{ to: '/admin/reports', label: 'Full report' }}>
