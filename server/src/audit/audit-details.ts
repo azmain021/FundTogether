@@ -1,7 +1,7 @@
 import { ApplicationStatus, AuditAction, CampaignStatus, DocumentStatus, VerificationStatus } from '../common/enums';
 import type { AuditEvent } from './schemas/audit-event.schema';
 
-export const auditEntityTypes = ['business_application', 'document', 'campaign', 'wallet', 'investment', 'transfer', 'user', 'deposit'] as const;
+export const auditEntityTypes = ['business_application', 'document', 'campaign', 'wallet', 'investment', 'transfer', 'user', 'deposit', 'withdrawal'] as const;
 
 const statusValues = new Set<string>([
   ...Object.values(ApplicationStatus), ...Object.values(CampaignStatus),
@@ -9,6 +9,10 @@ const statusValues = new Set<string>([
 ]);
 
 const reasons: Record<AuditAction, string> = {
+  [AuditAction.WithdrawalRequested]: 'The owner requested a simulated business withdrawal.',
+  [AuditAction.WithdrawalApproved]: 'An administrator approved a simulated business withdrawal.',
+  [AuditAction.WithdrawalRejected]: 'An administrator rejected a simulated business withdrawal.',
+  [AuditAction.BusinessWithdrawal]: 'The owner withdrew virtual funds from the business account.',
   [AuditAction.DepositRequested]: 'The owner requested simulated external business funding.',
   [AuditAction.DepositApproved]: 'An administrator approved a simulated business deposit.',
   [AuditAction.DepositRejected]: 'An administrator rejected a simulated business deposit.',

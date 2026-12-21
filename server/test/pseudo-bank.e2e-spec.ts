@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { getConnectionToken } from '@nestjs/mongoose';
 import { Test } from '@nestjs/testing';
 import { Connection, Schema, Types, createConnection } from 'mongoose';
@@ -39,6 +39,7 @@ const legacyInvestmentId = new Types.ObjectId();
   let campaignId: Types.ObjectId;
   let ownerCookie: string;
   let investorCookie: string;
+  let adminCookie: string;
   const previousEnv = { ...process.env };
 
   beforeAll(async () => {
@@ -68,6 +69,7 @@ const legacyInvestmentId = new Types.ObjectId();
     const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = module.createNestApplication({ logger: false });
     app.setGlobalPrefix('api');
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
     await app.init();
     db = app.get(getConnectionToken());
     await seedDatabase(db);
@@ -79,12 +81,13 @@ const legacyInvestmentId = new Types.ObjectId();
     ownerId = owner!._id;
     investorId = investor!._id;
     campaignId = (await db.model<Campaign>(Campaign.name).findOne({ ownerId }))!._id;
-    const login = async (email: string) => {
-      const response = await request(app.getHttpServer()).post('/api/auth/login').send({ email, password }).expect(200);
+    const login = async (email: string, loginPassword = password) => {
+      const response = await request(app.getHttpServer()).post('/api/auth/login').send({ email, password: loginPassword }).expect(200);
       return (response.headers['set-cookie'] as unknown as string[])[0].split(';')[0];
     };
     ownerCookie = await login('ft-demo-owner@example.test');
     investorCookie = await login('ft-demo-investor-1@example.test');
+    adminCookie = await login('ft-demo-admin@example.test', 'Synthetic-F23-Admin-2026');
   });
 
   afterAll(async () => {
@@ -185,5 +188,39 @@ const legacyInvestmentId = new Types.ObjectId();
     expect(await wallets.getAccountSummary(destination._id)).toMatchObject({ balance: Number.MAX_SAFE_INTEGER });
     expect(await db.model(WalletTransfer.name).countDocuments({ reference: 'f23:overflow' })).toBe(0);
     expect(await db.model(Transaction.name).countDocuments({ reference: 'f23:overflow' })).toBe(0);
+  });
+
+  it('requires admin approval before debiting virtual business funds, with a reconciled ledger', async () => {
+    const business = await accounts.getBusinessWallet(ownerId);
+    const path = '/api/business/wallet/withdrawals';
+    const body = { amount: 100, reason: 'Business expenses', idempotencyKey: randomUUID() };
+    await request(app.getHttpServer()).post(path).send(body).expect(401);
+    await request(app.getHttpServer()).post(path).set('Cookie', investorCookie).send(body).expect(403);
+    const post = (payload: typeof body) => request(app.getHttpServer()).post(path).set('Cookie', ownerCookie).send(payload);
+    const [first, replay] = await Promise.all([post(body).expect(201), post(body).expect(201)]);
+    expect(first.body).toMatchObject({ status: 'pending', amount: 100 });
+    expect(replay.body._id).toBe(first.body._id);
+    await post({ ...body, amount: 101 }).expect(409);
+    await post({ ...body, amount: business.balance + 1, idempotencyKey: randomUUID() }).expect(409);
+    await post({ ...body, amount: -1, idempotencyKey: randomUUID() }).expect(400);
+    const competing = await post({ ...body, amount: 150, idempotencyKey: randomUUID() }).expect(201);
+    const rejected = await post({ ...body, idempotencyKey: randomUUID() }).expect(201);
+    expect(await wallets.getAccountSummary(business._id)).toMatchObject({ balance: business.balance });
+    const decisionPath = `/api/admin/withdrawals/${first.body._id}/decision`;
+    const decision = { decision: 'approved', reason: 'Approved expenses' };
+    await request(app.getHttpServer()).post(decisionPath).set('Cookie', ownerCookie).send(decision).expect(403);
+    await request(app.getHttpServer()).post(`/api/admin/deposits/${first.body._id}/decision`).set('Cookie', adminCookie).send(decision).expect(404);
+    await request(app.getHttpServer()).get('/api/admin/withdrawals?status=pending').set('Cookie', adminCookie).expect(200)
+      .expect(response => expect(response.body.items).toContainEqual(expect.objectContaining({ _id: first.body._id })));
+    const approve = () => request(app.getHttpServer()).post(decisionPath).set('Cookie', adminCookie).send(decision).expect(201);
+    const [approved, repeated] = await Promise.all([approve(), approve()]);
+    expect(approved.body).toMatchObject({ status: 'approved' });
+    expect(repeated.body.transactionId).toBe(approved.body.transactionId);
+    await request(app.getHttpServer()).post(`/api/admin/withdrawals/${competing.body._id}/decision`).set('Cookie', adminCookie).send(decision).expect(409);
+    await request(app.getHttpServer()).post(`/api/admin/withdrawals/${rejected.body._id}/decision`).set('Cookie', adminCookie).send({ decision: 'rejected', reason: 'Declined expenses' }).expect(201);
+    await request(app.getHttpServer()).get(`/api/business/wallet/transactions/${approved.body.transactionId}/receipt`).set('Cookie', ownerCookie).expect(200)
+      .expect(response => expect(response.body).toMatchObject({ type: TransactionType.BusinessWithdrawal, amount: 100, balanceAfter: business.balance - 100 }));
+    expect(await wallets.reconcileAccount(business._id)).toMatchObject({ balance: business.balance - 100, reconciled: true });
+    expect(await db.model(Transaction.name).countDocuments({ walletId: business._id, type: TransactionType.BusinessWithdrawal })).toBe(1);
   });
 });

@@ -33,7 +33,7 @@ export function documentMetadata(document: VerificationDocumentRecord) {
   };
 }
 
-// # Application eligibility check
+// Eligibility
 export function calculateEligibility(business: Business, documents: VerificationDocument[]) {
   const requiredFields: (keyof Business)[] = [
     'officialName', 'businessType', 'sector', 'size', 'establishedYear',
@@ -67,7 +67,7 @@ export class OnboardingService {
     return records.map(documentMetadata);
   }
 
-  // # Document upload and replacement
+  // Upload
   async upload(businessId: Types.ObjectId, dto: UploadDocumentDto, file: UploadedDocument, actor: Actor) {
     const business = await this.businessService.findForUser(businessId, actor);
     this.assertEditable(business);
@@ -113,7 +113,7 @@ export class OnboardingService {
     });
   }
 
-  // # Protected document download
+  // Download
   async download(documentId: Types.ObjectId, actor: Actor) {
     const document = await this.documents.findOne({ _id: documentId, deletedAt: null }).select('+storageKey').exec();
     if (!document) throw new NotFoundException('Document not found');
@@ -127,7 +127,7 @@ export class OnboardingService {
     return calculateEligibility(business, records);
   }
 
-  // # Application submission and resubmission
+  // Submission
   async submit(businessId: Types.ObjectId, actor: Actor) {
     const owned = await this.businessService.findForUser(businessId, actor);
     this.assertEditable(owned);
@@ -170,7 +170,7 @@ export class OnboardingService {
     return application;
   }
 
-  // # Application status
+  // Status
   async current(businessId: Types.ObjectId, actor: Actor) {
     const business = await this.businessService.findForUser(businessId, actor);
     const application = await this.applications.findOne({ businessId }).sort({ round: -1 }).exec();
@@ -183,7 +183,7 @@ export class OnboardingService {
     return this.applications.find({ businessId }).sort({ round: -1 }).exec();
   }
 
-  // # Application review queue
+  // Queue
   async adminQueue(query: ApplicationQueueDto) {
     const page = query.page ?? 1;
     const limit = 20;
@@ -202,7 +202,7 @@ export class OnboardingService {
     return { items, page, limit, total };
   }
 
-  // # Application review details
+  // Details
   async adminDetail(id: Types.ObjectId, admin: Actor) {
     this.assertAdmin(admin);
     let application = await this.applications.findById(id).exec();
@@ -241,7 +241,7 @@ export class OnboardingService {
     };
   }
 
-  // # Document review
+  // Review
   async reviewDocument(documentId: Types.ObjectId, dto: ReviewDocumentDto, admin: Actor) {
     this.assertAdmin(admin);
     const note = dto.note?.trim();
@@ -304,7 +304,7 @@ export class OnboardingService {
     return review;
   }
 
-  // # Request document corrections
+  // Corrections
   async requestChanges(id: Types.ObjectId, admin: Actor) {
     this.assertAdmin(admin);
     const { application, notificationIds } = await this.connection.transaction(async session => {
@@ -359,7 +359,7 @@ export class OnboardingService {
     return application;
   }
 
-  // # Business approval and rejection
+  // Approval
   async decide(id: Types.ObjectId, dto: DecideApplicationDto, admin: Actor) {
     this.assertAdmin(admin);
     const reason = dto.reason?.trim();
@@ -454,8 +454,7 @@ export class OnboardingService {
   }
 
   private async lockBusiness(businessId: Types.ObjectId, actor: Actor, session: ClientSession): Promise<BusinessDocument> {
-    // Every upload, deletion and submission writes this same record inside its
-    // transaction, preventing races between file replacement and submission.
+    // Serialize uploads, deletions and submissions on the business record.
     const business = await this.businesses.findOneAndUpdate({
       _id: businessId, ownerId: new Types.ObjectId(actor.id), deletedAt: null,
       verificationStatus: { $in: EDITABLE_BUSINESS_STATUSES },

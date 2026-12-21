@@ -14,6 +14,7 @@ export function FinancialActivityStats({ activity }: { activity: FinancialActivi
   return <dl className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">{Object.entries(activity).map(([key, amount]) => <div className="rounded-lg border border-divider bg-white p-3" key={key}><dt className="text-sm text-muted">{activityLabels[key as keyof FinancialActivity]}</dt><dd className="mt-1 break-words font-bold">{formatVirtualTaka(amount)}</dd></div>)}</dl>;
 }
 
+// Repayment
 export default function FinancialOverview({ role }: { role: 'investor' | 'business_owner' | 'admin' }) {
   const [data, setData] = useState<Overview>();
   const [status, setStatus] = useState('');
@@ -61,7 +62,7 @@ export default function FinancialOverview({ role }: { role: 'investor' | 'busine
     ['Upcoming payments', summary.upcomingAmount], ['Overdue payments', summary.overdueAmount],
   ] : [];
   return <section className="workspace-card mt-5 min-w-0" aria-label="Virtual repayment overview">
-    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-bold">Virtual repayment overview</h2><div className="flex flex-wrap gap-2">{role === 'business_owner' && <Link className="capital-button" to="/business/wallet">Deposits and ledger</Link>}<button className="capital-button" onClick={() => { setError(''); setRefresh(value => value + 1); }}>Refresh</button></div></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-bold">Virtual repayment overview</h2><div className="flex flex-wrap gap-2">{role === 'business_owner' && <Link className="capital-button" to="/business/wallet">Business account and ledger</Link>}<button className="capital-button" onClick={() => { setError(''); setRefresh(value => value + 1); }}>Refresh</button></div></div>
     <p className="mt-1 text-sm text-muted">Expected returns depend on available business funds. Recovered principal and refunds are separate from earned returns.</p>
     {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
     {!data && !error && <p role="status" className="mt-3 text-sm text-muted">Loading repayments…</p>}

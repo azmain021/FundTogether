@@ -16,6 +16,7 @@ export type TransferRequest = {
   investmentId?: Types.ObjectId;
 };
 
+// Banking
 @Injectable()
 export class WalletTransferService {
   constructor(
@@ -30,8 +31,8 @@ export class WalletTransferService {
     await Promise.all([this.wallets.init(), this.transactions.init(), this.transfers.init()]);
   }
 
-  // Internal callers may compose the transfer with other domain writes in their own transaction.
-  // The caller must abort the transaction if any transfer operation throws.
+  // Transfers
+  // Abort the caller's transaction if a transfer fails.
   async execute(input: TransferRequest) {
     await this.prepare();
     try {
@@ -45,6 +46,7 @@ export class WalletTransferService {
     }
   }
 
+  // Transfer
   async transfer(input: TransferRequest, session: ClientSession) {
     if (!session.inTransaction()) throw new Error('Transfers require an active transaction');
     const { sourceWalletId, destinationWalletId, amount, reference, investmentId } = input;
@@ -89,6 +91,7 @@ export class WalletTransferService {
     return transfer;
   }
 
+  // Idempotency
   private replay(existing: WalletTransfer & { _id: Types.ObjectId }, input: TransferRequest) {
     if (!existing.sourceWalletId.equals(input.sourceWalletId) || !existing.destinationWalletId.equals(input.destinationWalletId) || existing.amount !== input.amount ||
       existing.investmentId?.toHexString() !== input.investmentId?.toHexString()) {

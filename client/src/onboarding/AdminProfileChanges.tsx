@@ -79,6 +79,7 @@ function RequestCard({ request, onDecided }: {
   );
 }
 
+// Approval
 export default function AdminProfileChanges() {
   const [requests, setRequests] = useState<PendingProfileChange[]>();
   const [error, setError] = useState('');

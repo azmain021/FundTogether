@@ -256,6 +256,7 @@ export class InvestmentsService {
       let walletBalance: number;
       let purchaseTransferId: Types.ObjectId | undefined;
       if (campaign.financialModel === CampaignFinancialModel.Repayment) {
+        // Escrow
         const escrow = await this.accounts.ensureEscrowWallet(campaignId, session);
         const transfer = await this.transfers.transfer({ reference: `investment:${investmentId.toHexString()}:purchase`,
           sourceWalletId: investorWallet._id, destinationWalletId: escrow._id, amount: totalCost, investmentId }, session);

@@ -2,6 +2,7 @@ import type { RepaymentAgreement, RepaymentPreview as Preview } from '../api/rep
 import { formatTaka } from '../wallet/format-taka';
 import { frequencyLabels, returnRateLabel } from './repayment-display';
 
+// Agreement
 export function RepaymentTerms({ agreement }: { agreement: RepaymentAgreement }) {
   return <dl className="grid grid-cols-2 gap-3 text-sm">
     <div><dt className="text-muted">Annual simple return</dt><dd className="font-semibold tabular-nums">{returnRateLabel(agreement.annualReturnRateBps)}</dd></div>
@@ -11,6 +12,7 @@ export function RepaymentTerms({ agreement }: { agreement: RepaymentAgreement })
   </dl>;
 }
 
+// Schedule
 export function RepaymentScheduleTable({ preview, title = 'Expected repayment schedule', actualDates = false, campaignEstimate = false }: {
   preview: Preview; title?: string; actualDates?: boolean; campaignEstimate?: boolean;
 }) {

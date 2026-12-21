@@ -16,7 +16,7 @@ import { DecideApplicationDto } from './dto/decide-application.dto';
 import { ApplicationQueueDto } from './dto/application-queue.dto';
 import { OnboardingService } from './onboarding.service';
 
-// # Onboarding routes
+// Verification
 @Controller()
 @UseGuards(SessionGuard)
 export class OnboardingController {

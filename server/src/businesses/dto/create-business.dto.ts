@@ -16,7 +16,7 @@ import {
 import { BusinessSector, BusinessSize, BusinessType } from '../../common/enums';
 import { Trim } from '../../common/transforms';
 
-// # Business input validation
+// Validation
 export class CreateBusinessDto {
   @Trim()
   @IsString()

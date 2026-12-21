@@ -118,6 +118,7 @@ export default function AdminOverview() {
 
         <StatStrip label="Platform figures" stats={stats} />
         <BusinessDeposits admin />
+        <BusinessDeposits admin withdrawal />
         <FinancialOverview role="admin" />
 
         <div className="dashboard-grid">

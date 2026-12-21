@@ -5,7 +5,7 @@ import { ApiError } from './api/client';
 
 const inputClass = 'mt-2 h-12 w-full rounded-xl border border-divider bg-white px-4 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-focus/10';
 
-// # Password recovery
+// Recovery
 export default function PasswordRecovery() {
   const [email, setEmail] = useState('');
   const [recoveryCode, setRecoveryCode] = useState('');

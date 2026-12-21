@@ -9,7 +9,7 @@ async function main() {
   try {
     assert.equal(db.name, database);
     assert((await db.db.admin().command({ hello: 1 })).setName);
-    const debitTypes = ['investment_debit', 'transfer_debit'];
+    const debitTypes = ['investment_debit', 'transfer_debit', 'business_withdrawal'];
     const creditTypes = ['starter_credit', 'transfer_credit', 'repayment_credit', 'fixture_income', 'business_deposit'];
     const groups = await db.collection('transactions').aggregate([{ $group: { _id: '$walletId', balance: { $sum: {
       $cond: [{ $in: ['$type', creditTypes] }, { $toDecimal: '$amount' }, { $multiply: [-1, { $toDecimal: '$amount' }] }],
@@ -39,9 +39,11 @@ async function main() {
     assert.equal(await entries.next(), null, 'Orphan transfer ledger');
     const deposits = await db.collection('business_deposits').find({ status: 'approved' }).toArray();
     for (const deposit of deposits) {
+      const withdrawal = deposit.source === 'simulated_withdrawal';
+      const kind = withdrawal ? 'withdrawal' : 'deposit';
       const entry = await db.collection('transactions').findOne({ _id: deposit.transactionId, walletId: deposit.walletId,
-        amount: deposit.amount, type: 'business_deposit', reference: `deposit:${deposit._id.toHexString()}` });
-      assert(entry, 'Approved deposit without matching ledger credit');
+        amount: deposit.amount, type: `business_${kind}`, reference: `${kind}:${deposit._id.toHexString()}` });
+      assert(entry, `Approved ${kind} without matching ledger entry`);
     }
     const invalidCredits = await db.collection('repayment_credits').aggregate([
       { $lookup: { from: 'repayment_schedules', localField: 'investmentId', foreignField: 'investmentId', as: 'schedule' } },
@@ -50,7 +52,7 @@ async function main() {
     ]).toArray();
     assert.equal(invalidCredits.length, 0, 'Repayment credit differs from immutable scheduled amount');
     console.log('PASS', database, 'wallets', wallets.length, 'transfers', await db.collection('transfers').countDocuments(),
-      'ledger entries', await db.collection('transactions').countDocuments(), 'approved deposits', deposits.length,
+      'ledger entries', await db.collection('transactions').countDocuments(), 'approved deposits and withdrawals', deposits.length,
       'repayment credits', await db.collection('repayment_credits').countDocuments());
   } finally { await db.close(); }
 }

@@ -21,6 +21,7 @@ class DefaultRepaymentDto {
 
 @Controller()
 @UseGuards(SessionGuard)
+// Repayment
 export class RepaymentsController {
   constructor(
     @InjectModel(Campaign.name) private readonly campaigns: Model<Campaign>,

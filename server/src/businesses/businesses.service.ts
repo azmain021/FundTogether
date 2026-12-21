@@ -21,7 +21,7 @@ export const PROFILE_REVIEW_FIELDS = ['division', 'district', 'address', 'contac
 export class BusinessesService {
   constructor(@InjectModel(Business.name) private readonly businessModel: Model<Business>) {}
 
-  // # Create business profile
+  // Profile
   async create(dto: CreateBusinessDto, ownerId: string): Promise<BusinessDocument> {
     this.assertEstablishedYear(dto.establishedYear);
     if (await this.findMine(ownerId)) throw new ConflictException('You already have a business profile');
@@ -44,7 +44,7 @@ export class BusinessesService {
     return this.businessModel.find(filter).sort({ createdAt: -1 }).exec();
   }
 
-  // # Business ownership check
+  // Ownership
   async findForUser(id: Types.ObjectId, user: AuthenticatedRequest['user'], session?: ClientSession): Promise<BusinessDocument> {
     const business = await this.findOne(id, session);
     if (user.role !== UserRole.Admin && business.ownerId?.toString() !== user.id) {
@@ -63,7 +63,7 @@ export class BusinessesService {
     return business;
   }
 
-  // # Update business profile
+  // Update
   async update(id: Types.ObjectId, dto: UpdateBusinessDto, user: AuthenticatedRequest['user'], session?: ClientSession): Promise<BusinessDocument> {
     const business = await this.findForUser(id, user, session);
 
@@ -84,7 +84,7 @@ export class BusinessesService {
       if (reviewFields.length) {
         throw new ConflictException(`${reviewFields.join(', ')} requires administrator approval`);
       }
-      // Omit locked values so a full form cannot overwrite a concurrent approval.
+      // Preserve approved fields during concurrent updates.
       for (const field of [...LOCKED_AFTER_SUBMISSION, ...PROFILE_REVIEW_FIELDS]) {
         delete changes[field];
       }
@@ -93,8 +93,7 @@ export class BusinessesService {
       this.assertEstablishedYear(dto.establishedYear);
     }
 
-    // Match the state that was checked above, so a simultaneous submission
-    // cannot unlock an edit that should now be forbidden.
+    // Match the checked state to prevent edits after submission.
     const updated = await this.businessModel.findOneAndUpdate({
       _id: id, ownerId: new Types.ObjectId(user.id), deletedAt: null,
       verificationStatus: business.verificationStatus,
@@ -104,7 +103,7 @@ export class BusinessesService {
   }
 
   // Soft delete, and only for drafts: submitted or approved businesses keep their history.
-  // # Delete business profile
+  // Delete
   async remove(id: Types.ObjectId, user: AuthenticatedRequest['user']): Promise<void> {
     const business = await this.findForUser(id, user);
     if (business.verificationStatus !== VerificationStatus.Draft) {
@@ -118,7 +117,7 @@ export class BusinessesService {
   }
 
   /** Campaign gate (BR-03): used by CampaignsService before creating or editing campaigns. */
-  // # Campaign approval check
+  // Eligibility
   async assertApproved(id: Types.ObjectId, user?: AuthenticatedRequest['user']): Promise<BusinessDocument> {
     const business = user ? await this.findForUser(id, user) : await this.findOne(id);
     if (business.verificationStatus !== VerificationStatus.Approved) {

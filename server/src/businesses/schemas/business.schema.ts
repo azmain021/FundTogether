@@ -9,7 +9,7 @@ import {
 import { User } from '../../users/schemas/user.schema';
 import { ProfileChange, ProfileChangeSchema } from './profile-change.schema';
 
-// # Business database model
+// Profile
 @Schema({ collection: 'businesses', timestamps: true, versionKey: false })
 export class Business {
   // Always set from the authenticated session, never from a request body.

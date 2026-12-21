@@ -1,6 +1,7 @@
 import type { CampaignFinancialState } from '../api/types';
 import { formatTaka } from '../wallet/format-taka';
 
+// Settlement
 export default function CampaignSettlementPanel({ campaign }: {
   campaign: CampaignFinancialState & { totalUnits: number; remainingUnits: number; unitPrice: number };
 }) {

@@ -8,6 +8,7 @@ import { Campaign } from '../campaigns/schemas/campaign.schema';
 import { AuditAction, VerificationStatus, WalletAccountType } from '../common/enums';
 import { Wallet } from './schemas/wallet.schema';
 
+// Banking
 @Injectable()
 export class WalletAccountsService {
   constructor(
@@ -18,6 +19,7 @@ export class WalletAccountsService {
     private readonly audit: AuditWriter,
   ) {}
 
+  // Account
   async getBusinessWallet(ownerId: Types.ObjectId) {
     await this.wallets.init();
     const business = await this.businesses.findOne({ ownerId, deletedAt: null, verificationStatus: VerificationStatus.Approved }).exec();
@@ -25,6 +27,7 @@ export class WalletAccountsService {
     return this.getOrCreate({ businessId: business._id }, WalletAccountType.Business);
   }
 
+  // Escrow
   async getEscrowWallet(campaignId: Types.ObjectId) {
     await this.wallets.init();
     if (!await this.campaigns.exists({ _id: campaignId, deletedAt: null })) throw new NotFoundException('Campaign not found');

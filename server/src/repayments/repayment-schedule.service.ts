@@ -9,6 +9,7 @@ import { agreementSnapshot, calculateRepayment, repaymentDueDate, sameAgreement,
 import { CampaignRepaymentSchedule, RepaymentSchedule } from './schemas/repayment-schedule.schema';
 import { RepaymentCredit, RepaymentPayment } from './schemas/repayment-payment.schema';
 
+// Repayment
 @Injectable()
 export class RepaymentScheduleService {
   constructor(
@@ -22,6 +23,7 @@ export class RepaymentScheduleService {
     return this.schedules.init();
   }
 
+  // Schedule
   async ensureInvestmentSchedule(investment: Investment & { _id: Types.ObjectId }, campaign: Campaign, session: ClientSession) {
     if (!session.inTransaction()) throw new Error('Repayment schedule generation requires an active transaction');
     if (!validRepaymentAgreement(investment.repaymentAgreement) || !validRepaymentAgreement(campaign.repaymentAgreement) ||
@@ -51,6 +53,7 @@ export class RepaymentScheduleService {
     return created;
   }
 
+  // Activation
   async activateCampaign(campaign: Campaign & { _id: Types.ObjectId }, settledAt: Date, session: ClientSession): Promise<CampaignRepaymentSchedule> {
     if (!session.inTransaction()) throw new Error('Repayment activation requires an active transaction');
     if (!validRepaymentAgreement(campaign.repaymentAgreement) || !campaign.repaymentAgreementApprovedAt) {

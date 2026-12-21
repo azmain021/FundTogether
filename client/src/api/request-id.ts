@@ -1,5 +1,5 @@
-// getRandomValues is available in both secure contexts and local-network HTTP
-// pages. Keep UUID v4 idempotency keys cryptographically random on either.
+// Idempotency
+// Use random UUIDs on HTTPS and local HTTP.
 export function createRequestId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   bytes[6] = (bytes[6] & 0x0f) | 0x40;

@@ -40,6 +40,7 @@ export class WalletsController {
   }
 }
 
+// Banking
 @Controller('business/wallet')
 @UseGuards(SessionGuard)
 export class BusinessWalletController {

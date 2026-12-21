@@ -14,6 +14,7 @@ import { WalletTransfer } from '../wallets/schemas/transfer.schema';
 import { Campaign } from './schemas/campaign.schema';
 import { RepaymentScheduleService } from '../repayments/repayment-schedule.service';
 
+// Settlement
 @Injectable()
 export class CampaignSettlementService {
   private readonly logger = new Logger(CampaignSettlementService.name);
@@ -37,6 +38,7 @@ export class CampaignSettlementService {
     await Promise.all([this.transfers.prepare(), this.schedules.prepare()]);
   }
 
+  // Settlement
   async settle(campaign: Campaign & { _id: Types.ObjectId }, session: ClientSession, now: Date) {
     if (campaign.financialModel !== CampaignFinancialModel.Repayment) return;
     if (campaign.settlementStatus !== CampaignSettlementStatus.Escrow || campaign.remainingUnits !== 0) {
@@ -58,8 +60,8 @@ export class CampaignSettlementService {
     await this.audit.record({ actor: { role: 'system' }, action: AuditAction.CampaignSettled, entityType: 'campaign', entityId: campaign._id }, session);
   }
 
-  // Each refund and its progress marker commit together. Reconciliation can resume
-  // from the remaining confirmed investments after any interruption.
+  // Refunds
+  // Commit each refund with its progress marker so retries can resume.
   async processRefunds(campaignId: Types.ObjectId) {
     try {
       await this.transfers.prepare();
@@ -73,6 +75,7 @@ export class CampaignSettlementService {
     }
   }
 
+  // Refund
   private async refundNext(campaignId: Types.ObjectId, session: ClientSession) {
     const campaign = await this.campaigns.findOne({ _id: campaignId, financialModel: CampaignFinancialModel.Repayment,
       settlementStatus: CampaignSettlementStatus.RefundPending, status: { $in: [CampaignStatus.Expired, CampaignStatus.Cancelled] },

@@ -18,7 +18,8 @@ export class Transaction {
   @Prop({ type: String, enum: Object.values(TransactionType), required: true })
   type: TransactionType;
 
-  // All entries store a positive amount. The type determines its direction.
+  // Direction
+  // Store positive amounts and infer direction from the type.
   @Prop({ required: true, min: 1, validate: Number.isSafeInteger })
   amount: number;
 
@@ -40,7 +41,7 @@ export class Transaction {
   transferId?: Types.ObjectId;
 
   @Prop({ trim: true, maxlength: 200, immutable: true, required(this: Transaction) {
-    return this.type === TransactionType.TransferDebit || this.type === TransactionType.TransferCredit || this.type === TransactionType.RepaymentCredit || this.type === TransactionType.FixtureIncome || this.type === TransactionType.BusinessDeposit;
+    return this.type === TransactionType.TransferDebit || this.type === TransactionType.TransferCredit || this.type === TransactionType.RepaymentCredit || this.type === TransactionType.FixtureIncome || this.type === TransactionType.BusinessDeposit || this.type === TransactionType.BusinessWithdrawal;
   } })
   reference?: string;
 }
@@ -64,4 +65,7 @@ TransactionSchema.index({ reference: 1 }, {
 });
 TransactionSchema.index({ reference: 1 }, {
   name: 'business_deposit_reference_unique', unique: true, partialFilterExpression: { type: TransactionType.BusinessDeposit },
+});
+TransactionSchema.index({ reference: 1 }, {
+  name: 'business_withdrawal_reference_unique', unique: true, partialFilterExpression: { type: TransactionType.BusinessWithdrawal },
 });

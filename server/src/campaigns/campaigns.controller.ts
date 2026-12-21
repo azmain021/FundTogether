@@ -32,6 +32,7 @@ export class CampaignsController {
     return this.campaignsService.create(dto, user);
   }
 
+  // Repayment
   @Post('repayment-preview')
   @HttpCode(200)
   @Roles(UserRole.BusinessOwner, UserRole.Investor, UserRole.Admin)
@@ -70,6 +71,7 @@ export class CampaignsController {
     return this.lifecycle.cancel(id, { id: new Types.ObjectId(user.id), role: user.role }, dto.reason);
   }
 
+  // Settlement
   @Get(':id/settlement')
   @Roles(UserRole.BusinessOwner, UserRole.Admin)
   @Header('Cache-Control', 'no-store')

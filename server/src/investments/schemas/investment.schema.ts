@@ -86,8 +86,8 @@ export class Investment {
 }
 
 export const InvestmentSchema = SchemaFactory.createForClass(Investment);
-// Mongoose's immutable parent path alone cannot prevent a dotted query update
-// to an embedded document. Existing investments only change workflow metadata.
+// Immutability
+// Block dotted updates to locked investment terms.
 const agreementPath = (path: string) => path === 'repaymentAgreement' || path.startsWith('repaymentAgreement.');
 InvestmentSchema.pre(['updateOne', 'updateMany', 'findOneAndUpdate'], function () {
   const update = this.getUpdate();

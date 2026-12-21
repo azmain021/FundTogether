@@ -7,6 +7,11 @@ export enum DepositStatus {
   Rejected = 'rejected',
 }
 
+export enum BusinessFundsSource {
+  Deposit = 'simulated_external_funding',
+  Withdrawal = 'simulated_withdrawal',
+}
+
 @Schema({ collection: 'business_deposits', timestamps: true, versionKey: false })
 export class BusinessDeposit {
   @Prop({ type: Types.ObjectId, required: true, immutable: true })
@@ -21,8 +26,8 @@ export class BusinessDeposit {
   amount: number;
   @Prop({ required: true, trim: true, maxlength: 1000, immutable: true })
   reason: string;
-  @Prop({ required: true, default: 'simulated_external_funding', immutable: true })
-  source: string;
+  @Prop({ required: true, enum: Object.values(BusinessFundsSource), default: BusinessFundsSource.Deposit, immutable: true })
+  source: BusinessFundsSource;
   @Prop({ enum: Object.values(DepositStatus), default: DepositStatus.Pending, required: true })
   status: DepositStatus;
   @Prop({ type: Types.ObjectId })

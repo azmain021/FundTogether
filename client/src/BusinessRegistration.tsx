@@ -185,7 +185,7 @@ export default function BusinessRegistration({ investor = false }: { investor?: 
     setHasError(false);
   };
 
-  // # Business registration
+  // Registration
   const submitRegistration = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (saving || registered) return;

@@ -16,7 +16,7 @@ export default function DocumentUpload() {
   const current = data?.documents.filter(document => document.isCurrent) ?? [];
   const approved = data?.business.verificationStatus === 'approved';
 
-  // # Document upload
+  // Upload
   async function upload(type: DocumentType, files: FileList | File[] | null, replaces?: string) {
     if (!data || !files?.length || working.current || locked) return;
     working.current = true;
@@ -55,7 +55,7 @@ export default function DocumentUpload() {
     } finally { setBusy(''); working.current = false; }
   }
 
-  // # Application submission
+  // Submission
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!data || working.current || locked) return;

@@ -5,7 +5,7 @@ import { DOCUMENT_OPTIONS, statusLabel } from './document-options';
 import OnboardingLayout from './OnboardingLayout';
 import { useRegistration } from './use-registration';
 
-// # Application status
+// Status
 export default function RegistrationStatus() {
   const { data, loading, error, reload } = useRegistration();
   const navigate = useNavigate();
@@ -35,7 +35,7 @@ export default function RegistrationStatus() {
           <p className="mt-3 text-sm leading-7 text-muted">{status === 'not_submitted' ? 'Your profile is saved. Upload all required documents and submit your application when ready.' : status === 'approved' ? 'Your business application has been approved.' : status === 'rejected' || status === 'changes_requested' ? 'Your application needs attention. Review the feedback below, update your documents and submit another round.' : 'Your application has been submitted and is awaiting an administrator’s review.'}</p>
           {application && <dl className="mt-6 grid gap-5 rounded-xl bg-canvas p-5 text-sm sm:grid-cols-2"><div><dt className="text-xs text-muted">Application reference</dt><dd className="mt-2 break-all font-semibold">{application._id}</dd></div><div><dt className="text-xs text-muted">Submitted</dt><dd className="mt-2 font-semibold">{new Date(application.submittedAt).toLocaleString()}</dd></div><div><dt className="text-xs text-muted">Submission round</dt><dd className="mt-2 font-semibold">{application.round}</dd></div><div><dt className="text-xs text-muted">Business verification</dt><dd className="mt-2 font-semibold">{statusLabel(data.business.verificationStatus)}</dd></div></dl>}
           {application?.decisionReason && <p className="mt-5 rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-800">Reviewer feedback: {application.decisionReason}</p>}
-          {/* # Campaign access after approval */}
+          {/* Eligibility */}
           {approved && <div className="mt-6 flex flex-wrap gap-3">
             <Link to="/business/campaigns/new" className="rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white hover:bg-ink">Create campaign</Link>
             <Link to="/business/campaigns" className="rounded-xl border border-divider px-5 py-3 text-sm font-bold text-primary">My Campaigns</Link>

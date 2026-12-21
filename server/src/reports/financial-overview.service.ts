@@ -9,7 +9,7 @@ import { RepaymentSchedule } from '../repayments/schemas/repayment-schedule.sche
 import { RepaymentCredit, RepaymentPayment } from '../repayments/schemas/repayment-payment.schema';
 import { Wallet } from '../wallets/schemas/wallet.schema';
 import { Transaction } from '../wallets/schemas/transaction.schema';
-import { BusinessDeposit, DepositStatus } from '../wallets/schemas/business-deposit.schema';
+import { BusinessDeposit, BusinessFundsSource, DepositStatus } from '../wallets/schemas/business-deposit.schema';
 import { dateFilter, type ReportRange } from './report-calculations';
 
 type Scope = { id: Types.ObjectId; role: UserRole };
@@ -18,6 +18,7 @@ const sum = (field: string) => ({ $sum: decimal(field) });
 const zero = { principal: '0', expectedReturns: '0', recoveredPrincipal: '0', actualReturns: '0', outstandingPrincipal: '0',
   outstandingReturns: '0', overdueAmount: '0', upcomingAmount: '0', paidInstallments: 0, overdueInstallments: 0 };
 
+// Financials
 @Injectable()
 export class FinancialOverviewService {
   constructor(
@@ -137,7 +138,7 @@ export class FinancialOverviewService {
       { $group: { _id: null, recoveredPrincipal: sum('$row.principalAmount'), actualReturns: sum('$row.returnAmount') } },
       { $project: { recoveredPrincipal: { $toString: '$recoveredPrincipal' }, actualReturns: { $toString: '$actualReturns' } } },
     ]).session(session).exec();
-    const [deposit] = await this.deposits.aggregate([{ $match: { ...scope, status: DepositStatus.Approved, ...dateFilter('decidedAt', range) } },
+    const [deposit] = await this.deposits.aggregate([{ $match: { ...scope, source: { $ne: BusinessFundsSource.Withdrawal }, status: DepositStatus.Approved, ...dateFilter('decidedAt', range) } },
       { $group: { _id: null, amount: sum('$amount') } }, { $project: { amount: { $toString: '$amount' } } }]).session(session).exec();
     return { settledFunding: await campaignAmounts('settledAmount', 'settledAt'), refundedPrincipal: refund?.amount ?? '0',
       recoveredPrincipal: paid?.recoveredPrincipal ?? '0', actualReturns: paid?.actualReturns ?? '0', approvedDeposits: deposit?.amount ?? '0' };

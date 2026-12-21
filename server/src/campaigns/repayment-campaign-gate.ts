@@ -1,7 +1,7 @@
 import { CampaignFinancialModel, CampaignSettlementStatus } from '../common/enums';
 
-// The Phase 3 global gate is retired. Only campaigns with approved repayment
-// terms and an open escrow state are eligible for new purchases.
+// Eligibility
+// Require approved terms and open escrow.
 export const approvedRepaymentFilter = {
   financialModel: CampaignFinancialModel.Repayment,
   settlementStatus: CampaignSettlementStatus.Escrow,

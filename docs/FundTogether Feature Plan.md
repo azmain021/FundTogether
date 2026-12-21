@@ -3,7 +3,7 @@
 **Course:** CSE470 · **Team:** four members · **Version:** 1.0 — 17 November 2026
 **Companion to:** [FundTogether Project Specification.md](./FundTogether%20Project%20Specification.md)
 
-> **Member 1 update (17 December 2026).** Business onboarding and verification (F1–F5) are implemented on `main`. Member 1 also implemented a post-approval profile change workflow and contributed shared navigation fixes. The original F1–F20 table records the team’s agreed feature allocation.
+> **Member 1 update (21 December 2026).** Azmain implemented business onboarding and verification (F1–F5), post-approval profile changes, and the pseudo-banking features (F21–F25). His five consolidated features are listed in Section 2. The original feature IDs remain available for implementation details and cross-references.
 
 > **Decisions:** The policy choices this plan depends on are recorded in Section 8.1. Feature sections apply them directly. Only the items in Section 8.2 are still open.
 
@@ -25,7 +25,21 @@ Here is how we decide what counts as a feature:
 
 ---
 
-## 2. The original 20 features at a glance
+## 2. Feature allocation
+
+### Member 1 — Azmain (five consolidated features)
+
+| # | Feature | Includes | Original feature IDs |
+|---|---|---|---|
+| 1 | Business Profile Management | Registration, business profiles and profile change approvals | F1, profile change review |
+| 2 | Business Verification | Document uploads, application submission, corrections and admin approval | F2–F5 |
+| 3 | Pseudo-Banking System | Virtual business accounts, deposits, withdrawals and admin approval | F23, F25 |
+| 4 | Campaign Fund Settlement | Escrow, fund transfers and investment refunds | F21 |
+| 5 | Investment Repayment System | Repayment agreements, scheduled installments, principal and returns | F22, F24 |
+
+Authentication, password recovery and sessions are shared infrastructure. The five consolidated features form Member 1’s presentation list.
+
+### Original feature IDs and financial additions
 
 | # | Feature | Member | Phase | Main collections |
 |---|---|---|---|---|
@@ -49,11 +63,11 @@ Here is how we decide what counts as a feature:
 | F18 | Persistent Notifications | 4 | 2 | `notifications` |
 | F19 | Administrative Audit Trail | 4 | 1 | `audit_events` |
 | F20 | Platform Administration Reports | 4 | 4 | all (aggregate) |
-| F21 | Campaign escrow, settlement and refunds | — | Pseudo-banking 3 | campaigns, investments, wallets, transfers, transactions |
-| F22 | Investment repayment agreements | — | Pseudo-banking 4 | campaigns, investments, repayment_schedules |
-| F23 | Pseudo-banking infrastructure | — | Pseudo-banking 2 | wallets, transfers, transactions |
-| F24 | Scheduled investment repayments | — | Pseudo-banking 5 | repayment_payments, repayment_credits, wallets, transfers |
-| F25 | Admin-approved simulated deposits | — | Pseudo-banking 7 | business_deposits, wallets, transactions |
+| F21 | Campaign escrow, settlement and refunds | 1 | Pseudo-banking 3 | campaigns, investments, wallets, transfers, transactions |
+| F22 | Investment repayment agreements | 1 | Pseudo-banking 4 | campaigns, investments, repayment_schedules |
+| F23 | Pseudo-banking infrastructure | 1 | Pseudo-banking 2 | wallets, transfers, transactions |
+| F24 | Scheduled investment repayments | 1 | Pseudo-banking 5 | repayment_payments, repayment_credits, wallets, transfers |
+| F25 | Admin-approved simulated deposits and withdrawals | 1 | Pseudo-banking 7 | business_deposits, wallets, transactions |
 
 ### Final financial feature integration
 
@@ -61,13 +75,13 @@ F14 displays active holdings, settled principal, expected returns, actual return
 
 F21–F25 are the agreed debt-based model. Legacy campaigns retain their historical behavior. New repayment-model campaigns require locked whole-taka agreements. Admin-approved deposits provide the only normal business income source outside campaign settlement; investor top-ups are excluded. Refer to the [implementation plan](./Pseudo-Banking%20Implementation%20Plan.md) and [demonstration guide](./Financial%20Demonstration%20Guide.md) for current implementation and tests.
 
-Member 1’s [post-approval profile change review](#additional-member-1-feature--post-approval-profile-change-review) is implemented and available for demonstration. Its inclusion in the assessed feature count is subject to faculty confirmation.
+Member 1’s [post-approval profile change review](#member-1--post-approval-profile-change-review) is included in Business Profile Management.
 
 **Load per member and phase** (each member owns one or two features per phase):
 
 | Member | Phase 0 (shared) | Phase 1 | Phase 2 | Phase 3 | Phase 4 |
 |---|---|---|---|---|---|
-| **1 — Business onboarding & verification** | Email/password auth, password reset, and sessions | F1 | F2, F3 | F4, F5 | Integration, demo data, post-approval profile changes, and shared navigation fixes |
+| **1 — Business onboarding, verification & pseudo-banking** | Email/password auth, password reset, and sessions | F1 | F2, F3 | F4, F5 | Integration, demo data, post-approval profile changes, and shared navigation fixes. F21–F25 were completed in the additional pseudo-banking phases. |
 | **2 — Campaign management** | Roles, onboarding, guards | F6 | F7 | F8, F9 | F10 |
 | **3 — Investor discovery & records** | React shell, routing, API client | F11 | F12, F13 | F14 | F15 |
 | **4 — Transactions & oversight** | Seed script, storage helper, error envelope | F16, F19 | F18 | F17 | F20 |
@@ -146,9 +160,9 @@ analyticsReport.status       generated | failed
 
 Each feature lists what it does, its data, its API, the backend logic, the frontend work, and its **Done when** checks. Every route has the `/api` prefix and requires a session unless it is marked *public*.
 
-### Member 1 — Business onboarding and verification
+### Member 1 — Business onboarding, verification and pseudo-banking
 
-Member 1 (Azmain) delivered the business-owner onboarding and administrator verification workflows in F1–F5. The main changes are recorded in the [onboarding implementation](https://github.com/azmain021/FundTogether/commit/31865f0) and the [profile review and navigation update](https://github.com/azmain021/FundTogether/commit/df112e5).
+Member 1 (Azmain) delivered the business-owner onboarding and administrator verification workflows in F1–F5, post-approval profile changes, and the pseudo-banking workflows in F21–F25. The main changes are recorded in the [onboarding implementation](https://github.com/azmain021/FundTogether/commit/31865f0), the [profile review and navigation update](https://github.com/azmain021/FundTogether/commit/df112e5), and the [pseudo-banking implementation](https://github.com/azmain021/FundTogether/commit/98d177c). The five consolidated features are listed in Section 2. Financial implementation details are in the [pseudo-banking plan](./Pseudo-Banking%20Implementation%20Plan.md).
 
 #### F1 — Business Profile and Classification
 **Phase 1 · Depends on:** shared auth · **Unblocks:** F2, F3, F6, F12
@@ -292,7 +306,7 @@ The admin makes the final eligibility decision, and that decision controls wheth
   - A rejected business gets `403 BUSINESS_NOT_APPROVED` on `POST /campaigns`, even through Postman.
   - The decision appears in the F19 audit trail.
 
-#### Additional Member 1 feature — Post-approval profile change review
+#### Member 1 — Post-approval profile change review
 
 An already-approved business can update verified information through a separate administrator decision. This gives the owner a way to keep an existing profile and its verification documents accurate after onboarding.
 

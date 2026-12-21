@@ -17,6 +17,7 @@ class FinancialQuery {
 }
 @Controller('financial')
 @UseGuards(SessionGuard)
+// Financials
 export class FinancialOverviewController {
   constructor(private readonly financial: FinancialOverviewService) {}
   @Get('overview')

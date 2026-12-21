@@ -96,6 +96,7 @@ export enum DocumentReviewDecision {
 
 export enum TransactionType {
   BusinessDeposit = 'business_deposit',
+  BusinessWithdrawal = 'business_withdrawal',
   FixtureIncome = 'fixture_income',
   RepaymentCredit = 'repayment_credit',
   StarterCredit = 'starter_credit',
@@ -124,6 +125,8 @@ export enum AnalyticsReportStatus {
 }
 
 export enum NotificationType {
+  WithdrawalApproved = 'withdrawal_approved',
+  WithdrawalRejected = 'withdrawal_rejected',
   DepositApproved = 'deposit_approved',
   DepositRejected = 'deposit_rejected',
   RepaymentPaid = 'repayment_paid',
@@ -145,6 +148,10 @@ export enum NotificationType {
 }
 
 export enum AuditAction {
+  BusinessWithdrawal = 'BUSINESS_WITHDRAWAL',
+  WithdrawalRequested = 'WITHDRAWAL_REQUESTED',
+  WithdrawalApproved = 'WITHDRAWAL_APPROVED',
+  WithdrawalRejected = 'WITHDRAWAL_REJECTED',
   DepositRequested = 'DEPOSIT_REQUESTED',
   DepositApproved = 'DEPOSIT_APPROVED',
   DepositRejected = 'DEPOSIT_REJECTED',

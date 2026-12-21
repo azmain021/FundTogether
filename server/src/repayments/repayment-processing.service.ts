@@ -14,6 +14,7 @@ import { WalletTransferService } from '../wallets/wallet-transfer.service';
 import { RepaymentCredit, RepaymentPayment } from './schemas/repayment-payment.schema';
 import { RepaymentSchedule } from './schemas/repayment-schedule.schema';
 
+// Repayment
 @Injectable()
 export class RepaymentProcessingService {
   private readonly logger = new Logger(RepaymentProcessingService.name);
@@ -32,6 +33,7 @@ export class RepaymentProcessingService {
     private readonly notifications: NotificationWriter,
   ) {}
 
+  // Scheduler
   @Cron(CronExpression.EVERY_MINUTE, { name: 'investment-repayments', waitForCompletion: true })
   async reconcile() {
     const now = new Date();
@@ -46,7 +48,8 @@ export class RepaymentProcessingService {
 
   async processCampaign(campaignId: Types.ObjectId, now = new Date()) {
     await Promise.all([this.transfers.prepare(), this.payments.init(), this.credits.init()]);
-    // Bound the amount of work per invocation. The durable cursor resumes the next run.
+    // Batches
+    // Resume from the saved cursor.
     for (let step = 0; step < 100; step++) {
       const result = await this.connection.transaction(session => this.processBatch(campaignId, now, session));
       if (result !== 'continue') break;
@@ -65,7 +68,7 @@ export class RepaymentProcessingService {
     const identity = { campaignId, installmentNumber: installment.installmentNumber };
     let payment = await this.payments.findOne(identity).session(session).exec();
     if (!payment) {
-      // Serialize creation and financial decisions against the same campaign.
+      // Lock the campaign before creating the payment.
       await this.campaigns.updateOne({ _id: campaignId }, { $set: { repaymentPaidInstallments: completed, nextRepaymentAt: installment.dueDate } }, { session });
       [payment] = await this.payments.create([{ ...identity, dueAt: installment.dueDate, amount: installment.totalAmount,
         investmentCount: anchor.investmentCount }], { session });
@@ -74,6 +77,7 @@ export class RepaymentProcessingService {
       throw new ConflictException('Repayment progress does not match the agreed installment');
     }
     const reference = `repayment:${campaignId.toHexString()}:${installment.installmentNumber}`;
+    // Reserve
     if (!payment.fundedAt) {
       const business = await this.wallets.findOne({ businessId: campaign.businessId, accountType: WalletAccountType.Business }).session(session).exec();
       if (!business || business.balance < payment.amount) {
@@ -93,6 +97,7 @@ export class RepaymentProcessingService {
       await this.audit.record({ actor: { role: 'system' }, action: AuditAction.RepaymentReserved, entityType: 'campaign', entityId: campaignId,
         changes: { installmentNumber: { after: payment.installmentNumber } } }, session);
     }
+    // Credits
     const rows = await this.schedules.find({ campaignId, ...(payment.lastInvestmentId ? { investmentId: { $gt: payment.lastInvestmentId } } : {}) })
       .sort({ investmentId: 1 }).limit(this.batchSize).session(session).lean().exec();
     for (const schedule of rows) {
@@ -116,6 +121,7 @@ export class RepaymentProcessingService {
     }
     if (payment.postedCount > payment.investmentCount || payment.postedAmount > payment.amount ||
       (!rows.length && payment.postedCount !== payment.investmentCount)) throw new ConflictException('Installment credits do not reconcile');
+    // Completion
     if (payment.postedCount === payment.investmentCount) {
       if (payment.postedAmount !== payment.amount) throw new ConflictException('Installment credits do not balance');
       const reserve = await this.wallets.findById(payment.reserveWalletId).session(session).exec();
@@ -133,6 +139,7 @@ export class RepaymentProcessingService {
     return 'continue';
   }
 
+  // Retry
   async retry(id: Types.ObjectId, actor: { id: Types.ObjectId; role: UserRole }) {
     if (actor.role !== UserRole.Admin) throw new ForbiddenException();
     const payment = await this.payments.findById(id).exec();
@@ -146,6 +153,7 @@ export class RepaymentProcessingService {
     return this.payments.findById(id).lean().exec();
   }
 
+  // Default
   async classifyDefault(id: Types.ObjectId, actor: { id: Types.ObjectId; role: UserRole }, reason: string) {
     if (actor.role !== UserRole.Admin) throw new ForbiddenException();
     if (typeof reason !== 'string' || !reason.trim() || reason.length > 1000) throw new ConflictException('A default reason is required');
@@ -164,6 +172,7 @@ export class RepaymentProcessingService {
     });
   }
 
+  // Notifications
   async deliverNotifications() {
     for (const event of ['overdue', 'paid'] as const) {
       const occurred = event === 'paid' ? 'paidAt' : 'overdueAt';

@@ -14,6 +14,7 @@ import { DecideApplicationDto } from './dto/decide-application.dto';
 import { RequestProfileChangeDto } from './dto/request-profile-change.dto';
 import { ProfileChangesService } from './profile-changes.service';
 
+// Profile
 @Controller()
 @UseGuards(SessionGuard)
 export class ProfileChangesController {
@@ -53,6 +54,7 @@ export class ProfileChangesController {
     });
   }
 
+  // Approval
   @Patch('admin/profile-changes/:id/:changeId')
   @Roles(UserRole.Admin)
   @UseGuards(SessionOriginGuard)

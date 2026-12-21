@@ -2,7 +2,7 @@ import { apiRequest } from './client';
 
 export type WalletTransaction = {
   _id: string;
-  type: 'starter_credit' | 'investment_debit' | 'transfer_debit' | 'transfer_credit' | 'repayment_credit' | 'fixture_income' | 'business_deposit';
+  type: 'starter_credit' | 'investment_debit' | 'transfer_debit' | 'transfer_credit' | 'repayment_credit' | 'fixture_income' | 'business_deposit' | 'business_withdrawal';
   amount: number;
   balanceAfter: number;
   createdAt: string;

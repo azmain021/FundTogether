@@ -168,6 +168,7 @@ export class WalletsService {
     }, { readConcern: { level: 'snapshot' } });
   }
 
+  // Reconciliation
   reconcileAccount(walletId: Types.ObjectId) {
     return this.connection.transaction(async session => {
       const wallet = await this.walletModel.findById(walletId).session(session).exec();
@@ -183,7 +184,7 @@ export class WalletsService {
     ]).session(session).exec();
     const credits = totals.filter(({ _id }) => [TransactionType.StarterCredit, TransactionType.TransferCredit, TransactionType.RepaymentCredit, TransactionType.FixtureIncome, TransactionType.BusinessDeposit].includes(_id))
       .reduce((sum, entry) => sum + entry.total, 0);
-    const debits = totals.filter(({ _id }) => _id === TransactionType.InvestmentDebit || _id === TransactionType.TransferDebit)
+    const debits = totals.filter(({ _id }) => _id === TransactionType.InvestmentDebit || _id === TransactionType.TransferDebit || _id === TransactionType.BusinessWithdrawal)
       .reduce((sum, entry) => sum + entry.total, 0);
     const ledgerBalance = credits - debits;
     return { balance: wallet.balance, credits, debits, ledgerBalance, reconciled: wallet.balance === ledgerBalance };

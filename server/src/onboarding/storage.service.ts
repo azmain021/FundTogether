@@ -10,7 +10,7 @@ export function documentFileName(name: string, mimeType: string) {
     || `document.${mimeType === 'application/pdf' ? 'pdf' : 'image'}`;
 }
 
-// # File validation
+// Validation
 export function validateDocument(file: UploadedDocument | undefined): { extension: string; mimeType: string } {
   if (!file?.buffer?.length) throw new BadRequestException('Choose a non-empty document');
   if (file.buffer.length > MAX_DOCUMENT_BYTES) throw new BadRequestException('Each file must be 5 MB or smaller');

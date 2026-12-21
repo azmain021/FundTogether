@@ -11,7 +11,7 @@ import { BusinessesService } from './businesses.service';
 import { CreateBusinessDto } from './dto/create-business.dto';
 import { UpdateBusinessDto } from './dto/update-business.dto';
 
-// # Business profile routes
+// Profile
 @Controller('businesses')
 @UseGuards(SessionGuard)
 export class BusinessesController {

@@ -5,7 +5,7 @@ import { SessionsService, sessionToken } from './sessions.service';
 
 export type AuthenticatedRequest = Request & { user: ReturnType<typeof publicUser> };
 
-// # Authentication guard
+// Authentication
 @Injectable()
 export class SessionGuard implements CanActivate {
   constructor(private readonly sessions: SessionsService) {}

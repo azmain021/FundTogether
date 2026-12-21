@@ -47,7 +47,7 @@ function messageOf(error: unknown) {
   return error instanceof Error ? error.message : 'The request could not be completed.';
 }
 
-// # Application review queue
+// Queue
 function Queue({ items, total }: { items: ApplicationQueueItem[]; total: number }) {
   return items.length ? (
     <ul className="divide-y divide-divider">
@@ -66,7 +66,7 @@ function Queue({ items, total }: { items: ApplicationQueueItem[]; total: number 
   ) : <p className="text-sm text-muted">No applications match this selection.</p>;
 }
 
-// # Document review
+// Review
 function DocumentReviewCard({
   document,
   onComplete,
@@ -178,7 +178,7 @@ function ApplicationDetail({ id }: { id: string }) {
     return () => controller.abort();
   }, [id]);
 
-  // # Request document corrections
+  // Corrections
   async function requestChanges() {
     if (busy || !data) return;
     setBusy(true);
@@ -194,7 +194,7 @@ function ApplicationDetail({ id }: { id: string }) {
     }
   }
 
-  // # Business approval and rejection
+  // Approval
   async function submitDecision(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || !data) return;
@@ -304,7 +304,7 @@ export default function AdminBusinessApplications() {
       <h1 className="dashboard-title">{id ? 'Review business application' : 'Business applications'}</h1>
       {!id && <a href="/admin/profile-changes" className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline">Review profile change requests</a>}
       {!id && <section className="mt-4 workspace-card">
-        {/* # Application queue filters */}
+        {/* Filters */}
         <label className="mb-6 block text-sm font-semibold">Application status
           <select value={status} onChange={event => { setStatus(event.target.value); setPage(1); setLoading(true); setError(''); }} className="capital-field capital-select mt-2 max-w-xs text-sm">
             <option value="">Awaiting review</option>

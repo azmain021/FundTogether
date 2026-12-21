@@ -310,7 +310,7 @@ function StepMarker({ state, number }: { state: (typeof steps)[number]["state"];
   );
 }
 
-// # Business profile form
+// Profile
 export default function BusinessProfileSetup() {
   const { user } = useSession();
   const [feedback, setFeedback] = useState<Feedback>(null);
@@ -371,7 +371,7 @@ export default function BusinessProfileSetup() {
     setFeedback(null);
   };
 
-  // # Save business profile
+  // Save
   const saveProfile = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (saving || loading || loadFailed) return;
@@ -440,7 +440,7 @@ export default function BusinessProfileSetup() {
     }
   };
 
-  // # Delete draft business profile
+  // Delete
   const removeProfile = async () => {
     if (!businessId || saving || verificationStatus !== 'draft') return;
     setSaving(true);

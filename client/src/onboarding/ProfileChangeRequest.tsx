@@ -8,6 +8,7 @@ import { documentLabel } from './document-options';
 const contactFields = Object.keys(profileContactLabels) as (keyof typeof profileContactLabels)[];
 const inputStyle = 'mt-1.5 w-full rounded-xl border border-divider px-3 py-2 text-ink';
 
+// Profile
 export default function ProfileChangeRequest({ businessId, change, reviewStatusError, onChange }: {
   businessId: string;
   change: ProfileChange | null;

@@ -7,6 +7,7 @@ export type RepaymentAgreement = {
 
 export const repaymentFrequencies = [1, 3, 6, 12] as const;
 
+// Agreement
 export function validRepaymentAgreement(agreement: RepaymentAgreement | undefined | null): agreement is RepaymentAgreement {
   return !!agreement && Number.isInteger(agreement.annualReturnRateBps) && agreement.annualReturnRateBps >= 0 && agreement.annualReturnRateBps <= 3000 &&
     Number.isInteger(agreement.investmentDurationMonths) && agreement.investmentDurationMonths >= 3 && agreement.investmentDurationMonths <= 36 &&
@@ -24,6 +25,7 @@ export function sameAgreement(left: RepaymentAgreement, right: RepaymentAgreemen
     left.repaymentFrequencyMonths === right.repaymentFrequencyMonths && left.principalRepaymentType === right.principalRepaymentType;
 }
 
+// Repayment
 export function calculateRepayment(principal: number, agreement: RepaymentAgreement) {
   if (!Number.isSafeInteger(principal) || principal <= 0) throw new RangeError('Principal must be a positive whole-taka amount');
   if (!validRepaymentAgreement(agreement)) throw new RangeError('Use a 0–30% annual rate, a 3–36 month duration, and a supported frequency that divides the duration exactly. Principal is due at maturity.');
@@ -31,8 +33,8 @@ export function calculateRepayment(principal: number, agreement: RepaymentAgreem
   const cumulativeReturn = (months: number) => BigInt(principal) * BigInt(annualReturnRateBps) * BigInt(months) / 120_000n;
   const totalReturn = cumulativeReturn(investmentDurationMonths);
   if (BigInt(principal) + totalReturn > BigInt(Number.MAX_SAFE_INTEGER)) throw new RangeError('Total expected repayment exceeds the supported whole-taka limit');
-  // Round the cumulative return down once at each boundary. Subtract the previous
-  // cumulative amount instead of rounding individual installments independently.
+  // Rounding
+  // Subtract consecutive rounded cumulative returns.
   const count = investmentDurationMonths / repaymentFrequencyMonths;
   const installments = Array.from({ length: count }, (_, index) => {
     const installmentNumber = index + 1;
@@ -44,8 +46,8 @@ export function calculateRepayment(principal: number, agreement: RepaymentAgreem
   return { principal, totalReturn: Number(totalReturn), totalObligation: principal + Number(totalReturn), installments };
 }
 
-// Anchor each date independently to the UTC settlement day, clamping to the
-// final day of a shorter month. This avoids drift from February installments.
+// Dates
+// Use the settlement day, clamped to the last day of each month.
 export function repaymentDueDate(settledAt: Date, months: number): Date {
   if (!Number.isFinite(settledAt.getTime()) || !Number.isInteger(months) || months < 1 || months > 36) throw new RangeError('Invalid settlement date or repayment interval');
   const due = new Date(settledAt.getTime());

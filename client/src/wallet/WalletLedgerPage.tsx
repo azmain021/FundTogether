@@ -53,7 +53,7 @@ function LedgerEntries({ page, onPageChange, business }: { page: number; onPageC
               {ledger.transactions.map((entry) => {
                 const credit = ['starter_credit', 'transfer_credit', 'repayment_credit', 'fixture_income', 'business_deposit'].includes(entry.type);
                 const label = entry.type === 'transfer_credit' && entry.investmentId && !business ? 'Investment refund' :
-                  { starter_credit: 'Starter credit', investment_debit: 'Investment debit', transfer_debit: 'Outgoing transfer', transfer_credit: 'Incoming transfer', repayment_credit: 'Repayment received', fixture_income: 'Synthetic fixture income', business_deposit: 'Simulated external funding' }[entry.type];
+                  { starter_credit: 'Starter credit', investment_debit: 'Investment debit', transfer_debit: 'Outgoing transfer', transfer_credit: 'Incoming transfer', repayment_credit: 'Repayment received', fixture_income: 'Synthetic fixture income', business_deposit: 'Simulated external funding', business_withdrawal: 'Simulated withdrawal' }[entry.type];
                 return (
                   <tr key={entry._id} className="border-t border-divider">
                     <td className="px-4 py-3">{dateFormat.format(new Date(entry.createdAt))}</td>
@@ -86,6 +86,7 @@ function LedgerEntries({ page, onPageChange, business }: { page: number; onPageC
   );
 }
 
+// Banking
 export default function WalletLedgerPage({ business = false }: { business?: boolean }) {
   const [page, setPage] = useState(1);
   const [balance, setBalance] = useState<number>();
@@ -113,6 +114,8 @@ export default function WalletLedgerPage({ business = false }: { business?: bool
               <p className="mt-2 text-2xl font-semibold tabular-nums">{formatTaka(balance)}</p>}
         </section>}
         {business && balance !== undefined && <BusinessDeposits onChange={() => setRefresh(value => value + 1)} />}
+        {/* Withdrawals */}
+        {business && balance !== undefined && <BusinessDeposits withdrawal balance={balance} onChange={() => { setPage(1); setRefresh(value => value + 1); }} />}
         {(!business || balance !== undefined) && <LedgerEntries key={`${business}-${page}-${refresh}`} page={page} onPageChange={setPage} business={business} />}
       </main>
     </div>

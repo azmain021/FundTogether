@@ -26,7 +26,7 @@ export class SessionsService {
     private readonly audit: AuditWriter,
   ) {}
 
-  // # Session creation
+  // Sessions
   async create(userId: string, credentialVersion = 0, session?: ClientSession): Promise<string> {
     const token = randomBytes(32).toString('hex');
     const fields = {
@@ -55,7 +55,7 @@ export class SessionsService {
     });
   }
 
-  // # Session validation
+  // Validation
   async currentUser(token: string | undefined) {
     if (!token) throw new UnauthorizedException('Please log in to continue');
     const session = await this.sessionModel.findOne({

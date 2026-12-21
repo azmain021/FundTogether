@@ -223,6 +223,7 @@ function CampaignForm({ business, initialCampaign }: { business: Business | null
             {' · '}
             {!canEdit && campaign ? unitsFormatter.format(campaign.totalUnits) : validUnits ? unitsFormatter.format(units) : 'Enter a target and price that divide into 1–100,000 whole units.'}
           </div>
+          {/* Repayment */}
           {repayment && <section className="min-w-0 border-t border-divider pt-5">
             <h2 className="text-lg font-bold">Investment repayment agreement</h2>
             <p className="mt-1 text-sm text-muted">The investment duration starts when funding is settled. Financial terms lock at approval.</p>

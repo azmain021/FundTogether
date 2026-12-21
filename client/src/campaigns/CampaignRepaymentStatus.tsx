@@ -8,6 +8,7 @@ type Installment = {
   payment?: { _id: string; overdueAt?: string; fundedAt?: string; paidAt?: string; defaultedAt?: string; defaultReason?: string; postedAmount: number };
 };
 
+// Repayment
 export default function CampaignRepaymentStatus({ id, admin }: { id: string; admin: boolean }) {
   const [rows, setRows] = useState<Installment[]>([]);
   const [error, setError] = useState('');

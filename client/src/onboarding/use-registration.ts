@@ -32,7 +32,7 @@ export function useRegistration() {
     void load(controller.signal);
     return () => controller.abort();
   }, [load]);
-  // # Refresh application decisions
+  // Refresh
   const awaitingReview = data?.business.verificationStatus === 'pending';
   useEffect(() => {
     const controller = new AbortController();

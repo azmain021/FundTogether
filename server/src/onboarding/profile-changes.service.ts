@@ -31,6 +31,7 @@ function requestView(change: ProfileChange) {
   };
 }
 
+// Profile
 @Injectable()
 export class ProfileChangesService {
   constructor(
@@ -47,6 +48,7 @@ export class ProfileChangesService {
     return business?.profileChange ? requestView(business.profileChange) : null;
   }
 
+  // Request
   async request(id: Types.ObjectId, dto: RequestProfileChangeDto, file: UploadedDocument | undefined, owner: CurrentAccount) {
     const business = await this.businessService.assertApproved(id, owner);
     if (Boolean(file) !== Boolean(dto.replacesId)) {
@@ -98,6 +100,7 @@ export class ProfileChangesService {
     }
   }
 
+  // Queue
   async queue() {
     const businesses = await this.businesses.find({
       verificationStatus: VerificationStatus.Approved, deletedAt: null, 'profileChange.status': 'pending',
@@ -110,6 +113,7 @@ export class ProfileChangesService {
     }] : []);
   }
 
+  // Download
   async download(id: Types.ObjectId, changeId: Types.ObjectId) {
     const business = await this.businesses.findOne({
       _id: id, deletedAt: null, 'profileChange._id': changeId, 'profileChange.status': 'pending',
@@ -119,6 +123,7 @@ export class ProfileChangesService {
     return { mimeType: replacement.mimeType, originalName: replacement.originalName, stream: await this.storage.stream(replacement.storageKey) };
   }
 
+  // Approval
   async decide(id: Types.ObjectId, changeId: Types.ObjectId, dto: DecideApplicationDto, admin: CurrentAccount) {
     const approved = dto.decision === ReviewDecision.Approved;
     const reason = dto.reason?.trim();

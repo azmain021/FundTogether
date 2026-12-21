@@ -23,8 +23,8 @@ export class RepaymentInstallment {
 
 const InstallmentSchema = SchemaFactory.createForClass(RepaymentInstallment);
 
-// Provisional obligations are recorded atomically with the investment. They become
-// due-dated obligations only when the campaign's settlement anchor commits.
+// Obligations
+// Record obligations with the investment and date them at settlement.
 @Schema({ collection: 'repayment_schedules', timestamps: true, versionKey: false })
 export class RepaymentSchedule {
   @Prop({ type: Types.ObjectId, ref: 'Investment', required: true, unique: true, immutable: true })
@@ -56,8 +56,8 @@ export class RepaymentSchedule {
 }
 
 export const RepaymentScheduleSchema = SchemaFactory.createForClass(RepaymentSchedule);
-// Expected amounts are immutable. Later payment processing records actual
-// payment outcomes separately from these agreed obligations.
+// Schedule
+// Agreed amounts are immutable. Payments are recorded separately.
 RepaymentScheduleSchema.pre(['updateOne', 'updateMany', 'findOneAndUpdate', 'replaceOne', 'findOneAndReplace'], function () {
   throw new Error('Expected repayment schedules are immutable');
 });
