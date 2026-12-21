@@ -66,7 +66,7 @@ recovery using a saved code.
 
 New repayment-model campaigns fund through campaign escrow, then settle to a zero-initial-balance business account. Immutable agreements specify simple annual returns and principal due at maturity. The scheduler reserves complete installments, credits investors and retries overdue obligations. Businesses can request simulated deposits that only administrators can approve. Investor, owner and administrator dashboards distinguish virtual principal, refunds, expected returns and posted returns.
 
-Use [the final demo guide](docs/Financial%20Demonstration%20Guide.md) for local replica-set, migration, seed, test and demonstration commands. See [the developer viva guide](docs/Financial%20Developer%20Viva%20Guide.md) for the transaction logic.
+Use [the final demo guide](docs/Financial%20Demonstration%20Guide.md) for local replica-set, migration, seed, test and demonstration commands. See the [financial implementation report](docs/Financial%20Implementation%20Report.md) for the transaction logic.
 
 ## MongoDB Atlas
 

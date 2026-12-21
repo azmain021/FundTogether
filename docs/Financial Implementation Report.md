@@ -43,7 +43,7 @@ The statuses describe the implemented source features. All available automated b
 | Data and audit | `server/src/common/enums.ts`, `server/src/database/model-definitions.ts`, `feature-models.spec.ts`, `server/src/repayments/schemas/repayment-payment.schema.ts`, `server/src/audit/audit-details.ts`, `server/src/investments/investments.service.ts` |
 | Frontend | `client/src/wallet/BusinessDeposits.tsx`, `WalletLedgerPage.tsx`, `client/src/reports/FinancialOverview.tsx`, `AdminReports.tsx`, `ReportPrint.tsx`, `client/src/auth/AdminOverview.tsx`, `BusinessOwnerHome.tsx`, `client/src/portfolio/PortfolioPage.tsx`, `client/src/campaigns/CampaignRepaymentStatus.tsx`, `client/src/api/audit.ts`, `reports.ts`, `wallet.ts` |
 | Tests and fixtures | `server/test/repayment-agreements.e2e-spec.ts`, `repayment-load.cjs`, `create-final-demo.cjs`, `verify-financial-ledger.cjs`, `final-browser-check.cjs` |
-| Documentation | `README.md`, `server/README.md`, `PRODUCT.md`, Project Specification, Feature Plan, Database Class Diagram, Pseudo-Banking Implementation Plan, Financial Demonstration Guide, Financial Developer Viva Guide, this report |
+| Documentation | `README.md`, `server/README.md`, `PRODUCT.md`, Project Specification, Feature Plan, Database Class Diagram, Pseudo-Banking Implementation Plan, Financial Demonstration Guide, this report |
 
 Earlier Phase 2–5 files retain their uncommitted changes as well, including wallet transfer infrastructure, campaign creation, settlement/lifecycle, investment schema and agreement calculator, schedule/payment models and services, investor receipts, marketplace terms and related regression tests.
 
@@ -53,7 +53,7 @@ The final migration verifies 24 collections. The pseudo-banking changes introduc
 
 ## API and local demonstration
 
-The [Financial Demonstration Guide](./Financial%20Demonstration%20Guide.md) contains the complete new API endpoint list, exact local startup and test commands, credentials and three-role demonstration. The [Financial Developer Viva Guide](./Financial%20Developer%20Viva%20Guide.md) explains the services, business rules and transaction boundaries.
+The [Financial Demonstration Guide](./Financial%20Demonstration%20Guide.md) contains the complete new API endpoint list, exact local startup and test commands, credentials and three-role demonstration.
 
 ## Verified workflows
 

@@ -31,4 +31,4 @@ pnpm --filter server test:e2e
 
 See [the root README](../README.md) for setup and current feature status.
 
-The [financial demonstration guide](../docs/Financial%20Demonstration%20Guide.md) documents the new F21–F25 endpoints, isolated replica-set setup and final tests. The [developer viva guide](../docs/Financial%20Developer%20Viva%20Guide.md) explains settlement, repayment and deposit transactions.
+The [financial demonstration guide](../docs/Financial%20Demonstration%20Guide.md) documents the new F21–F25 endpoints, isolated replica-set setup and final tests. The [financial implementation report](../docs/Financial%20Implementation%20Report.md) explains settlement, repayment and deposit transactions.
