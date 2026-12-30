@@ -1,7 +1,11 @@
+import { setServers } from 'node:dns/promises';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ApiExceptionFilter } from './common/api-exception.filter';
+
+// Use public DNS so MongoDB Atlas SRV lookups work when the local resolver refuses them.
+setServers(['1.1.1.1', '8.8.8.8']);
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
